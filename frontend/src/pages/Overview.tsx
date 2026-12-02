@@ -9,6 +9,7 @@ import TeamLeaderWorklogDashboard from '../components/TeamLeaderWorklogDashboard
 import MemberDetailView from '../components/MemberDetailView';
 import AssignWorkModal from '../components/AssignWorkModal';
 import AIAssistantDrawer from '../components/ai/AIAssistantDrawer';
+import CompactCalendarWidget from '../components/CompactCalendarWidget';
 
 
 export interface ClassOverviewCardData {
@@ -750,8 +751,8 @@ export default function Overview() {
               </div>
             )}
 
-            {/* 3. MIDDLE SECTION: TWO COLUMNS (MY ASSIGNED TASKS + RECENT ACTIVITY) */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* 3. MIDDLE SECTION: THREE COLUMNS (MY ASSIGNED TASKS + RECENT ACTIVITY + COMPACT CALENDAR) */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               {/* Left Column: My Assigned Tasks (Summary Only) */}
               <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-2xs space-y-4 flex flex-col justify-between">
                 <div>
@@ -889,6 +890,14 @@ export default function Overview() {
                   )}
                 </div>
               </div>
+
+              {/* Right Column: Compact Calendar & Deadlines */}
+              <CompactCalendarWidget
+                tasks={assignedTasks}
+                onSelectTask={(task) =>
+                  navigate(`/projects?projectId=${task.project_id || ''}&taskId=${task.task_id}`)
+                }
+              />
             </div>
 
             {/* 4. BOTTOM SECTION: THREE SUMMARY CARDS ROW (ACTIVE PROJECTS, MY TEAMS, MY GOALS) */}
