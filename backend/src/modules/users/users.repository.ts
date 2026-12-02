@@ -71,15 +71,18 @@ export class UsersRepository {
   // same invariant every other resource list already uses -- not a new
   // authorization concept, and the caller's own row is included (they
   // trivially share a team with themselves via any team they belong to).
-  async getAllUsers(callerId: string) {
+  async getAllUsers(callerId: string, pagination: { limit?: number; offset?: number } = {}) {
+    const limit = pagination.limit ?? 50;
+    const offset = pagination.offset ?? 0;
     const text = `
       SELECT DISTINCT u.user_id, u.username, u.full_name, u.email, u.role, u.impact_score, u.streak_count, u.total_logs, u.created_at, u.avatar_key
       FROM users u
       INNER JOIN team_members tm ON u.user_id = tm.user_id
       WHERE tm.team_id IN (SELECT team_id FROM team_members WHERE user_id = $1)
       ORDER BY u.created_at DESC
+      LIMIT $2 OFFSET $3
     `;
-    return query(text, [callerId]);
+    return query(text, [callerId, limit, offset]);
   }
 
   // The dynamic SET clause is now built from an explicit column allowlist

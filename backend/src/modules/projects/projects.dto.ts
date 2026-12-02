@@ -1,12 +1,12 @@
 import { z } from 'zod';
-import { requiredString } from '../../common/dto-helpers';
+import { requiredString, optionalDateString } from '../../common/dto-helpers';
 
 export const createProjectSchema = z.object({
   projectName: requiredString('Project name is required', 1, 255),
   description: z.string().max(5000).optional(),
   teamId: z.string().optional(),
   priority: z.string().optional(),
-  deadline: z.string().optional(),
+  deadline: optionalDateString(),
   isPublic: z.boolean().optional(),
 });
 
@@ -56,7 +56,9 @@ export const updateProjectSchema = z
     status: z.enum(['planning', 'active', 'completed', 'on_hold']),
     priority: z.enum(['low', 'medium', 'high']),
     is_public: z.boolean(),
-    deadline: z.string(),
+    deadline: optionalDateString(),
+    expected_updated_at: z.string().optional(),
+    expectedUpdatedAt: z.string().optional(),
   })
   .partial();
 
@@ -83,5 +85,7 @@ export const updateTaskSchema = z
     priority: z.enum(['low', 'medium', 'high']),
     goal_id: z.string().uuid().nullable(),
     goalId: z.string().uuid().nullable(),
+    expected_updated_at: z.string().optional(),
+    expectedUpdatedAt: z.string().optional(),
   })
   .partial();

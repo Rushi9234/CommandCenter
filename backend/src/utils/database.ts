@@ -1,10 +1,17 @@
 import { Pool } from 'pg';
 import dotenv from 'dotenv';
 import dns from 'dns';
+import { APP_TIMEZONE } from '../common/timezone';
 
 dotenv.config();
 
 // Ensure Neon database hosts resolve reliably even if local network/router DNS blocks or refuses *.neon.tech lookups
+try {
+  dns.setServers(['8.8.8.8', '8.8.4.4', '1.1.1.1']);
+} catch {
+  // Graceful fallback if custom DNS configuration cannot be applied
+}
+
 const origLookup = dns.lookup;
 const resolver = new dns.promises.Resolver();
 resolver.setServers(['8.8.8.8', '1.1.1.1']);
@@ -75,16 +82,39 @@ resolver.setServers(['8.8.8.8', '1.1.1.1']);
 // a slow-but-successful query) is worse than a few extra seconds of
 // wait. 10000ms is still a real ceiling -- it does not turn this into an
 // unbounded wait -- just one that reflects measured reality rather than
-// an arbitrary round number.
+const isServerless = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+const defaultMax = isServerless ? 5 : 20;
+const poolMax = process.env.DB_POOL_MAX ? parseInt(process.env.DB_POOL_MAX, 10) : defaultMax;
+
 export const pgPool = new Pool({
   connectionString: process.env.DATABASE_URL || process.env.POSTGRES_URL,
-  max: 20,
+  options: `-c timezone=${APP_TIMEZONE}`,
+  max: poolMax,
   idleTimeoutMillis: 15000,
   connectionTimeoutMillis: 20000,
   statement_timeout: 30000,
   keepAlive: true,
   keepAliveInitialDelayMillis: 10000,
 });
+
+// Neon's PgBouncer pooler rejects startup options containing statement_timeout.
+// We intercept connect() to ensure statement_timeout (30s) is enforced at the Postgres session level.
+const origConnect = pgPool.connect.bind(pgPool);
+pgPool.connect = (async (callback?: any) => {
+  if (callback) {
+    return origConnect(callback);
+  }
+  const client = await origConnect();
+  if (!(client as any).__configured) {
+    try {
+      await client.query('SET statement_timeout = 30000');
+      (client as any).__configured = true;
+    } catch (err: any) {
+      console.warn('PostgreSQL could not set statement_timeout:', err.message);
+    }
+  }
+  return client;
+}) as any;
 
 // pg's Pool emits 'error' on idle-client errors (e.g. the server closing a
 // connection in the background). Without a listener, that's an unhandled

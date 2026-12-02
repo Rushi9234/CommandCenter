@@ -1,8 +1,13 @@
+import React from 'react';
 import '@testing-library/jest-dom';
 import '@testing-library/jest-dom/vitest';
+import { vi } from 'vitest';
 
-// Milestone 18: wires @testing-library/jest-dom's matchers
-// (toBeInTheDocument, toHaveTextContent, etc.) into every test file via
-// vite.config.ts's `test.setupFiles`. Nothing else lives here yet --
-// this is the one place future global test setup (mocks, polyfills)
-// would go if it's ever needed.
+// Global mock for react-apexcharts so jsdom environments render seamlessly without SVG DOM methods
+vi.mock('react-apexcharts', () => ({
+  default: (props: any) =>
+    React.createElement('div', {
+      'data-testid': 'mock-apexchart',
+      'data-chart-type': props?.type || 'chart',
+    }),
+}));

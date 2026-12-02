@@ -17,12 +17,18 @@ export default function GlobalAIAssistant() {
 
   useEffect(() => {
     const openHelp = () => {
+      window.dispatchEvent(new CustomEvent('commandcenter:close-drawer-ai'));
       setOpen(true);
       setMessage('How do I use CommandCenter?');
       requestAnimationFrame(() => inputRef.current?.focus());
     };
+    const handleCloseFloating = () => setOpen(false);
     window.addEventListener('commandcenter:open-ai-help', openHelp);
-    return () => window.removeEventListener('commandcenter:open-ai-help', openHelp);
+    window.addEventListener('commandcenter:close-floating-ai', handleCloseFloating);
+    return () => {
+      window.removeEventListener('commandcenter:open-ai-help', openHelp);
+      window.removeEventListener('commandcenter:close-floating-ai', handleCloseFloating);
+    };
   }, []);
 
   useEffect(() => {
@@ -218,7 +224,15 @@ export default function GlobalAIAssistant() {
       )}
 
       <button
-        onClick={() => setOpen((value) => !value)}
+        onClick={() => {
+          setOpen((value) => {
+            const next = !value;
+            if (next) {
+              window.dispatchEvent(new CustomEvent('commandcenter:close-drawer-ai'));
+            }
+            return next;
+          });
+        }}
         className="fixed bottom-5 right-5 z-[70] flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-purple-600 to-blue-600 text-xl text-white shadow-lg shadow-purple-600/25 transition-transform hover:scale-105"
         aria-label={open ? 'Close AI assistant' : 'Open AI assistant'}
         title="CommandCenter AI"

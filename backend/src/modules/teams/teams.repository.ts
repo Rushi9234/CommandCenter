@@ -1,5 +1,5 @@
 import { query, queryOne, withTransaction, buildSetClause } from '../../db/client';
-import { ConflictError } from '../../common/errors';
+import { BadRequestError, ConflictError, NotFoundError } from '../../common/errors';
 
 // Milestone 47: max_team_size was confirmed decorative (M44/M46's own
 // audits) on the assumption it was never surfaced in the frontend -- a
@@ -161,16 +161,21 @@ export class TeamsRepository {
     return query<any>('SELECT * FROM teams WHERE team_id = ANY($1)', [teamIds]);
   }
 
-  async getAllTeams() {
+  async getAllTeams(pagination: { limit?: number; offset?: number } = {}) {
+    const limit = pagination.limit ?? 50;
+    const offset = pagination.offset ?? 0;
     const text = `
       SELECT * FROM teams
       WHERE is_public = true AND is_discoverable = true
       ORDER BY created_at DESC
+      LIMIT $1 OFFSET $2
     `;
-    return query(text);
+    return query(text, [limit, offset]);
   }
 
-  async getUserTeams(userId: string) {
+  async getUserTeams(userId: string, pagination: { limit?: number; offset?: number } = {}) {
+    const limit = pagination.limit ?? 50;
+    const offset = pagination.offset ?? 0;
     // tm.role is the caller's own membership role on each team, exposed as
     // my_role -- lets the frontend (Goals' review/approve UI) know whether
     // the caller is a leader (owner/admin) of a given team without a
@@ -180,8 +185,9 @@ export class TeamsRepository {
       INNER JOIN team_members tm ON t.team_id = tm.team_id
       WHERE tm.user_id = $1
       ORDER BY t.created_at DESC
+      LIMIT $2 OFFSET $3
     `;
-    return query(text, [userId]);
+    return query(text, [userId, limit, offset]);
   }
 
   // Milestone 36: same TOCTOU class as removeTeamMemberIfAuthorized --
@@ -805,6 +811,61 @@ export class TeamsRepository {
     return query<any>(text, [classId]);
   }
 
+  /**
+   * BUG-08: Atomically transfers team ownership from currentOwnerId to newOwnerId.
+   * Demotes currentOwnerId to 'admin' so they may subsequently leave the team.
+   */
+  async transferOwnership(teamId: string, currentOwnerId: string, newOwnerId: string) {
+    if (currentOwnerId === newOwnerId) {
+      throw new BadRequestError('You are already the owner of this team');
+    }
+
+    return withTransaction(async (client) => {
+      const teamRes = await client.query('SELECT team_id, team_name FROM teams WHERE team_id = $1 FOR UPDATE', [teamId]);
+      const team = teamRes.rows[0];
+      if (!team) {
+        throw new NotFoundError('Team not found');
+      }
+
+      const membersRes = await client.query(
+        'SELECT user_id, role FROM team_members WHERE team_id = $1 AND user_id IN ($2, $3) FOR UPDATE',
+        [teamId, currentOwnerId, newOwnerId]
+      );
+
+      const currentOwnerRow = membersRes.rows.find((r: any) => r.user_id === currentOwnerId);
+      const newOwnerRow = membersRes.rows.find((r: any) => r.user_id === newOwnerId);
+
+      if (!currentOwnerRow || currentOwnerRow.role !== 'owner') {
+        throw new BadRequestError('Only the current team owner can transfer ownership');
+      }
+      if (!newOwnerRow) {
+        throw new BadRequestError('New owner must be an existing member of the team');
+      }
+
+      await client.query(
+        `UPDATE team_members SET role = 'owner' WHERE team_id = $1 AND user_id = $2`,
+        [teamId, newOwnerId]
+      );
+      await client.query(
+        `UPDATE team_members SET role = 'admin' WHERE team_id = $1 AND user_id = $2`,
+        [teamId, currentOwnerId]
+      );
+
+      return team;
+    });
+  }
+
+  /**
+   * BUG-08: Deletes a team cleanly, detaching any child sub-teams first
+   * to satisfy the parent_team_id foreign key constraint.
+   */
+  async deleteTeam(teamId: string) {
+    return withTransaction(async (client) => {
+      await client.query('UPDATE teams SET parent_team_id = NULL WHERE parent_team_id = $1', [teamId]);
+      const res = await client.query('DELETE FROM teams WHERE team_id = $1 RETURNING team_id, team_name', [teamId]);
+      return res.rows[0] || null;
+    });
+  }
 }
 
 export const teamsRepository = new TeamsRepository();

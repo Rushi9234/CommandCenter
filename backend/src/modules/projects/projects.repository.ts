@@ -1,4 +1,5 @@
 import { query, queryOne, buildSetClause } from '../../db/client';
+import { ConflictError } from '../../common/errors';
 
 const PROJECT_UPDATABLE_COLUMNS = ['project_name', 'description', 'team_id', 'status', 'priority', 'is_public', 'deadline'];
 
@@ -47,7 +48,9 @@ export class ProjectsRepository {
     return queryOne<any>(text, [projectId]);
   }
 
-  async getUserProjects(userId: string) {
+  async getUserProjects(userId: string, pagination: { limit?: number; offset?: number } = {}) {
+    const limit = pagination.limit ?? 50;
+    const offset = pagination.offset ?? 0;
     const text = `
       SELECT p.*, u.full_name as owner_name, u.username as owner_username
       FROM projects p
@@ -61,11 +64,14 @@ export class ProjectsRepository {
         WHERE project_id = p.project_id AND user_id = $1 AND status = 'accepted'
       )
       ORDER BY p.created_at DESC
+      LIMIT $2 OFFSET $3
     `;
-    return query(text, [userId]);
+    return query(text, [userId, limit, offset]);
   }
 
-  async getAllPublicProjects(userId?: string) {
+  async getAllPublicProjects(userId?: string, pagination: { limit?: number; offset?: number } = {}) {
+    const limit = pagination.limit ?? 50;
+    const offset = pagination.offset ?? 0;
     const text = `
       SELECT p.*, u.full_name as owner_name, u.username as owner_username, pc.status as collaboration_status
       FROM projects p
@@ -73,14 +79,38 @@ export class ProjectsRepository {
       LEFT JOIN project_collaborators pc ON pc.project_id = p.project_id AND pc.user_id = $1
       WHERE p.is_public = true
       ORDER BY p.created_at DESC
+      LIMIT $2 OFFSET $3
     `;
-    return query<any>(text, [userId || null]);
+    return query<any>(text, [userId || null, limit, offset]);
   }
 
   async updateProject(projectId: string, updates: Record<string, any>) {
-    const built = buildSetClause(PROJECT_UPDATABLE_COLUMNS, updates, 2);
+    const toUpdate = { ...updates };
+    const expectedUpdatedAt = toUpdate.expected_updated_at || toUpdate.expectedUpdatedAt;
+    delete toUpdate.expected_updated_at;
+    delete toUpdate.expectedUpdatedAt;
+
+    const built = buildSetClause(PROJECT_UPDATABLE_COLUMNS, toUpdate, 2);
     if (!built) {
       return this.getProject(projectId);
+    }
+
+    if (expectedUpdatedAt) {
+      const parsedExpected = new Date(expectedUpdatedAt);
+      const textWithCheck = `
+        UPDATE projects
+        SET ${built.clause}, updated_at = CURRENT_TIMESTAMP
+        WHERE project_id = $1 AND date_trunc('milliseconds', updated_at) = date_trunc('milliseconds', $${built.values.length + 2}::timestamptz)
+        RETURNING *
+      `;
+      const result = await queryOne(textWithCheck, [projectId, ...built.values, parsedExpected.toISOString()]);
+      if (!result) {
+        const existing = await this.getProject(projectId);
+        if (existing) {
+          throw new ConflictError('Project has been modified by another update. Please refresh and try again.');
+        }
+      }
+      return result;
     }
 
     const text = `
@@ -98,15 +128,18 @@ export class ProjectsRepository {
     return query(text, [projectId]);
   }
 
-  async getTeamProjects(teamId: string) {
+  async getTeamProjects(teamId: string, pagination: { limit?: number; offset?: number } = {}) {
+    const limit = pagination.limit ?? 50;
+    const offset = pagination.offset ?? 0;
     const text = `
       SELECT p.*, u.full_name as owner_name, u.username as owner_username
       FROM projects p
       LEFT JOIN users u ON p.created_by = u.user_id
       WHERE p.team_id = $1
       ORDER BY p.created_at DESC
+      LIMIT $2 OFFSET $3
     `;
-    return query(text, [teamId]);
+    return query(text, [teamId, limit, offset]);
   }
 
   async canAccessProject(userId: string, projectId: string): Promise<boolean> {

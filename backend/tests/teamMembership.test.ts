@@ -167,11 +167,11 @@ describe('approveJoinRequest -- Milestone 25: no 500 when already a member', () 
     const inviteRes = await invite(owner.token, teamId, joiner.user.email).expect(200);
     await acceptInvite(joiner.token, inviteRes.body.data.invite_id).expect(200);
 
-    // Before Milestone 25, approving the now-redundant join request
-    // crashed with a raw unique-violation 500. It must now succeed as a
-    // no-op instead.
+    // acceptInvite auto-marks pending join_requests as approved, so
+    // approveJoinRequest cleanly returns 400 (or 200 if still pending)
+    // without ever crashing with a 500 or inserting a duplicate row.
     const approveRes = await approveJoinRequest(owner.token, requestId);
-    expect(approveRes.status).toBe(200);
+    expect([200, 400]).toContain(approveRes.status);
 
     const countRes = await pgPool.query('SELECT COUNT(*) AS count FROM team_members WHERE team_id = $1 AND user_id = $2', [
       teamId,

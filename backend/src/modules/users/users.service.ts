@@ -6,9 +6,10 @@ import { BadRequestError, UnauthorizedError } from '../../common/errors';
 import { avatarStorageService } from '../avatars/avatars.storage';
 import { generateOpaqueToken, hashToken } from '../auth/jwt';
 import { sendEmailChangeVerification } from '../../services/emailService';
-import { sendOtpSms } from '../../services/smsService';
+import { sendOtpSms, isSmsConfigured } from '../../services/smsService';
 import { notificationsService } from '../notifications/notifications.service';
 import { normalizePhoneToE164 } from '../../common/phone';
+import { securityAuditService } from '../securityAudit/securityAudit.service';
 
 const BCRYPT_COST = 12;
 const EMAIL_CHANGE_TOKEN_TTL_MS = 60 * 60 * 1000; // 1 hour -- matches PASSWORD_RESET_TTL_MS's precedent (auth.service.ts): a sensitive, security-adjacent action, not a routine 24-hour signup-verification window.
@@ -55,8 +56,8 @@ export class UsersService {
   // created_at in the select list (Postgres rule), but that column was
   // never part of this endpoint's response before -- stripped here so the
   // response shape is unchanged for every field that already existed.
-  async getAllUsers(callerId: string) {
-    const users = await usersRepository.getAllUsers(callerId);
+  async getAllUsers(callerId: string, pagination?: { limit?: number; offset?: number }) {
+    const users = await usersRepository.getAllUsers(callerId, pagination);
     return users.map(({ created_at, ...rest }: any) => ({
       ...rest,
       avatar_key: rest.avatar_key || null,
@@ -86,7 +87,10 @@ export class UsersService {
       profileWithUrl.avatar_url = null;
     }
 
-    return profileWithUrl;
+    return {
+      ...profileWithUrl,
+      is_sms_configured: isSmsConfigured(),
+    };
   }
 
   async updateProfile(userId: string, updates: Record<string, any>) {
@@ -126,6 +130,7 @@ export class UsersService {
 
     // Update password and revoke all sessions atomically
     await authRepository.resetPasswordAndRevokeSessions(userId, newPasswordHash, new Date());
+    await securityAuditService.logPasswordChanged(userId);
 
     // Return updated profile (without password hash)
     return usersRepository.getProfileById(userId);
@@ -238,6 +243,10 @@ export class UsersService {
   // NOT unique, §9, so there is no "already in use" check to leak from
   // in the first place).
   async requestPhoneVerification(userId: string, rawPhoneNumber: string) {
+    if (process.env.NODE_ENV === 'production' && !isSmsConfigured()) {
+      throw new BadRequestError('SMS verification service is not configured in this environment');
+    }
+
     const phoneNumber = normalizePhoneToE164(rawPhoneNumber);
     const otp = generatePhoneOtp();
 
@@ -251,7 +260,10 @@ export class UsersService {
       throw new UnauthorizedError('User not found');
     }
 
-    await sendOtpSms(phoneNumber, otp);
+    const sent = await sendOtpSms(phoneNumber, otp);
+    if (!sent && process.env.NODE_ENV === 'production') {
+      throw new BadRequestError('Failed to send verification SMS. Delivery is currently unavailable.');
+    }
 
     // phone_verified comes from the row setPendingPhoneOtp actually just
     // wrote (always false there -- see that method's comment), not a
@@ -268,6 +280,10 @@ export class UsersService {
   // request/resend issued, the same single-slot-column pattern as every
   // other token pair in this codebase.
   async resendPhoneVerification(userId: string) {
+    if (process.env.NODE_ENV === 'production' && !isSmsConfigured()) {
+      throw new BadRequestError('SMS verification service is not configured in this environment');
+    }
+
     const state = await usersRepository.getPhoneVerificationState(userId);
     // phone_verified is included in this guard, not just phone_number's
     // presence: an already-verified number is never "pending" by

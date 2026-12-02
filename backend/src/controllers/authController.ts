@@ -33,7 +33,9 @@ export const register = async (req: Request, res: Response) => {
 export const login = async (req: Request, res: Response) => {
   try {
     const { email, password } = req.body;
-    const session = await authService.login(email, password);
+    const ipAddress = (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() || req.ip;
+    const userAgent = req.headers['user-agent'] as string | undefined;
+    const session = await authService.login(email, password, { ipAddress, userAgent });
     setSessionCookies(res, session.accessToken, session.refreshToken);
 
     res.json({
@@ -128,7 +130,9 @@ export const refresh = async (req: Request, res: Response) => {
       return res.status(403).json({ error: 'CSRF token missing or invalid' });
     }
 
-    const session = await authService.refresh(token);
+    const ipAddress = (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() || req.ip;
+    const userAgent = req.headers['user-agent'] as string | undefined;
+    const session = await authService.refresh(token, { ipAddress, userAgent });
     setSessionCookies(res, session.accessToken, session.refreshToken);
 
     res.json({

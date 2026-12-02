@@ -42,3 +42,10 @@ if (!process.env.DATABASE_URL || !process.env.DATABASE_URL.includes('commandcent
     'Tests must run against the commandcenter_test database. Check backend/.env.test exists and its DATABASE_URL points at commandcenter_test (see .env.test.example).'
   );
 }
+
+// SEC-02: Rate limiter bypass flag for functional test suites.
+// When 'true', limiters pass through so fixture-heavy suites don't trigger 429s.
+// Specific security test suites (e.g. rateLimit.test.ts) unset this flag to verify real rate limiting.
+if (process.env.DISABLE_RATE_LIMIT_FOR_TESTS === undefined) {
+  process.env.DISABLE_RATE_LIMIT_FOR_TESTS = 'true';
+}

@@ -1,7 +1,7 @@
 import { dailyWorkRepository } from './dailyWork.repository';
 import { generateWorkSummary } from '../ai/ai.service';
 import { privacyService, AI_DISABLED_MESSAGE } from '../privacy/privacy.service';
-import { BadRequestError, ConflictError } from '../../common/errors';
+import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../../common/errors';
 import { workStateHistoryService } from '../workStateHistory/workStateHistory.service';
 
 // Milestone 49: bounds the AI summarization prompt's total size and caps
@@ -30,6 +30,26 @@ export class DailyWorkService {
     }
 
     return dailyWorkRepository.createEntry(userId, teamId, entryText);
+  }
+
+  /**
+   * BUG-13: Allow the author to edit their own unsubmitted work entry from today.
+   */
+  async updateEntry(entryId: string, userId: string, entryText: string) {
+    const existing = await dailyWorkRepository.getEntryById(entryId);
+    if (!existing) {
+      throw new NotFoundError('Work entry not found');
+    }
+    if (existing.user_id !== userId) {
+      throw new ForbiddenError('You can only edit your own work entries');
+    }
+    if (!existing.is_today) {
+      throw new BadRequestError("Only today's work entries can be edited");
+    }
+    if (await dailyWorkRepository.hasSubmittedToday(userId, existing.team_id)) {
+      throw new ConflictError("Today's work has already been submitted for this team");
+    }
+    return dailyWorkRepository.updateEntry(entryId, entryText);
   }
 
   getTodaysEntries(userId: string, teamId: string) {
@@ -90,8 +110,8 @@ export class DailyWorkService {
     }
   }
 
-  getTeamSubmissionsForDate(teamId: string, date?: string) {
-    return dailyWorkRepository.getTeamSubmissionsForDate(teamId, date);
+  getTeamSubmissionsForDate(teamId: string, date?: string, pagination?: { limit?: number; offset?: number }) {
+    return dailyWorkRepository.getTeamSubmissionsForDate(teamId, date, pagination);
   }
 
   // Milestone 53: personal history -- userId is always the authenticated

@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
+import path from 'path';
 import routes from './routes';
 import { pgPool } from './utils/database';
 import { errorHandler } from './common/middleware/errorHandler';
@@ -51,22 +52,26 @@ app.use(
 // current frontend doesn't use cookies yet (it sends the legacy bearer
 // token instead), so this has no effect on it -- it only matters once
 // something actually relies on the cookie-based flow.
-const allowedOrigins = [
+// credentials: true + an explicit origin (not '*') is required for the
+// browser to send/receive the auth cookies added in Milestone 4.
+// BUG-09: Wildcard regex previously allowed any attacker to deploy commandcenter-*.vercel.app
+// and access authenticated endpoints with credentials. Replaced with strict exact allowlist.
+const allowedOrigins = new Set<string>([
   'https://commandcenter-sand.vercel.app',
   env.frontendUrl,
-];
+  'http://localhost:3000',
+  'http://localhost:5173',
+  'http://127.0.0.1:3000',
+  ...(process.env.ALLOWED_ORIGINS
+    ? process.env.ALLOWED_ORIGINS.split(',').map((o) => o.trim()).filter(Boolean)
+    : []),
+]);
 
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (!origin) {
-        return callback(null, true);
-      }
-
-      if (
-        allowedOrigins.includes(origin) ||
-        /^https:\/\/commandcenter-[a-zA-Z0-9-]*\.vercel\.app$/.test(origin)
-      ) {
+      // Allow requests with no origin (e.g. mobile apps, curl, or server-to-server)
+      if (!origin || allowedOrigins.has(origin)) {
         return callback(null, true);
       }
 
@@ -77,7 +82,6 @@ app.use(
     allowedHeaders: ['Content-Type', 'Authorization', 'X-CSRF-Token'],
   })
 );
-import path from 'path';
 
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ limit: '10mb', extended: true }));

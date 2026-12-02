@@ -1,11 +1,15 @@
 import { Pool } from 'pg';
 import { resetAllRateLimitStores } from '../../src/common/rateLimit/rateLimitProviderFactory';
+import { APP_TIMEZONE } from '../../src/common/timezone';
 
 // A separate pool from the app's own pgPool (src/utils/database.ts),
 // used only by tests to reset table state between tests. Connects to
 // whatever DATABASE_URL tests/setup/env.ts already validated points at
 // commandcenter_test.
-export const testPool = new Pool({ connectionString: process.env.DATABASE_URL });
+export const testPool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  options: `-c timezone=${APP_TIMEZONE}`,
+});
 
 // `notifications` was previously omitted here even though it has a FK to
 // `users` (ON DELETE CASCADE) -- Postgres's TRUNCATE ... CASCADE already
@@ -23,6 +27,7 @@ const TABLES = [
   'feedback_reports',
   'ai_conversation_sessions',
   'ai_query_audit_logs',
+  'security_audit_logs',
   'guidance_items',
 
   'work_state_history',
@@ -46,6 +51,8 @@ const TABLES = [
   'join_requests',
   'team_invites',
   'refresh_tokens',
+  'rate_limits',
+  'realtime_events',
   'team_members',
   'teams',
   'users',

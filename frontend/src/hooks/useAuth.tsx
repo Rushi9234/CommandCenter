@@ -131,6 +131,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const logout = () => {
+    void api.logout().catch(() => undefined);
     setUser(null);
     setToken(null);
     localStorage.removeItem('token');

@@ -32,3 +32,14 @@ export const optionalString = (maxLength?: number) => {
     schema
   );
 };
+
+export const optionalDateString = (message: string = 'Invalid date format') => {
+  return z.preprocess(
+    (val) => (val === '' || val === null ? undefined : val),
+    z
+      .string()
+      .refine((val) => !isNaN(Date.parse(val)), { message })
+      .optional()
+  );
+};
+

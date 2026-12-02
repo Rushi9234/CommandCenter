@@ -15,6 +15,25 @@ export class DailyWorkRepository {
     return queryOne<any>(text, [userId, teamId, entryText]);
   }
 
+  async getEntryById(entryId: string) {
+    const text = `
+      SELECT *, (entry_date = CURRENT_DATE) AS is_today
+      FROM daily_work_entries
+      WHERE entry_id = $1
+    `;
+    return queryOne<any>(text, [entryId]);
+  }
+
+  async updateEntry(entryId: string, entryText: string) {
+    const text = `
+      UPDATE daily_work_entries
+      SET entry_text = $2
+      WHERE entry_id = $1
+      RETURNING *
+    `;
+    return queryOne<any>(text, [entryId, entryText]);
+  }
+
   async countTodaysEntries(userId: string, teamId: string): Promise<number> {
     const text = `
       SELECT COUNT(*) AS count FROM daily_work_entries
@@ -95,15 +114,18 @@ export class DailyWorkRepository {
     return query<any>(text, [userId, teamId, limit]);
   }
 
-  async getTeamSubmissionsForDate(teamId: string, workDate?: string) {
+  async getTeamSubmissionsForDate(teamId: string, workDate?: string, pagination: { limit?: number; offset?: number } = {}) {
+    const limit = pagination.limit ?? 50;
+    const offset = pagination.offset ?? 0;
     const text = `
       SELECT s.*, u.username, u.full_name
       FROM daily_work_submissions s
       INNER JOIN users u ON s.user_id = u.user_id
       WHERE s.team_id = $1 AND s.work_date = COALESCE($2::date, CURRENT_DATE)
       ORDER BY s.confirmed_at ASC
+      LIMIT $3 OFFSET $4
     `;
-    return query<any>(text, [teamId, workDate || null]);
+    return query<any>(text, [teamId, workDate || null, limit, offset]);
   }
 
   async getClassMemberSubmissions(teamIds: string[], memberUserId: string, limit: number = 20) {

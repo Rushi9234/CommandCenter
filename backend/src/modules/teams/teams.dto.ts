@@ -73,3 +73,7 @@ export const updateTeamSettingsSchema = z
     team_type: z.string().max(50),
   })
   .partial();
+
+export const transferOwnershipSchema = z.object({
+  newOwnerId: z.string().uuid('Valid newOwnerId is required'),
+});

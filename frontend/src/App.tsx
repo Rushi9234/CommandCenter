@@ -1,36 +1,46 @@
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, lazy, Suspense } from 'react';
 import { AuthProvider, useAuth } from './hooks/useAuth';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import Navigation from './components/Navigation';
 import Sidebar from './components/Sidebar';
 import SpotlightTour from './components/SpotlightTour';
 import { useQuickOverview } from './hooks/useQuickOverview';
-import Login from './pages/Login';
-import Register from './pages/Register';
-import VerifyEmail from './pages/VerifyEmail';
-import VerifyOtp from './pages/VerifyOtp';
-import VerifyEmailChange from './pages/VerifyEmailChange';
-import ForgotPassword from './pages/ForgotPassword';
-import ResetPassword from './pages/ResetPassword';
-import Pulse from './pages/Pulse';
-import Projects from './pages/Projects';
-import Teams from './pages/Teams';
-import Goals from './pages/Goals';
-import Grid from './pages/Grid';
-import SOSHub from './pages/SOSHub';
-import ExecutiveBrief from './pages/ExecutiveBrief';
-import Profile from './pages/Profile';
-import Chat from './pages/Chat';
-import Overview from './pages/Overview';
-import OAuthCallback from './pages/OAuthCallback';
 import GlobalAIAssistant from './components/GlobalAIAssistant';
-import HelpCenter from './pages/HelpCenter';
-import MyFeedback from './pages/MyFeedback';
-import SupportAdminQueue from './pages/SupportAdminQueue';
-import AdminDashboard from './pages/AdminDashboard';
 import { ToastProvider } from './hooks/useToast';
 import { ToastContainer } from './components/common/ToastContainer';
+
+// Lazy-loaded route pages for code-splitting (FE-01)
+const Login = lazy(() => import('./pages/Login'));
+const Register = lazy(() => import('./pages/Register'));
+const VerifyEmail = lazy(() => import('./pages/VerifyEmail'));
+const VerifyOtp = lazy(() => import('./pages/VerifyOtp'));
+const VerifyEmailChange = lazy(() => import('./pages/VerifyEmailChange'));
+const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
+const ResetPassword = lazy(() => import('./pages/ResetPassword'));
+const Pulse = lazy(() => import('./pages/Pulse'));
+const Projects = lazy(() => import('./pages/Projects'));
+const Teams = lazy(() => import('./pages/Teams'));
+const Goals = lazy(() => import('./pages/Goals'));
+const Grid = lazy(() => import('./pages/Grid'));
+const SOSHub = lazy(() => import('./pages/SOSHub'));
+const ExecutiveBrief = lazy(() => import('./pages/ExecutiveBrief'));
+const Profile = lazy(() => import('./pages/Profile'));
+const Chat = lazy(() => import('./pages/Chat'));
+const Overview = lazy(() => import('./pages/Overview'));
+const OAuthCallback = lazy(() => import('./pages/OAuthCallback'));
+const HelpCenter = lazy(() => import('./pages/HelpCenter'));
+const MyFeedback = lazy(() => import('./pages/MyFeedback'));
+const SupportAdminQueue = lazy(() => import('./pages/SupportAdminQueue'));
+const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
+
+export function PageLoader() {
+  return (
+    <div className="flex items-center justify-center min-h-[50vh] w-full" role="status" aria-label="Loading page">
+      <div className="w-10 h-10 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin" />
+    </div>
+  );
+}
 
 
 export function ProtectedLayoutWithWalkthrough({ children }: { children: React.ReactNode }) {
@@ -68,7 +78,9 @@ export function ProtectedLayoutWithWalkthrough({ children }: { children: React.R
           isMobileSidebarOpen={mobileSidebarOpen}
         />
         <main className="flex-1 overflow-auto bg-gray-50">
-          {children}
+          <Suspense fallback={<PageLoader />}>
+            {children}
+          </Suspense>
         </main>
         <GlobalAIAssistant />
       </div>
@@ -102,8 +114,9 @@ function PublicOnlyRoute({ children }: { children: React.ReactNode }) {
 
 function AppRoutes() {
   return (
-    <Routes>
-      <Route path="/login" element={<PublicOnlyRoute><Login /></PublicOnlyRoute>} />
+    <Suspense fallback={<PageLoader />}>
+      <Routes>
+        <Route path="/login" element={<PublicOnlyRoute><Login /></PublicOnlyRoute>} />
       <Route path="/register" element={<PublicOnlyRoute><Register /></PublicOnlyRoute>} />
       <Route path="/oauth/callback/:provider" element={<OAuthCallback />} />
       <Route path="/verify-email" element={<VerifyEmail />} />
@@ -421,6 +434,7 @@ function AppRoutes() {
 
       <Route path="/" element={<Navigate to="/pulse" />} />
     </Routes>
+    </Suspense>
   );
 }
 

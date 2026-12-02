@@ -216,8 +216,11 @@ describe('Feedback & Support Module', () => {
   });
 
   it('enforces resolution notes when admin marks ticket resolved and allows reopening within 14 days', async () => {
-    const user = 'user-reopen-test';
-    const admin = 'admin-reopen-test';
+    const { registerAndLogin } = await import('./utils/fixtures');
+    const userAuth = await registerAndLogin('fb_reopen_user');
+    const adminAuth = await registerAndLogin('fb_reopen_admin');
+    const user = userAuth.userId;
+    const admin = adminAuth.userId;
 
     const report = await feedbackService.createFeedback(user, {
       report_type: 'bug',

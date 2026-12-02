@@ -2,9 +2,10 @@ import { Response } from 'express';
 import { AuthRequest } from '../../middleware/auth';
 import { ok, created } from '../../common/http/respond';
 import { projectsService } from './projects.service';
+import { parsePagination } from '../../common/pagination';
 
 export const getAllPublicProjects = async (req: AuthRequest, res: Response) => {
-  const projects = await projectsService.getAllPublicProjects(req.user!.userId);
+  const projects = await projectsService.getAllPublicProjects(req.user!.userId, parsePagination(req.query));
   ok(res, projects);
 };
 
@@ -19,12 +20,12 @@ export const createProject = async (req: AuthRequest, res: Response) => {
 };
 
 export const getMyProjects = async (req: AuthRequest, res: Response) => {
-  const projects = await projectsService.getMyProjects(req.user!.userId);
+  const projects = await projectsService.getMyProjects(req.user!.userId, parsePagination(req.query));
   ok(res, projects);
 };
 
 export const getTeamProjects = async (req: AuthRequest, res: Response) => {
-  const projects = await projectsService.getTeamProjects(req.params.teamId);
+  const projects = await projectsService.getTeamProjects(req.params.teamId, parsePagination(req.query));
   ok(res, projects);
 };
 
@@ -49,7 +50,7 @@ export const createTask = async (req: AuthRequest, res: Response) => {
 };
 
 export const getProjectTasks = async (req: AuthRequest, res: Response) => {
-  const tasks = await projectsService.getProjectTasks(req.params.projectId);
+  const tasks = await projectsService.getProjectTasks(req.params.projectId, parsePagination(req.query));
   ok(res, tasks);
 };
 
@@ -64,7 +65,7 @@ export const deleteTask = async (req: AuthRequest, res: Response) => {
 };
 
 export const getMyTasks = async (req: AuthRequest, res: Response) => {
-  const tasks = await projectsService.getMyTasks(req.user!.userId);
+  const tasks = await projectsService.getMyTasks(req.user!.userId, parsePagination(req.query));
   ok(res, tasks);
 };
 

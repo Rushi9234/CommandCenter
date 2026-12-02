@@ -51,7 +51,7 @@ export default function Grid() {
     loadLeaderboard().catch((err) => console.error('Failed to load leaderboard:', err));
     const interval = setInterval(() => {
       loadLeaderboard().catch((err) => console.error('Failed to poll leaderboard:', err));
-    }, 30000);
+    }, 60000);
     return () => clearInterval(interval);
   }, [activePeriod]);
 

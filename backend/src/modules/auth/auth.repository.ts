@@ -332,13 +332,24 @@ export class AuthRepository {
 
   // ---- Refresh tokens ----
 
-  async createRefreshToken(userId: string, tokenHash: string, expiresAt: Date) {
+  async createRefreshToken(
+    userId: string,
+    tokenHash: string,
+    expiresAt: Date,
+    metadata?: { userAgent?: string | null; ipAddress?: string | null }
+  ) {
     const text = `
-      INSERT INTO refresh_tokens (user_id, token_hash, expires_at)
-      VALUES ($1, $2, $3)
+      INSERT INTO refresh_tokens (user_id, token_hash, expires_at, user_agent, ip_address, last_used_at)
+      VALUES ($1, $2, $3, $4, $5, CURRENT_TIMESTAMP)
       RETURNING *
     `;
-    return queryOne<any>(text, [userId, tokenHash, expiresAt]);
+    return queryOne<any>(text, [
+      userId,
+      tokenHash,
+      expiresAt,
+      metadata?.userAgent ? metadata.userAgent.slice(0, 500) : null,
+      metadata?.ipAddress ? metadata.ipAddress.slice(0, 45) : null,
+    ]);
   }
 
   async getValidRefreshToken(tokenHash: string) {
@@ -351,6 +362,18 @@ export class AuthRepository {
     return queryOne<any>(text, [tokenHash]);
   }
 
+  async getActiveSessionsForUser(userId: string) {
+    const text = `
+      SELECT token_id, token_hash, user_agent, ip_address, created_at, last_used_at, expires_at
+      FROM refresh_tokens
+      WHERE user_id = $1
+        AND revoked_at IS NULL
+        AND expires_at > CURRENT_TIMESTAMP
+      ORDER BY COALESCE(last_used_at, created_at) DESC
+    `;
+    return query<any>(text, [userId]);
+  }
+
   async revokeRefreshToken(tokenId: string) {
     const text = `
       UPDATE refresh_tokens
@@ -358,6 +381,18 @@ export class AuthRepository {
       WHERE token_id = $1
     `;
     return query(text, [tokenId]);
+  }
+
+  async revokeRefreshTokenForUser(tokenId: string, userId: string) {
+    const text = `
+      UPDATE refresh_tokens
+      SET revoked_at = CURRENT_TIMESTAMP
+      WHERE token_id = $1
+        AND user_id = $2
+        AND revoked_at IS NULL
+      RETURNING token_id
+    `;
+    return queryOne<{ token_id: string }>(text, [tokenId, userId]);
   }
 
   // Called on password reset -- every existing session gets logged out,

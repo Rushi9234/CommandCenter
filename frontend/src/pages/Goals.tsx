@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import * as api from '../services/api';
+import { useRealtime, type RealtimeEvent } from '../hooks/useRealtime';
 import Avatar from '../components/common/Avatar';
 import StatusBadge from '../components/common/StatusBadge';
 import SearchField from '../components/common/SearchField';
@@ -45,6 +46,12 @@ export default function Goals() {
     loadGoals();
     loadTeams();
   }, [selectedTeam]);
+
+  useRealtime((event: RealtimeEvent) => {
+    if (event.type.startsWith('goal.')) {
+      loadGoals();
+    }
+  });
 
   const loadGoals = async () => {
     try {

@@ -51,7 +51,17 @@ export class InMemoryRealtimeProvider implements RealtimeProvider {
   }
 }
 
-export const realtimeProvider = new InMemoryRealtimeProvider();
+const createDefaultRealtimeProvider = (): RealtimeProvider => {
+  if (process.env.NODE_ENV === 'test' && process.env.ENABLE_POSTGRES_REALTIME !== 'true') {
+    return new InMemoryRealtimeProvider();
+  }
+  // Deferred require avoids circular import with PostgresRealtimeProvider
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const { PostgresRealtimeProvider } = require('./postgresRealtimeProvider');
+  return new PostgresRealtimeProvider();
+};
+
+export const realtimeProvider: RealtimeProvider = createDefaultRealtimeProvider();
 
 export const createRealtimeEvent = (type: string, details: Omit<RealtimeEvent, 'id' | 'type' | 'occurredAt'> = {}): RealtimeEvent => ({
   id: randomUUID(),

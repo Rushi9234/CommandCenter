@@ -3,6 +3,7 @@ import { useParams, useSearchParams, useNavigate, Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion';
 import * as api from '../services/api';
 import { useAuth } from '../hooks/useAuth';
+import { useRealtime, type RealtimeEvent } from '../hooks/useRealtime';
 import Avatar from '../components/common/Avatar';
 import AvatarGroup from '../components/common/AvatarGroup';
 import SearchField from '../components/common/SearchField';
@@ -167,6 +168,45 @@ export default function Teams() {
     loadInvites();
     loadAllTeams();
     loadMyJoinRequests();
+  }, []);
+
+  const selectedTeamRef = useRef(selectedTeam);
+  selectedTeamRef.current = selectedTeam;
+
+  useRealtime((event: RealtimeEvent) => {
+    if (event.type.startsWith('join_request.')) {
+      loadMyJoinRequests();
+      loadTeams();
+      if (selectedTeamRef.current) {
+        selectTeam(selectedTeamRef.current, false);
+      }
+    } else if (event.type.startsWith('team_invite.')) {
+      loadInvites();
+      loadTeams();
+      if (selectedTeamRef.current) {
+        selectTeam(selectedTeamRef.current, false);
+      }
+    } else if (event.type.startsWith('team.')) {
+      loadTeams();
+      loadAllTeams();
+      if (selectedTeamRef.current) {
+        selectTeam(selectedTeamRef.current, false);
+      }
+    } else if (event.type.startsWith('task.') || event.type.startsWith('project.')) {
+      if (selectedTeamRef.current) {
+        selectTeam(selectedTeamRef.current, false);
+      }
+    }
+  });
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (!document.hidden) {
+        loadInvites();
+        loadMyJoinRequests();
+      }
+    }, 20000);
+    return () => clearInterval(timer);
   }, []);
 
   const loadMyJoinRequests = async () => {

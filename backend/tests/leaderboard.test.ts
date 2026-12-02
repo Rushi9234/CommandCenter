@@ -45,7 +45,9 @@ describe('GET /api/leaderboard -- response shape', () => {
     // selected users.team_id either), and JSON.stringify drops keys whose
     // value is undefined -- so it was never actually present in the HTTP
     // response before this rewrite, and still isn't now.
-    expect(Object.keys(entry).sort()).toEqual(['full_name', 'impact_score', 'recent_activity', 'streak_count', 'user_id', 'username'].sort());
+    expect(Object.keys(entry).sort()).toEqual(
+      ['avatar_key', 'avatar_url', 'full_name', 'impact_score', 'recent_activity', 'streak_count', 'user_id', 'username'].sort()
+    );
     expect(typeof entry.impact_score).toBe('number');
     expect(typeof entry.streak_count).toBe('number');
     expect(typeof entry.recent_activity).toBe('number');
@@ -116,6 +118,64 @@ describe('GET /api/leaderboard -- impact_score formula', () => {
     const res = await request(app).get('/api/leaderboard').set(authHeader(token)).expect(200);
     const entry = res.body.data.find((e: any) => e.user_id === userId);
     expect(entry.impact_score).toBe(5);
+  });
+
+  it('BUG-01: credits tasks to the actual owner/creator/contributor and NOT to passive teammates', async () => {
+    const userWorker = await registerAndLogin('bug01_worker');
+    const userPassive = await registerAndLogin('bug01_passive');
+
+    const teamRes = await request(app)
+      .post('/api/teams')
+      .set(authHeader(userWorker.token))
+      .send({ teamName: 'Leaderboard Isolation Team', description: 'desc' })
+      .expect(201);
+    const teamId = teamRes.body.data.team_id;
+
+    // Add userPassive to the same team
+    await testPool.query(
+      `INSERT INTO team_members (team_id, user_id, role) VALUES ($1, $2, 'member')`,
+      [teamId, userPassive.userId]
+    );
+
+    // Create project under this team
+    const projectRes = await request(app)
+      .post('/api/projects')
+      .set(authHeader(userWorker.token))
+      .send({ projectName: 'Team Project', teamId })
+      .expect(201);
+    const projectId = projectRes.body.data.project_id;
+
+    // userWorker creates 2 tasks and completes them
+    for (let i = 0; i < 2; i++) {
+      const taskRes = await request(app)
+        .post(`/api/projects/${projectId}/tasks`)
+        .set(authHeader(userWorker.token))
+        .send({ title: `worker task ${i}` })
+        .expect(201);
+      await request(app)
+        .put(`/api/tasks/${taskRes.body.data.task_id}`)
+        .set(authHeader(userWorker.token))
+        .send({ status: 'done' })
+        .expect(200);
+    }
+
+    // Both users seed identical daily logs (1 log with 10 words -> avgLogQuality = 5)
+    await seedLogs(userWorker.userId, [{ daysAgo: 0, wordCount: 10 }]);
+    await seedLogs(userPassive.userId, [{ daysAgo: 0, wordCount: 10 }]);
+
+    const res = await request(app).get('/api/leaderboard').set(authHeader(userWorker.token)).expect(200);
+    const workerEntry = res.body.data.find((e: any) => e.user_id === userWorker.userId);
+    const passiveEntry = res.body.data.find((e: any) => e.user_id === userPassive.userId);
+
+    expect(workerEntry).toBeDefined();
+    expect(passiveEntry).toBeDefined();
+
+    // userWorker completed 2 tasks: workPoints = min(2*5 + 5, 50) = 15; impact_score = 15
+    expect(workerEntry.impact_score).toBe(15);
+
+    // userPassive completed 0 tasks: workPoints = min(0*5 + 5, 50) = 5; impact_score = 5
+    // Prior to BUG-01 fix, userPassive erroneously inherited completed_tasks: 2 and impact_score: 15!
+    expect(passiveEntry.impact_score).toBe(5);
   });
 });
 
@@ -278,3 +338,95 @@ describe('GET /api/leaderboard -- sort order', () => {
     expect(scores).toEqual(sorted);
   });
 });
+
+describe('GET /api/leaderboard -- live streak calculation (BUG-02)', () => {
+  it('returns streak_count: 0 for a user whose 10-day streak ended 30 days ago', async () => {
+    const { token, userId } = await registerAndLogin('bug02_historical');
+    // 10 consecutive days from 40 to 31 days ago (gap of 30 days)
+    const entries = Array.from({ length: 10 }, (_, i) => ({ daysAgo: 31 + i, wordCount: 20 }));
+    await seedLogs(userId, entries);
+
+    const res = await request(app).get('/api/leaderboard').set(authHeader(token)).expect(200);
+    const entry = res.body.data.find((e: any) => e.user_id === userId);
+    expect(entry).toBeDefined();
+    // Prior to BUG-02, gapped_dates counted all historical gap=1 pairs, yielding streak: 9
+    expect(entry.streak_count).toBe(0);
+  });
+
+  it('returns streak_count: 3 for a user with 3 consecutive days ending today', async () => {
+    const { token, userId } = await registerAndLogin('bug02_today');
+    await seedLogs(userId, [
+      { daysAgo: 2, wordCount: 20 },
+      { daysAgo: 1, wordCount: 20 },
+      { daysAgo: 0, wordCount: 20 },
+    ]);
+
+    const res = await request(app).get('/api/leaderboard').set(authHeader(token)).expect(200);
+    const entry = res.body.data.find((e: any) => e.user_id === userId);
+    expect(entry).toBeDefined();
+    expect(entry.streak_count).toBe(3);
+  });
+
+  it('returns streak_count: 2 for a user with 2 consecutive days ending yesterday (today in progress)', async () => {
+    const { token, userId } = await registerAndLogin('bug02_yesterday');
+    await seedLogs(userId, [
+      { daysAgo: 2, wordCount: 20 },
+      { daysAgo: 1, wordCount: 20 },
+    ]);
+
+    const res = await request(app).get('/api/leaderboard').set(authHeader(token)).expect(200);
+    const entry = res.body.data.find((e: any) => e.user_id === userId);
+    expect(entry).toBeDefined();
+    expect(entry.streak_count).toBe(2);
+  });
+
+  it('returns streak_count: 1 when user logs today after a long gap (resets streak)', async () => {
+    const { token, userId } = await registerAndLogin('bug02_reset');
+    // 5 consecutive days 20 days ago, then nothing until today
+    const entries = [
+      { daysAgo: 24, wordCount: 20 },
+      { daysAgo: 23, wordCount: 20 },
+      { daysAgo: 22, wordCount: 20 },
+      { daysAgo: 21, wordCount: 20 },
+      { daysAgo: 20, wordCount: 20 },
+      { daysAgo: 0, wordCount: 20 },
+    ];
+    await seedLogs(userId, entries);
+
+    const res = await request(app).get('/api/leaderboard').set(authHeader(token)).expect(200);
+    const entry = res.body.data.find((e: any) => e.user_id === userId);
+    expect(entry).toBeDefined();
+    expect(entry.streak_count).toBe(1);
+  });
+});
+
+describe('GET /api/leaderboard -- consistency points via active streak (BUG-03)', () => {
+  it('awards consistency points based on users.streak_count populated via log creation', async () => {
+    const { token, userId } = await registerAndLogin('bug03_lead');
+
+    // User creates daily log via POST /api/logs
+    await request(app)
+      .post('/api/logs')
+      .set(authHeader(token))
+      .send({ entryText: 'Daily work log verifying consistency points calculation on leaderboard.' })
+      .expect(201);
+
+    // Verify users.streak_count was synchronized
+    const userRow = await testPool.query('SELECT streak_count FROM users WHERE user_id = $1', [userId]);
+    expect(userRow.rows[0].streak_count).toBe(1);
+
+    // Leaderboard query:
+    // completed_tasks = 0 (0 points)
+    // avgLogQuality = 5 (short log < 100 words -> 5 points)
+    // workPoints = min(0*5 + 5, 50) = 5
+    // consistencyPoints = min(1*2, 30) = 2
+    // total impact_score = round(5 + 2) = 7
+    const res = await request(app).get('/api/leaderboard').set(authHeader(token)).expect(200);
+    const entry = res.body.data.find((e: any) => e.user_id === userId);
+    expect(entry).toBeDefined();
+    expect(entry.streak_count).toBe(1);
+    expect(entry.impact_score).toBe(7);
+  });
+});
+
+

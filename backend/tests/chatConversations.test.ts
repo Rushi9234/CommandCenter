@@ -1,8 +1,9 @@
 import request from 'supertest';
 import { app } from './utils/testApp';
-import { pgPool } from '../src/utils/database';
-import { resetDatabase, closeTestPool } from './utils/db';
+import { resetDatabase, closeTestPool, testPool } from './utils/db';
 import { authHeader, createTeam, addMember, registerAndLogin, buildTeamWithRoles } from './utils/fixtures';
+
+jest.setTimeout(120000);
 
 // Chat V1 Task 2 -- conversation management only (GET /api/chat/conversations,
 // POST /api/chat/conversations/direct, POST /api/chat/conversations/team/:teamId).
@@ -14,7 +15,6 @@ beforeEach(async () => {
 
 afterAll(async () => {
   await closeTestPool();
-  await pgPool.end();
 });
 
 const listConversations = (token: string) => request(app).get('/api/chat/conversations').set(authHeader(token));
@@ -44,7 +44,7 @@ describe('POST /api/chat/conversations/team/:teamId', () => {
     const res2 = await createTeamConvo(owner.token, teamId).expect(200);
     expect(res2.body.data.conversation_id).toBe(res1.body.data.conversation_id);
 
-    const count = await pgPool.query('SELECT COUNT(*)::int AS count FROM conversations WHERE team_id = $1', [teamId]);
+    const count = await testPool.query('SELECT COUNT(*)::int AS count FROM conversations WHERE team_id = $1', [teamId]);
     expect(count.rows[0].count).toBe(1);
   });
 
@@ -75,7 +75,7 @@ describe('POST /api/chat/conversations/team/:teamId', () => {
     // buildTeamWithRoles adds 5 team_members rows (owner/admin/manager/
     // member/viewer); only the requesting user (owner) should have a
     // conversation_participants row, and only as a read-cursor cache.
-    const rows = await pgPool.query('SELECT user_id FROM conversation_participants WHERE conversation_id = $1', [
+    const rows = await testPool.query('SELECT user_id FROM conversation_participants WHERE conversation_id = $1', [
       conversationId,
     ]);
     expect(rows.rows.length).toBe(1);
@@ -95,7 +95,7 @@ describe('POST /api/chat/conversations/team/:teamId', () => {
     const ids = new Set([res1.body.data.conversation_id, res2.body.data.conversation_id, res3.body.data.conversation_id]);
     expect(ids.size).toBe(1);
 
-    const count = await pgPool.query('SELECT COUNT(*)::int AS count FROM conversations WHERE team_id = $1', [teamId]);
+    const count = await testPool.query('SELECT COUNT(*)::int AS count FROM conversations WHERE team_id = $1', [teamId]);
     expect(count.rows[0].count).toBe(1);
   });
 
@@ -109,7 +109,7 @@ describe('POST /api/chat/conversations/team/:teamId', () => {
   it('team conversation get-or-create is race-safe: a concurrent request blocks on the unique index until the first commits, then returns the same row', async () => {
     const { teamId, owner } = await buildTeamWithRoles();
 
-    const client = await pgPool.connect();
+    const client = await testPool.connect();
     try {
       await client.query('BEGIN');
       const inserted = await client.query(
@@ -130,7 +130,7 @@ describe('POST /api/chat/conversations/team/:teamId', () => {
       client.release();
     }
 
-    const count = await pgPool.query('SELECT COUNT(*)::int AS count FROM conversations WHERE team_id = $1', [teamId]);
+    const count = await testPool.query('SELECT COUNT(*)::int AS count FROM conversations WHERE team_id = $1', [teamId]);
     expect(count.rows[0].count).toBe(1);
   });
 });
@@ -181,7 +181,7 @@ describe('POST /api/chat/conversations/direct', () => {
     expect(res2.body.data.conversation_id).toBe(res1.body.data.conversation_id);
     expect(res3.body.data.conversation_id).toBe(res1.body.data.conversation_id);
 
-    const count = await pgPool.query('SELECT COUNT(*)::int AS count FROM conversations WHERE direct_pair_key = $1', [
+    const count = await testPool.query('SELECT COUNT(*)::int AS count FROM conversations WHERE direct_pair_key = $1', [
       [a.userId, b.userId].sort().join(':'),
     ]);
     expect(count.rows[0].count).toBe(1);
@@ -202,7 +202,7 @@ describe('POST /api/chat/conversations/direct', () => {
     // existing a-b conversation at all.
     await createDirect(c.token, a.userId).expect(200);
 
-    const participants = await pgPool.query('SELECT user_id FROM conversation_participants WHERE conversation_id = $1', [
+    const participants = await testPool.query('SELECT user_id FROM conversation_participants WHERE conversation_id = $1', [
       conversationId,
     ]);
     const participantIds = participants.rows.map((r: any) => r.user_id).sort();
@@ -228,12 +228,12 @@ describe('POST /api/chat/conversations/direct', () => {
     expect(ids.size).toBe(1);
 
     const pairKey = [a.userId, b.userId].sort().join(':');
-    const count = await pgPool.query('SELECT COUNT(*)::int AS count FROM conversations WHERE direct_pair_key = $1', [
+    const count = await testPool.query('SELECT COUNT(*)::int AS count FROM conversations WHERE direct_pair_key = $1', [
       pairKey,
     ]);
     expect(count.rows[0].count).toBe(1);
 
-    const participants = await pgPool.query(
+    const participants = await testPool.query(
       'SELECT user_id FROM conversation_participants WHERE conversation_id = (SELECT conversation_id FROM conversations WHERE direct_pair_key = $1)',
       [pairKey]
     );
@@ -250,7 +250,7 @@ describe('POST /api/chat/conversations/direct', () => {
 
     const pairKey = [a.userId, b.userId].sort().join(':');
 
-    const client = await pgPool.connect();
+    const client = await testPool.connect();
     try {
       await client.query('BEGIN');
       const inserted = await client.query(
@@ -271,7 +271,7 @@ describe('POST /api/chat/conversations/direct', () => {
       client.release();
     }
 
-    const count = await pgPool.query('SELECT COUNT(*)::int AS count FROM conversations WHERE direct_pair_key = $1', [
+    const count = await testPool.query('SELECT COUNT(*)::int AS count FROM conversations WHERE direct_pair_key = $1', [
       pairKey,
     ]);
     expect(count.rows[0].count).toBe(1);
@@ -372,11 +372,11 @@ describe('GET /api/chat/conversations', () => {
     // Task 3 hasn't built the send endpoint yet -- inserting directly
     // against the Task-1 schema is the only way to exercise this query's
     // unread-counting logic ahead of that endpoint existing.
-    await pgPool.query(`INSERT INTO chat_messages (conversation_id, sender_user_id, body) VALUES ($1, $2, 'from admin')`, [
+    await testPool.query(`INSERT INTO chat_messages (conversation_id, sender_user_id, body) VALUES ($1, $2, 'from admin')`, [
       conversationId,
       admin.userId,
     ]);
-    await pgPool.query(`INSERT INTO chat_messages (conversation_id, sender_user_id, body) VALUES ($1, $2, 'from owner')`, [
+    await testPool.query(`INSERT INTO chat_messages (conversation_id, sender_user_id, body) VALUES ($1, $2, 'from owner')`, [
       conversationId,
       owner.userId,
     ]);
@@ -395,7 +395,7 @@ describe('GET /api/chat/conversations', () => {
     await createTeamConvo(a.token, teamId1).expect(200);
     const convo2 = await createTeamConvo(a.token, teamId2).expect(200);
 
-    await pgPool.query(`UPDATE conversations SET last_message_at = NOW() WHERE conversation_id = $1`, [
+    await testPool.query(`UPDATE conversations SET last_message_at = NOW() WHERE conversation_id = $1`, [
       convo2.body.data.conversation_id,
     ]);
 
@@ -421,7 +421,7 @@ describe('security: no client-controlled identity fields', () => {
       .send({ other_user_id: b.userId, created_by: b.userId, team_id: teamId })
       .expect(200);
 
-    const row = await pgPool.query('SELECT created_by FROM conversations WHERE conversation_id = $1', [
+    const row = await testPool.query('SELECT created_by FROM conversations WHERE conversation_id = $1', [
       res.body.data.conversation_id,
     ]);
     expect(row.rows[0].created_by).toBe(a.userId);
@@ -440,7 +440,7 @@ describe('security: no client-controlled identity fields', () => {
       .send({ other_user_id: b.userId, participants: [a.userId, b.userId, c.userId] })
       .expect(200);
 
-    const participants = await pgPool.query('SELECT user_id FROM conversation_participants WHERE conversation_id = $1', [
+    const participants = await testPool.query('SELECT user_id FROM conversation_participants WHERE conversation_id = $1', [
       res.body.data.conversation_id,
     ]);
     expect(participants.rows.length).toBe(2);

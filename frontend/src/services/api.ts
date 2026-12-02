@@ -5,22 +5,68 @@ const getApiBaseUrl = () => {
     const base = import.meta.env.VITE_API_URL.replace(/\/$/, '');
     return base.endsWith('/api') ? base : `${base}/api`;
   }
-  return import.meta.env.PROD ? 'https://commandcenter-backend.vercel.app/api' : '/api';
+  if (import.meta.env.PROD) {
+    console.warn(
+      '[CommandCenter] VITE_API_URL environment variable is not defined in production build. Falling back to default: https://commandcenter-backend.vercel.app/api'
+    );
+    return 'https://commandcenter-backend.vercel.app/api';
+  }
+  return '/api';
 };
 
 declare module 'axios' {
   export interface AxiosRequestConfig {
     skipAuthRedirect?: boolean;
+    _retry?: boolean;
   }
 }
 
+const getCookie = (name: string): string | null => {
+  if (typeof document === 'undefined') return null;
+  const match = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`));
+  return match ? decodeURIComponent(match[1]) : null;
+};
+
 const api = axios.create({
   baseURL: getApiBaseUrl(),
+  withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
   },
   timeout: 20000, // 20 second timeout for complex Neon database aggregations
 });
+
+let refreshPromise: Promise<string | null> | null = null;
+
+export const refreshAccessToken = async (): Promise<string | null> => {
+  if (refreshPromise) return refreshPromise;
+
+  refreshPromise = (async () => {
+    try {
+      const csrfToken = getCookie('csrf_token');
+      const headers: Record<string, string> = {};
+      if (csrfToken) headers['X-CSRF-Token'] = csrfToken;
+
+      const res = await axios.post(
+        `${getApiBaseUrl()}/auth/refresh`,
+        {},
+        { withCredentials: true, headers }
+      );
+      const newAccessToken = res.data?.data?.accessToken as string | undefined;
+      if (newAccessToken) {
+        localStorage.setItem('token', newAccessToken);
+        return newAccessToken;
+      }
+      return null;
+    } catch {
+      return null;
+    } finally {
+      refreshPromise = null;
+    }
+  })();
+
+  return refreshPromise;
+};
 
 // Add token to requests
 api.interceptors.request.use((config) => {
@@ -31,21 +77,34 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-// Add response error handling
+// Add response error handling with silent refresh on 401 (BUG-10)
 api.interceptors.response.use(
   (response) => response,
-  (error) => {
-    if (error.response?.status === 401) {
-      const url = error.config?.url || '';
+  async (error) => {
+    const originalRequest = error.config;
+
+    if (error.response?.status === 401 && originalRequest) {
+      const url = originalRequest.url || '';
       const isAuthEndpoint =
         url.includes('/auth/login') ||
         url.includes('/auth/register') ||
+        url.includes('/auth/refresh') ||
         url.includes('/auth/verify-') ||
         url.includes('/auth/forgot-password') ||
         url.includes('/auth/reset-password') ||
         url.includes('/auth/oauth');
 
-      const skipRedirect = error.config?.skipAuthRedirect;
+      const skipRedirect = originalRequest.skipAuthRedirect;
+
+      if (!isAuthEndpoint && !originalRequest._retry) {
+        originalRequest._retry = true;
+        const newToken = await refreshAccessToken();
+        if (newToken) {
+          originalRequest.headers = originalRequest.headers || {};
+          originalRequest.headers.Authorization = `Bearer ${newToken}`;
+          return api(originalRequest);
+        }
+      }
 
       // Do NOT trigger full page reload if 401 came from an auth endpoint or request set skipAuthRedirect
       if (!isAuthEndpoint && !skipRedirect) {
@@ -102,6 +161,14 @@ export const initiateOAuth = (provider: 'google' | 'microsoft') =>
 
 export const handleOAuthCallback = (provider: 'google' | 'microsoft', code: string, state: string) =>
   api.post(`/auth/oauth/${provider}/callback`, { code, state });
+
+export const logout = () => {
+  const csrfToken = getCookie('csrf_token');
+  return api.post('/auth/logout', {}, {
+    skipAuthRedirect: true,
+    headers: csrfToken ? { 'X-CSRF-Token': csrfToken } : undefined,
+  });
+};
 
 // Logs
 export const createLog = (entryText: string) =>
@@ -367,6 +434,12 @@ export const updateMyProfile = (data: Record<string, any>) =>
 
 export const changePassword = (currentPassword: string, newPassword: string) =>
   api.post('/users/me/change-password', { current_password: currentPassword, new_password: newPassword });
+
+export const getMySessions = () =>
+  api.get('/users/me/sessions');
+
+export const revokeMySession = (tokenId: string) =>
+  api.delete(`/users/me/sessions/${tokenId}`);
 
 export const requestEmailChange = (newEmail: string, currentPassword: string) =>
   api.post('/users/me/request-email-change', { new_email: newEmail, current_password: currentPassword });

@@ -6,8 +6,12 @@ import { avatarStorageService } from '../avatars/avatars.storage';
 // aggregate query instead of a per-user fan-out; see leaderboard.repository.ts
 // for exactly which query replaced which old per-user call).
 export class LeaderboardService {
-  async getLeaderboard(period: LeaderboardPeriod = 'all') {
-    const rows = await leaderboardRepository.getAggregateStats(period);
+  clearCache(): void {
+    leaderboardRepository.clearCache();
+  }
+
+  async getLeaderboard(period: LeaderboardPeriod = 'all', forceFresh = false) {
+    const rows = await leaderboardRepository.getAggregateStats(period, forceFresh);
 
     const scored = rows.map((row) => {
       const completedTasks = row.completed_tasks;
@@ -33,6 +37,7 @@ export class LeaderboardService {
         user_id: row.user_id,
         username: row.username,
         full_name: row.full_name,
+        avatar_key: row.avatar_key,
         impact_score: impactScore,
         streak_count: row.live_streak,
         recent_activity: recentActivity,

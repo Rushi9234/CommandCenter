@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import ReactApexChart from 'react-apexcharts';
 
 // ============================================================================
 // 1. INTERACTIVE PROGRESS RING CHART
@@ -65,7 +66,6 @@ export function InteractiveProgressRing({
         {label && <span className="text-[10px] uppercase font-semibold text-gray-400 tracking-wider">{label}</span>}
       </div>
 
-      {/* Floating Hover Tooltip */}
       {isHovered && (
         <div className="absolute -top-12 left-1/2 -translate-x-1/2 z-30 bg-gray-900 text-white text-xs rounded-lg px-3 py-1.5 shadow-xl whitespace-nowrap pointer-events-none transition-all duration-150 border border-gray-700">
           <div className="font-bold">{label}: {percent}%</div>
@@ -81,7 +81,7 @@ export function InteractiveProgressRing({
 }
 
 // ============================================================================
-// 2. INTERACTIVE TASK DONUT CHART
+// 2. INTERACTIVE TASK DONUT CHART (APEXCHARTS - ZERO CUT-OFF GUARANTEE)
 // ============================================================================
 interface TaskDonutProps {
   completed: number;
@@ -114,71 +114,85 @@ export function InteractiveTaskDonut({ completed, inProgress, pendingReview, tod
     { key: 'To Do', count: todo, pct: todoPct, color: '#9CA3AF', bgClass: 'bg-gray-100', textClass: 'text-gray-700', dotClass: 'bg-gray-400' },
   ];
 
-  const currentHover = categories.find((c) => c.key === hoveredCategory);
+  const series = [completed, inProgress, pendingReview, todo];
+  const chartOptions: any = {
+    chart: {
+      type: 'donut',
+      fontFamily: 'Inter, sans-serif',
+      parentHeightOffset: 0,
+      animations: {
+        enabled: true,
+        easing: 'easeinout',
+        speed: 600,
+      },
+    },
+    labels: ['Completed', 'In Progress', 'Pending Review', 'To Do'],
+    colors: ['#10B981', '#3B82F6', '#8B5CF6', '#9CA3AF'],
+    stroke: {
+      width: 2,
+      colors: ['#FFFFFF'],
+    },
+    dataLabels: {
+      enabled: true,
+      formatter: function (val: any, opts: any) {
+        return (opts?.w?.config?.series?.[opts.seriesIndex] || 0) + ' (' + Math.round(Number(val)) + '%)';
+      },
+      dropShadow: { enabled: false },
+      style: {
+        fontSize: '11px',
+        fontWeight: 700,
+      },
+      minAngleToShowLabel: 12,
+    },
+    plotOptions: {
+      pie: {
+        customScale: 0.82, // PREVENTS TOUCHING EDGES / CUT-OFF
+        donut: {
+          size: '66%',
+          labels: {
+            show: true,
+            name: {
+              show: true,
+              fontSize: '12px',
+              fontWeight: 600,
+              color: '#64748B',
+              offsetY: -4,
+            },
+            value: {
+              show: true,
+              fontSize: '24px',
+              fontWeight: 900,
+              color: '#0F172A',
+              offsetY: 4,
+            },
+            total: {
+              show: true,
+              showAlways: true,
+              label: 'ACTIVE TASKS',
+              fontSize: '10px',
+              fontWeight: 700,
+              color: '#64748B',
+              formatter: () => String(total),
+            },
+          },
+        },
+      },
+    },
+    legend: { show: false },
+    tooltip: {
+      theme: 'dark',
+      y: {
+        formatter: (val: any) => `${val} Tasks`,
+      },
+    },
+  };
 
   return (
     <div className="flex flex-col sm:flex-row items-center gap-6 p-4">
-      <div className="relative w-40 h-40 flex items-center justify-center">
-        <svg viewBox="0 0 36 36" className="w-40 h-40 transform -rotate-90">
-          <circle cx="18" cy="18" r="15.915" fill="none" stroke="#F3F4F6" strokeWidth="3.8" />
-
-          {/* Completed Segment */}
-          <circle
-            cx="18" cy="18" r="15.915" fill="none" stroke="#10B981"
-            strokeWidth={hoveredCategory === 'Completed' ? 5 : 3.8}
-            strokeDasharray={`${completedPct} ${100 - completedPct}`}
-            strokeDashoffset="0"
-            className="transition-all duration-200 cursor-pointer hover:opacity-80"
-            onMouseEnter={() => setHoveredCategory('Completed')}
-            onMouseLeave={() => setHoveredCategory(null)}
-          />
-          {/* In Progress Segment */}
-          <circle
-            cx="18" cy="18" r="15.915" fill="none" stroke="#3B82F6"
-            strokeWidth={hoveredCategory === 'In Progress' ? 5 : 3.8}
-            strokeDasharray={`${inProgPct} ${100 - inProgPct}`}
-            strokeDashoffset={`-${completedPct}`}
-            className="transition-all duration-200 cursor-pointer hover:opacity-80"
-            onMouseEnter={() => setHoveredCategory('In Progress')}
-            onMouseLeave={() => setHoveredCategory(null)}
-          />
-          {/* Review Segment */}
-          <circle
-            cx="18" cy="18" r="15.915" fill="none" stroke="#8B5CF6"
-            strokeWidth={hoveredCategory === 'Pending Review' ? 5 : 3.8}
-            strokeDasharray={`${reviewPct} ${100 - reviewPct}`}
-            strokeDashoffset={`-${completedPct + inProgPct}`}
-            className="transition-all duration-200 cursor-pointer hover:opacity-80"
-            onMouseEnter={() => setHoveredCategory('Pending Review')}
-            onMouseLeave={() => setHoveredCategory(null)}
-          />
-          {/* Todo Segment */}
-          <circle
-            cx="18" cy="18" r="15.915" fill="none" stroke="#9CA3AF"
-            strokeWidth={hoveredCategory === 'To Do' ? 5 : 3.8}
-            strokeDasharray={`${todoPct} ${100 - todoPct}`}
-            strokeDashoffset={`-${completedPct + inProgPct + reviewPct}`}
-            className="transition-all duration-200 cursor-pointer hover:opacity-80"
-            onMouseEnter={() => setHoveredCategory('To Do')}
-            onMouseLeave={() => setHoveredCategory(null)}
-          />
-        </svg>
-
-        <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-          <span className="text-2xl font-extrabold text-gray-900">{total}</span>
-          <span className="text-[10px] font-semibold text-gray-500 uppercase tracking-wider">Total Tasks</span>
-        </div>
-
-        {/* Hover Popover */}
-        {currentHover && (
-          <div className="absolute -top-10 left-1/2 -translate-x-1/2 z-30 bg-gray-900 text-white text-xs rounded-lg px-3 py-1.5 shadow-xl whitespace-nowrap pointer-events-none border border-gray-700">
-            <span className="font-bold">{currentHover.key}: </span>
-            <span>{currentHover.count} tasks ({currentHover.pct}%)</span>
-          </div>
-        )}
+      <div className="relative w-56 h-56 flex items-center justify-center p-2">
+        <ReactApexChart options={chartOptions} series={series} type="donut" height={220} width={220} />
       </div>
 
-      {/* Interactive Legend List */}
       <div className="space-y-2 flex-1 w-full text-xs">
         {categories.map((cat) => (
           <div
@@ -204,75 +218,96 @@ export function InteractiveTaskDonut({ completed, inProgress, pendingReview, tod
 }
 
 // ============================================================================
-// 3. INTERACTIVE 7-DAY WORK TREND CHART
+// 3. INTERACTIVE 7-DAY WORK TREND CHART (APEXCHARTS SMOOTH SPLINE)
 // ============================================================================
 interface WorkTrendProps {
   trend: Array<{ date: string; completions: number; updates: number }>;
 }
 
 export function InteractiveWorkTrendChart({ trend }: WorkTrendProps) {
-  const [hoveredDate, setHoveredDate] = useState<string | null>(null);
+  if (!trend || trend.length === 0) {
+    return (
+      <div className="text-center py-8 text-gray-400 text-sm">
+        No recent work activity recorded.
+      </div>
+    );
+  }
 
-  const maxVal = Math.max(...trend.map((w) => w.completions + w.updates), 1);
+  const series = [
+    {
+      name: 'Completions',
+      data: trend.map((t) => t.completions),
+    },
+    {
+      name: 'Updates',
+      data: trend.map((t) => t.updates),
+    },
+  ];
+
+  const categories = trend.map((t) => {
+    return new Date(t.date + 'T00:00:00').toLocaleDateString('en-US', {
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric',
+    });
+  });
+
+  const chartOptions: any = {
+    chart: {
+      type: 'area',
+      height: 250,
+      fontFamily: 'Inter, sans-serif',
+      toolbar: { show: false },
+    },
+    colors: ['#10B981', '#3B82F6'],
+    dataLabels: { enabled: false },
+    stroke: {
+      curve: 'smooth',
+      width: [3, 2.5],
+    },
+    fill: {
+      type: 'gradient',
+      gradient: {
+        shadeIntensity: 1,
+        opacityFrom: 0.45,
+        opacityTo: 0.05,
+        stops: [0, 95, 100],
+      },
+    },
+    grid: {
+      borderColor: '#F1F5F9',
+      strokeDashArray: 4,
+    },
+    xaxis: {
+      categories,
+      labels: {
+        style: { colors: '#64748B', fontSize: '11px', fontWeight: 600 },
+      },
+      axisBorder: { show: false },
+      axisTicks: { show: false },
+    },
+    yaxis: {
+      labels: {
+        style: { colors: '#64748B', fontSize: '11px', fontWeight: 600 },
+      },
+    },
+    legend: {
+      position: 'top',
+      horizontalAlign: 'right',
+      fontSize: '11px',
+      fontWeight: 600,
+    },
+    tooltip: {
+      theme: 'dark',
+      y: {
+        formatter: (val: any) => `${val} events`,
+      },
+    },
+  };
 
   return (
-    <div className="space-y-3 pt-2">
-      {trend.map((wt) => {
-        const completionWidth = Math.round((wt.completions / maxVal) * 100);
-        const updateWidth = Math.round((wt.updates / maxVal) * 100);
-        const formattedDate = new Date(wt.date + 'T00:00:00').toLocaleDateString('en-US', {
-          weekday: 'short',
-          month: 'short',
-          day: 'numeric',
-        });
-        const isHovered = hoveredDate === wt.date;
-
-        return (
-          <div
-            key={wt.date}
-            className={`relative flex items-center gap-3 text-xs p-1.5 rounded-lg transition-colors cursor-pointer ${
-              isHovered ? 'bg-indigo-50/70' : 'hover:bg-gray-50'
-            }`}
-            onMouseEnter={() => setHoveredDate(wt.date)}
-            onMouseLeave={() => setHoveredDate(null)}
-          >
-            <div className="w-24 font-semibold text-gray-600 shrink-0">
-              {formattedDate}
-            </div>
-            <div className="flex-1 bg-gray-100 h-7 rounded-lg overflow-hidden flex items-center px-1">
-              {wt.completions > 0 && (
-                <div
-                  className="bg-emerald-500 text-white text-[10px] font-bold h-5 rounded px-1.5 flex items-center justify-center mr-1 transition-all"
-                  style={{ width: `${Math.max(completionWidth, 18)}%` }}
-                >
-                  ✅ {wt.completions}
-                </div>
-              )}
-              {wt.updates > 0 && (
-                <div
-                  className="bg-blue-500 text-white text-[10px] font-bold h-5 rounded px-1.5 flex items-center justify-center transition-all"
-                  style={{ width: `${Math.max(updateWidth, 18)}%` }}
-                >
-                  📝 {wt.updates}
-                </div>
-              )}
-              {wt.completions === 0 && wt.updates === 0 && (
-                <span className="text-[10px] text-gray-400 pl-2 font-medium">No activity recorded</span>
-              )}
-            </div>
-
-            {/* Hover Tooltip Popover */}
-            {isHovered && (
-              <div className="absolute right-0 -top-9 z-30 bg-gray-900 text-white text-xs rounded-lg px-3 py-1.5 shadow-xl whitespace-nowrap pointer-events-none border border-gray-700">
-                <span className="font-bold">{formattedDate}: </span>
-                <span className="text-emerald-400 font-semibold">{wt.completions} completed</span>
-                <span className="text-gray-400 mx-1">•</span>
-                <span className="text-blue-400 font-semibold">{wt.updates} updates</span>
-              </div>
-            )}
-          </div>
-        );
-      })}
+    <div className="w-full pt-2">
+      <ReactApexChart options={chartOptions} series={series} type="area" height={250} />
     </div>
   );
 }

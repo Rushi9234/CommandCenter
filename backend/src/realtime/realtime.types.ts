@@ -14,6 +14,8 @@ export interface RealtimeEvent {
   // only, never used for delivery decisions.
   conversationId?: string;
   guidanceId?: string;
+  projectId?: string;
+  taskId?: string;
 }
 
 export type RealtimeSubscriber = (event: RealtimeEvent) => void;

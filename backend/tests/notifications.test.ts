@@ -361,12 +361,15 @@ describe('Notifications -- preferences', () => {
       team_join_request: true,
       goal_creation: true,
       goal_completion: true,
+      goal_review: true,
       task_assignment: true,
       blocker: true,
+      guidance: true,
       password_change: true,
       email_change: true,
       phone_verification: true,
       chat_message: true,
+      support_ticket: true,
     });
   });
 

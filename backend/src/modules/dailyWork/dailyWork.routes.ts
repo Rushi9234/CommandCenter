@@ -5,7 +5,7 @@ import { validate, validateUuidParams } from '../../common/middleware/validate';
 import { requireTeamRole, requireTeamMembership, teamIdFromBody, teamIdFromQuery, teamIdFromParams } from '../../common/middleware/requireTeamRole';
 import { getRateLimitProvider } from '../../common/rateLimit/rateLimitProviderFactory';
 import * as dailyWorkController from './dailyWork.controller';
-import { createWorkEntrySchema, teamIdQuerySchema, summarizeWorkSchema, submitWorkSchema, workHistoryDateQuerySchema, workHistoryQuerySchema } from './dailyWork.dto';
+import { createWorkEntrySchema, updateWorkEntrySchema, teamIdQuerySchema, summarizeWorkSchema, submitWorkSchema, workHistoryDateQuerySchema, workHistoryQuerySchema } from './dailyWork.dto';
 
 // Milestone 49: same WRITE_ROLES exclusion blockers.routes.ts already
 // established -- viewer is documented read-only across the app, so it's
@@ -21,6 +21,14 @@ router.post(
   validate(createWorkEntrySchema),
   requireTeamRole(teamIdFromBody, WRITE_ROLES),
   asyncHandler(dailyWorkController.createEntry)
+);
+
+router.put(
+  '/work-entries/:entryId',
+  authenticate,
+  validateUuidParams('entryId'),
+  validate(updateWorkEntrySchema),
+  asyncHandler(dailyWorkController.updateEntry)
 );
 
 router.get(

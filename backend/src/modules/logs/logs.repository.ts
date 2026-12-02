@@ -116,19 +116,25 @@ export class LogsRepository {
 
   async calculateStreak(userId: string): Promise<number> {
     const text = `
-      WITH ordered_logs AS (
-        SELECT DISTINCT log_date,
-               log_date - LAG(log_date) OVER (ORDER BY log_date) as gap
+      WITH distinct_dates AS (
+        SELECT DISTINCT log_date
         FROM daily_logs
-        WHERE user_id = $1
-        ORDER BY log_date DESC
+        WHERE user_id = $1 AND log_date <= CURRENT_DATE
+      ),
+      ranked_dates AS (
+        SELECT
+          log_date,
+          ROW_NUMBER() OVER (ORDER BY log_date DESC) AS rn,
+          MAX(log_date) OVER () AS latest_log_date
+        FROM distinct_dates
       )
-      SELECT COUNT(*) as streak
-      FROM ordered_logs
-      WHERE gap = 1 OR log_date = CURRENT_DATE
+      SELECT COUNT(*)::int as streak
+      FROM ranked_dates
+      WHERE latest_log_date >= CURRENT_DATE - 1
+        AND latest_log_date - log_date = rn - 1
     `;
     const result = await queryOne<any>(text, [userId]);
-    return result ? parseInt(result.streak) : 0;
+    return result ? parseInt(result.streak, 10) : 0;
   }
 }
 

@@ -1,4 +1,5 @@
 import { query, queryOne, buildSetClause } from '../../db/client';
+import { ConflictError } from '../../common/errors';
 
 const TASK_UPDATABLE_COLUMNS = [
   'title',
@@ -56,13 +57,16 @@ export class TasksRepository {
     return queryOne<any>(text, params);
   }
 
-  async getProjectTasks(projectId: string) {
+  async getProjectTasks(projectId: string, pagination: { limit?: number; offset?: number } = {}) {
+    const limit = pagination.limit ?? 50;
+    const offset = pagination.offset ?? 0;
     const text = `
       SELECT * FROM tasks
       WHERE project_id = $1
       ORDER BY created_at DESC
+      LIMIT $2 OFFSET $3
     `;
-    return query<any>(text, [projectId]);
+    return query<any>(text, [projectId, limit, offset]);
   }
 
   async getTask(taskId: string) {
@@ -72,6 +76,10 @@ export class TasksRepository {
 
   async updateTask(taskId: string, updates: Record<string, any>) {
     const toUpdate = { ...updates };
+    const expectedUpdatedAt = toUpdate.expected_updated_at || toUpdate.expectedUpdatedAt;
+    delete toUpdate.expected_updated_at;
+    delete toUpdate.expectedUpdatedAt;
+
     if (toUpdate.contributors !== undefined) {
       toUpdate.contributors = JSON.stringify(Array.isArray(toUpdate.contributors) ? toUpdate.contributors : []);
     }
@@ -81,6 +89,24 @@ export class TasksRepository {
     const built = buildSetClause(TASK_UPDATABLE_COLUMNS, toUpdate, 2);
     if (!built) {
       return this.getTask(taskId);
+    }
+
+    if (expectedUpdatedAt) {
+      const parsedExpected = new Date(expectedUpdatedAt);
+      const textWithCheck = `
+        UPDATE tasks
+        SET ${built.clause}, updated_at = CURRENT_TIMESTAMP
+        WHERE task_id = $1 AND date_trunc('milliseconds', updated_at) = date_trunc('milliseconds', $${built.values.length + 2}::timestamptz)
+        RETURNING *
+      `;
+      const result = await queryOne(textWithCheck, [taskId, ...built.values, parsedExpected.toISOString()]);
+      if (!result) {
+        const existing = await this.getTask(taskId);
+        if (existing) {
+          throw new ConflictError('Task has been modified by another update. Please refresh and try again.');
+        }
+      }
+      return result;
     }
 
     const text = `
@@ -153,7 +179,9 @@ export class TasksRepository {
     return query<any>('SELECT * FROM tasks WHERE task_id = ANY($1)', [taskIds]);
   }
 
-  async getUserTasks(userId: string) {
+  async getUserTasks(userId: string, pagination: { limit?: number; offset?: number } = {}) {
+    const limit = pagination.limit ?? 50;
+    const offset = pagination.offset ?? 0;
     const text = `
       SELECT t.* FROM tasks t
       INNER JOIN projects p ON t.project_id = p.project_id
@@ -161,8 +189,9 @@ export class TasksRepository {
         SELECT team_id FROM team_members WHERE user_id = $1
       )
       ORDER BY t.created_at DESC
+      LIMIT $2 OFFSET $3
     `;
-    return query<any>(text, [userId]);
+    return query<any>(text, [userId, limit, offset]);
   }
 
   // Milestone 5: a task's own access rule is its parent project's --

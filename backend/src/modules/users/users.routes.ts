@@ -64,6 +64,15 @@ router.get('/', authenticate, asyncHandler(usersController.getAllUsers));
 // GET /api/users/me — get the authenticated user's own profile
 router.get('/me', authenticate, asyncHandler(usersController.getOwnProfile));
 
+// GET /api/users/me/security-logs — get the authenticated user's security audit logs
+router.get('/me/security-logs', authenticate, asyncHandler(usersController.getSecurityLogs));
+
+// GET /api/users/me/sessions — list the authenticated user's active sessions
+router.get('/me/sessions', authenticate, asyncHandler(usersController.getActiveSessions));
+
+// DELETE /api/users/me/sessions/:tokenId — revoke a specific active session
+router.delete('/me/sessions/:tokenId', authenticate, asyncHandler(usersController.revokeSession));
+
 // GET /api/users/:userId/avatar — serve user's avatar image
 router.get('/:userId/avatar', asyncHandler(usersController.getAvatarImage));
 

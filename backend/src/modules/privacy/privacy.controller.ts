@@ -19,6 +19,6 @@ export const exportUserData = async (req: AuthRequest, res: Response) => {
 };
 
 export const deleteUserData = async (req: AuthRequest, res: Response) => {
-  privacyService.deleteUserData(req.user!.userId, req.body.confirm);
-  ok(res, undefined, 'Data deletion request received. Your account will be deleted within 30 days.');
+  await privacyService.deleteUserData(req.user!.userId, req.body?.confirm);
+  ok(res, undefined, 'Data deletion request processed. Your account and personal data have been deleted.');
 };

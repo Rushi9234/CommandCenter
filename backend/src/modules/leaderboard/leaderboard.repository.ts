@@ -101,24 +101,30 @@ const AGGREGATE_QUERY = `
     FROM users u
     CROSS JOIN period_bounds b
     LEFT JOIN tasks t ON (
-      t.created_by = u.user_id
-      OR t.project_id IN (
-        SELECT p.project_id FROM projects p
-        JOIN team_members tm ON tm.team_id = p.team_id
-        WHERE tm.user_id = u.user_id
-      )
+      t.owner = u.user_id
+      OR (t.owner IS NULL AND t.created_by = u.user_id)
+      OR (t.contributors IS NOT NULL AND jsonb_typeof(t.contributors) = 'array' AND t.contributors @> to_jsonb(u.user_id::text))
     )
     GROUP BY u.user_id
   ),
-  gapped_dates AS (
-    SELECT user_id, log_date,
-           log_date - LAG(log_date) OVER (PARTITION BY user_id ORDER BY log_date) AS gap
-    FROM (SELECT DISTINCT user_id, log_date FROM daily_logs) d
+  distinct_dates AS (
+    SELECT DISTINCT user_id, log_date
+    FROM daily_logs
+    WHERE log_date <= CURRENT_DATE
+  ),
+  ranked_dates AS (
+    SELECT
+      user_id,
+      log_date,
+      ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY log_date DESC) AS rn,
+      MAX(log_date) OVER (PARTITION BY user_id) AS latest_log_date
+    FROM distinct_dates
   ),
   streaks AS (
     SELECT user_id, COUNT(*) AS streak
-    FROM gapped_dates
-    WHERE gap = 1 OR log_date = CURRENT_DATE
+    FROM ranked_dates
+    WHERE latest_log_date >= CURRENT_DATE - 1
+      AND latest_log_date - log_date = rn - 1
     GROUP BY user_id
   )
   SELECT
@@ -140,9 +146,43 @@ const AGGREGATE_QUERY = `
   LEFT JOIN streaks s ON s.user_id = u.user_id
 `;
 
+interface CacheEntry {
+  data: LeaderboardAggregateRow[];
+  timestamp: number;
+}
+
+const DEFAULT_CACHE_TTL_MS = 60 * 1000; // 60 seconds
+
 export class LeaderboardRepository {
-  async getAggregateStats(period: LeaderboardPeriod = 'all'): Promise<LeaderboardAggregateRow[]> {
-    return query<LeaderboardAggregateRow>(AGGREGATE_QUERY, [period]);
+  private cache = new Map<LeaderboardPeriod, CacheEntry>();
+
+  private getCacheTTL(): number {
+    if (process.env.LEADERBOARD_CACHE_TTL_MS !== undefined) {
+      return Number(process.env.LEADERBOARD_CACHE_TTL_MS);
+    }
+    return process.env.NODE_ENV === 'test' ? 0 : DEFAULT_CACHE_TTL_MS;
+  }
+
+  clearCache(): void {
+    this.cache.clear();
+  }
+
+  async getAggregateStats(period: LeaderboardPeriod = 'all', forceFresh = false): Promise<LeaderboardAggregateRow[]> {
+    const ttl = this.getCacheTTL();
+    const now = Date.now();
+    const cached = this.cache.get(period);
+
+    if (!forceFresh && ttl > 0 && cached && now - cached.timestamp < ttl) {
+      return cached.data;
+    }
+
+    const rows = await query<LeaderboardAggregateRow>(AGGREGATE_QUERY, [period]);
+
+    if (ttl > 0) {
+      this.cache.set(period, { data: rows, timestamp: now });
+    }
+
+    return rows;
   }
 
   // Replaces N sequential single-row UPDATEs with one statement. Matches

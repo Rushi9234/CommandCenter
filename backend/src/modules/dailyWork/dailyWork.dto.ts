@@ -13,6 +13,10 @@ export const createWorkEntrySchema = z.object({
   entryText: requiredString('Entry text is required', 1, 1000),
 });
 
+export const updateWorkEntrySchema = z.object({
+  entryText: requiredString('Entry text is required', 1, 1000),
+});
+
 export const teamIdQuerySchema = z.object({
   teamId: z.string().uuid(),
 });

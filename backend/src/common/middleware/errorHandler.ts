@@ -1,35 +1,50 @@
 import { NextFunction, Request, Response } from 'express';
-import { AppError, BadRequestError, ConflictError } from '../errors';
+import { AppError, BadRequestError, ConflictError, NotFoundError } from '../errors';
 import { getLogger } from '../logging/loggerFactory';
 
-// Milestone 40: repository/service code throws an AppError for every
-// failure it already knows how to name (a missing resource, a bad role) --
-// but a handful of expected Postgres constraint violations (a duplicate
-// insert racing past an application-level pre-check, a delete blocked by a
-// still-referencing child row, a malformed UUID reaching a query with no
-// earlier validation) were never caught anywhere, so they fell all the way
-// through to the generic-500 branch below. Wrapping every INSERT/UPDATE/
-// DELETE call site in its own try/catch would mean repeating the same
-// three-way translation at dozens of places forever; this is the ONE place
-// every thrown error already funnels through, so a small, narrow code ->
-// AppError table here closes the whole class in one spot. Deliberately
-// narrow: only the three codes this project has confirmed real, reachable
-// cases for (see docs/security/SECURITY_FINDINGS.md) are translated. Any
-// other code, or no `.code` at all (a plain JS error), is untouched and
-// still becomes the generic 500 -- this is not "translate every Postgres
-// error," it's "translate the ones we know are just an expected client
-// mistake." The message returned to the client is always a generic,
-// hand-written string -- never the raw Postgres error's own message,
-// which can embed the table/constraint/column name.
-const PG_ERROR_TRANSLATIONS: Record<string, () => AppError> = {
-  '23505': () => new ConflictError('This request conflicts with an existing record'),
-  '23503': () => new ConflictError('This action cannot be completed because related records still exist'),
-  '22P02': () => new BadRequestError('One or more identifiers in this request are invalid'),
-};
-
-const translatePgError = (err: any): AppError | null => {
+// DATA-06: Precise translation of PostgreSQL constraint codes to domain AppErrors
+export const translatePgError = (err: any): AppError | null => {
   const code = err?.code;
-  return typeof code === 'string' && PG_ERROR_TRANSLATIONS[code] ? PG_ERROR_TRANSLATIONS[code]() : null;
+  if (!code || typeof code !== 'string') return null;
+
+  // Duplicate key violation (23505) -> 409 Conflict
+  if (code === '23505') {
+    return new ConflictError('This request conflicts with an existing record');
+  }
+
+  // Invalid text representation (22P02) -> 400 Bad Request
+  if (code === '22P02') {
+    return new BadRequestError('One or more identifiers in this request are invalid');
+  }
+
+  // Invalid datetime format (22007) or overflow (22008) -> 400 Bad Request
+  if (code === '22007' || code === '22008') {
+    return new BadRequestError('One or more date values in this request are invalid');
+  }
+
+  // Foreign key violation (23503)
+  if (code === '23503') {
+    const detail = typeof err?.detail === 'string' ? err.detail : '';
+
+    // Inserting/updating a non-existent foreign reference -> 404 NotFoundError
+    const notPresentMatch = detail.match(/Key \(([^)]+)\)=\([^)]+\) is not present in table "([^"]+)"/);
+    if (notPresentMatch) {
+      const rawTable = notPresentMatch[2];
+      const resource = rawTable.endsWith('s') ? rawTable.slice(0, -1) : rawTable;
+      return new NotFoundError(`Referenced ${resource} does not exist`);
+    }
+
+    // Deleting a parent row that still has child references -> 409 ConflictError
+    const stillReferencedMatch = detail.match(/Key \(([^)]+)\)=\([^)]+\) is still referenced from table "([^"]+)"/);
+    if (stillReferencedMatch) {
+      const rawTable = stillReferencedMatch[2];
+      return new ConflictError(`This action cannot be completed because related ${rawTable} still exist`);
+    }
+
+    return new ConflictError('This action cannot be completed because related records still exist');
+  }
+
+  return null;
 };
 
 // Single place that turns a thrown error into an HTTP response. Preserves the

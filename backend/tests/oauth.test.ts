@@ -197,5 +197,32 @@ describe('OAuth 2.0 / OIDC Authorization Code Flow with PKCE (Phase 2)', () => {
 
       expect(res.body.error).toMatch(/already linked to a different google account/i);
     });
+
+    it('SEC-01: rejects/ignores testIdentityOverride when NODE_ENV is set to production', async () => {
+      const origNodeEnv = process.env.NODE_ENV;
+      try {
+        process.env.NODE_ENV = 'production';
+
+        const { stateToken } = oauthService.generateStateToken('google');
+        const maliciousOverride = {
+          provider: 'google' as const,
+          providerId: 'attacker_sub_999',
+          email: 'admin_victim@commandcenter.com',
+          emailVerified: true,
+          name: 'Target Admin',
+        };
+
+        const res = await request(app)
+          .post('/api/auth/oauth/google/callback')
+          .send({ code: 'dummy_fake_code', state: stateToken, testIdentityOverride: maliciousOverride });
+
+        // Since NODE_ENV !== 'test', testIdentityOverride is completely dropped/ignored.
+        // It attempts real exchange with dummy code or fails cleanly, NOT returning a 200 with victim's session!
+        expect(res.status).not.toBe(200);
+        expect(res.body.data?.token).toBeUndefined();
+      } finally {
+        process.env.NODE_ENV = origNodeEnv;
+      }
+    });
   });
 });

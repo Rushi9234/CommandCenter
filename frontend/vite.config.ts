@@ -28,4 +28,7 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./src/test/setup.ts'],
   },
+  build: {
+    chunkSizeWarningLimit: 1200,
+  },
 });

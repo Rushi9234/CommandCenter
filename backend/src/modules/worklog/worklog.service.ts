@@ -8,6 +8,7 @@ import {
 } from './worklog.repository';
 import { teamsRepository } from '../teams/teams.repository';
 import { NotFoundError } from '../../common/errors';
+import { getLocalCalendarDate, formatSqlDate } from '../../common/timezone';
 
 export class WorklogService {
   async getWorklog(teamId: string, limit: number = 50) {
@@ -46,12 +47,9 @@ export class WorklogService {
     const avgGoalProgress = goalTotal > 0 ? Math.round(totalGoalProgress / goalTotal) : 0;
 
     // Daily Work Summary Calculation
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = getLocalCalendarDate();
     const submissionsToday = dailyWorkSubmissions.filter((s) => {
-      const workDateStr = typeof s.work_date === 'string'
-        ? s.work_date.split('T')[0]
-        : (s.work_date instanceof Date ? s.work_date.toISOString().split('T')[0] : '');
-      return workDateStr === todayStr;
+      return formatSqlDate(s.work_date) === todayStr;
     }).length;
 
     // Blockers Summary Calculation

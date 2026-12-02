@@ -1,9 +1,9 @@
 import request from 'supertest';
 import { app } from './utils/testApp';
-import { pgPool } from '../src/utils/database';
-import { resetDatabase, closeTestPool } from './utils/db';
+import { resetDatabase, closeTestPool, testPool } from './utils/db';
 import { authHeader, createTeam, addMember, registerAndLogin } from './utils/fixtures';
-import { testPool } from './utils/db';
+
+jest.setTimeout(180000);
 
 beforeEach(async () => {
   await resetDatabase();
@@ -11,7 +11,6 @@ beforeEach(async () => {
 
 afterAll(async () => {
   await closeTestPool();
-  await pgPool.end();
 });
 
 // ---------------------------------------------------------------------------
@@ -71,7 +70,7 @@ describe('Milestone 49 -- POST /work-entries (authorization + happy path)', () =
     }
     const res = await request(app).post('/api/work-entries').set(authHeader(owner.token)).send({ teamId, entryText: 'One too many' });
     expect(res.status).toBe(400);
-  }, 60000);
+  }, 180000);
 });
 
 describe('Milestone 49 -- GET /work-entries/today', () => {

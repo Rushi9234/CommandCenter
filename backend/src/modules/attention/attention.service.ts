@@ -1,4 +1,5 @@
 import { attentionRepository, RawTeamWorkSignals } from './attention.repository';
+import { getLocalCalendarDate } from '../../common/timezone';
 
 export type AttentionStatus = 'ON_TRACK' | 'NEEDS_ATTENTION' | 'AT_RISK' | 'NO_ACTIVE_WORK';
 
@@ -558,7 +559,7 @@ export class AttentionService {
         evidence: [
           { key: 'team_name', label: 'Team', value: rawSignals.team_name },
           { key: 'member_count', label: 'Member Count', value: `${rawSignals.member_count} members` },
-          { key: 'date', label: 'Date', value: new Date().toISOString().split('T')[0] },
+          { key: 'date', label: 'Date', value: getLocalCalendarDate() },
         ],
         source_type: 'daily_submission',
         source_id: teamId,

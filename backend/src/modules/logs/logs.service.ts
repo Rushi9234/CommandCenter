@@ -17,6 +17,7 @@ import {
 } from '../ai/ai.service';
 import { generateLogSignature } from '../../utils/crypto';
 import { BadRequestError, ForbiddenError } from '../../common/errors';
+import { getLocalCalendarDate, getLocalTimeString } from '../../common/timezone';
 import { privacyService, AI_DISABLED_MESSAGE } from '../privacy/privacy.service';
 
 export class LogsService {
@@ -47,13 +48,16 @@ export class LogsService {
     const log = await logsRepository.createLog({
       user_id: userId,
       entry_text: entryText,
-      log_date: logDate.toISOString().split('T')[0],
-      log_time: logDate.toTimeString().split(' ')[0],
+      log_date: getLocalCalendarDate(logDate),
+      log_time: getLocalTimeString(logDate),
       crypto_signature: cryptoSignature,
       entry_summary: analysis.summary,
       sentiment_score: analysis.sentiment_score,
       bullet_points: analysis.bullet_points,
     });
+
+    const liveStreak = await logsRepository.calculateStreak(userId);
+    await usersRepository.updateUser(userId, { streak_count: liveStreak });
 
     return { log, analysis };
   }

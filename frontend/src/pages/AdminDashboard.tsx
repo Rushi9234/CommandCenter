@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import ReactApexChart from 'react-apexcharts';
 import * as api from '../services/api';
 import TicketDetailDrawer from '../components/TicketDetailDrawer';
 import { formatRelativeTime } from '../utils/dateUtils';
@@ -460,40 +461,55 @@ export default function AdminDashboard() {
               </div>
 
               {trends?.task_activity && trends.task_activity.length > 0 ? (
-                <div className="h-48 w-full flex items-end gap-1.5 pt-4 pb-2 border-b border-slate-100">
-                  {trends.task_activity.map((pt, idx) => {
-                    const maxVal = Math.max(
-                      ...trends.task_activity.map((t) => Math.max(t.created || 0, t.completed || 0)),
-                      5
-                    );
-                    const createdH = Math.min(100, Math.max(10, ((pt.created || 0) / maxVal) * 100));
-                    const completedH = Math.min(100, Math.max(10, ((pt.completed || 0) / maxVal) * 100));
-
-                    return (
-                      <div key={idx} className="flex-1 flex flex-col items-center gap-1 group relative">
-                        <div className="w-full flex items-end justify-center gap-0.5 h-40">
-                          <div
-                            style={{ height: `${createdH}%` }}
-                            className="w-2 bg-blue-500 rounded-t transition-all group-hover:bg-blue-600"
-                          ></div>
-                          <div
-                            style={{ height: `${completedH}%` }}
-                            className="w-2 bg-emerald-500 rounded-t transition-all group-hover:bg-emerald-600"
-                          ></div>
-                        </div>
-                        {idx % Math.ceil(trends.task_activity.length / 8) === 0 && (
-                          <span className="text-[9px] text-slate-400 font-mono truncate w-full text-center">
-                            {pt.date.slice(5)}
-                          </span>
-                        )}
-                        {/* Interactive Tooltip (Part E) */}
-                        <div className="absolute -top-10 left-1/2 -translate-x-1/2 hidden group-hover:flex flex-col bg-slate-900 text-white text-[10px] p-1.5 rounded shadow-lg z-20 whitespace-nowrap">
-                          <span>{pt.date}</span>
-                          <span>Created: {pt.created || 0} • Completed: {pt.completed || 0}</span>
-                        </div>
-                      </div>
-                    );
-                  })}
+                <div className="h-48 w-full pt-1">
+                  <ReactApexChart
+                    type="area"
+                    height={180}
+                    series={[
+                      { name: 'Created', data: trends.task_activity.map((pt) => pt.created || 0) },
+                      { name: 'Completed', data: trends.task_activity.map((pt) => pt.completed || 0) },
+                    ]}
+                    options={{
+                      chart: {
+                        type: 'area',
+                        height: 180,
+                        toolbar: { show: false },
+                        fontFamily: 'inherit',
+                        zoom: { enabled: false },
+                      },
+                      colors: ['#3b82f6', '#10b981'],
+                      stroke: { curve: 'smooth', width: 2 },
+                      fill: {
+                        type: 'gradient',
+                        gradient: {
+                          shadeIntensity: 1,
+                          opacityFrom: 0.35,
+                          opacityTo: 0.05,
+                          stops: [0, 95, 100],
+                        },
+                      },
+                      xaxis: {
+                        categories: trends.task_activity.map((pt) => pt.date.slice(5)),
+                        labels: { style: { colors: '#94a3b8', fontSize: '10px' }, rotate: 0 },
+                        axisBorder: { show: false },
+                        axisTicks: { show: false },
+                      },
+                      yaxis: {
+                        labels: { style: { colors: '#94a3b8', fontSize: '10px' } },
+                      },
+                      grid: {
+                        borderColor: '#f1f5f9',
+                        strokeDashArray: 3,
+                        padding: { top: 0, right: 10, bottom: 0, left: 10 },
+                      },
+                      dataLabels: { enabled: false },
+                      tooltip: {
+                        theme: 'light',
+                        y: { formatter: (val) => `${val} tasks` },
+                      },
+                      legend: { show: false },
+                    }}
+                  />
                 </div>
               ) : (
                 <div className="h-48 flex items-center justify-center text-xs text-slate-400">
@@ -513,31 +529,49 @@ export default function AdminDashboard() {
               </div>
 
               {trends?.user_registrations && trends.user_registrations.length > 0 ? (
-                <div className="h-44 w-full flex items-end gap-1.5 pt-4 pb-2 border-b border-slate-100">
-                  {trends.user_registrations.map((pt, idx) => {
-                    const maxVal = Math.max(...trends.user_registrations.map((t) => t.registrations || 0), 4);
-                    const h = Math.min(100, Math.max(10, ((pt.registrations || 0) / maxVal) * 100));
-
-                    return (
-                      <div key={idx} className="flex-1 flex flex-col items-center gap-1 group relative">
-                        <div className="w-full flex items-end justify-center h-36">
-                          <div
-                            style={{ height: `${h}%` }}
-                            className="w-3 bg-purple-500 rounded-t transition-all group-hover:bg-purple-600"
-                          ></div>
-                        </div>
-                        {idx % Math.ceil(trends.user_registrations.length / 8) === 0 && (
-                          <span className="text-[9px] text-slate-400 font-mono truncate w-full text-center">
-                            {pt.date.slice(5)}
-                          </span>
-                        )}
-                        <div className="absolute -top-10 left-1/2 -translate-x-1/2 hidden group-hover:flex flex-col bg-slate-900 text-white text-[10px] p-1.5 rounded shadow-lg z-20 whitespace-nowrap">
-                          <span>{pt.date}</span>
-                          <span>New Users: {pt.registrations || 0}</span>
-                        </div>
-                      </div>
-                    );
-                  })}
+                <div className="h-44 w-full pt-1">
+                  <ReactApexChart
+                    type="bar"
+                    height={165}
+                    series={[
+                      { name: 'New Users', data: trends.user_registrations.map((pt) => pt.registrations || 0) },
+                    ]}
+                    options={{
+                      chart: {
+                        type: 'bar',
+                        height: 165,
+                        toolbar: { show: false },
+                        fontFamily: 'inherit',
+                      },
+                      colors: ['#8b5cf6'],
+                      plotOptions: {
+                        bar: {
+                          borderRadius: 4,
+                          columnWidth: '40%',
+                        },
+                      },
+                      dataLabels: { enabled: false },
+                      xaxis: {
+                        categories: trends.user_registrations.map((pt) => pt.date.slice(5)),
+                        labels: { style: { colors: '#94a3b8', fontSize: '10px' }, rotate: 0 },
+                        axisBorder: { show: false },
+                        axisTicks: { show: false },
+                      },
+                      yaxis: {
+                        labels: { style: { colors: '#94a3b8', fontSize: '10px' } },
+                      },
+                      grid: {
+                        borderColor: '#f1f5f9',
+                        strokeDashArray: 3,
+                        padding: { top: 0, right: 10, bottom: 0, left: 10 },
+                      },
+                      tooltip: {
+                        theme: 'light',
+                        y: { formatter: (val) => `${val} users` },
+                      },
+                      legend: { show: false },
+                    }}
+                  />
                 </div>
               ) : (
                 <div className="h-44 flex items-center justify-center text-xs text-slate-400">
@@ -558,33 +592,55 @@ export default function AdminDashboard() {
               </div>
 
               {trends?.support_tickets && trends.support_tickets.length > 0 ? (
-                <div className="h-44 w-full flex items-end gap-1.5 pt-4 pb-2 border-b border-slate-100">
-                  {trends.support_tickets.map((pt, idx) => {
-                    const maxVal = Math.max(
-                      ...trends.support_tickets.map((t) => Math.max(t.created || 0, t.resolved || 0)),
-                      4
-                    );
-                    const createdH = Math.min(100, Math.max(10, ((pt.created || 0) / maxVal) * 100));
-                    const resolvedH = Math.min(100, Math.max(10, ((pt.resolved || 0) / maxVal) * 100));
-
-                    return (
-                      <div key={idx} className="flex-1 flex flex-col items-center gap-1 group relative">
-                        <div className="w-full flex items-end justify-center gap-0.5 h-36">
-                          <div style={{ height: `${createdH}%` }} className="w-2 bg-blue-500 rounded-t"></div>
-                          <div style={{ height: `${resolvedH}%` }} className="w-2 bg-emerald-500 rounded-t"></div>
-                        </div>
-                        {idx % Math.ceil(trends.support_tickets.length / 8) === 0 && (
-                          <span className="text-[9px] text-slate-400 font-mono truncate w-full text-center">
-                            {pt.date.slice(5)}
-                          </span>
-                        )}
-                        <div className="absolute -top-10 left-1/2 -translate-x-1/2 hidden group-hover:flex flex-col bg-slate-900 text-white text-[10px] p-1.5 rounded shadow-lg z-20 whitespace-nowrap">
-                          <span>{pt.date}</span>
-                          <span>Created: {pt.created || 0} • Resolved: {pt.resolved || 0}</span>
-                        </div>
-                      </div>
-                    );
-                  })}
+                <div className="h-44 w-full pt-1">
+                  <ReactApexChart
+                    type="area"
+                    height={165}
+                    series={[
+                      { name: 'Created', data: trends.support_tickets.map((pt) => pt.created || 0) },
+                      { name: 'Resolved', data: trends.support_tickets.map((pt) => pt.resolved || 0) },
+                    ]}
+                    options={{
+                      chart: {
+                        type: 'area',
+                        height: 165,
+                        toolbar: { show: false },
+                        fontFamily: 'inherit',
+                        zoom: { enabled: false },
+                      },
+                      colors: ['#3b82f6', '#10b981'],
+                      stroke: { curve: 'smooth', width: 2 },
+                      fill: {
+                        type: 'gradient',
+                        gradient: {
+                          shadeIntensity: 1,
+                          opacityFrom: 0.35,
+                          opacityTo: 0.05,
+                          stops: [0, 95, 100],
+                        },
+                      },
+                      xaxis: {
+                        categories: trends.support_tickets.map((pt) => pt.date.slice(5)),
+                        labels: { style: { colors: '#94a3b8', fontSize: '10px' }, rotate: 0 },
+                        axisBorder: { show: false },
+                        axisTicks: { show: false },
+                      },
+                      yaxis: {
+                        labels: { style: { colors: '#94a3b8', fontSize: '10px' } },
+                      },
+                      grid: {
+                        borderColor: '#f1f5f9',
+                        strokeDashArray: 3,
+                        padding: { top: 0, right: 10, bottom: 0, left: 10 },
+                      },
+                      dataLabels: { enabled: false },
+                      tooltip: {
+                        theme: 'light',
+                        y: { formatter: (val) => `${val} tickets` },
+                      },
+                      legend: { show: false },
+                    }}
+                  />
                 </div>
               ) : (
                 <div className="h-44 flex items-center justify-center text-xs text-slate-400">

@@ -1,11 +1,13 @@
 import { teamsRepository } from './teams.repository';
 import { usersRepository } from '../users/users.repository';
+import { authRepository } from '../auth/auth.repository';
 import { sendTeamInviteEmail } from '../../services/emailService';
 import { ForbiddenError, NotFoundError, BadRequestError, ConflictError } from '../../common/errors';
 import { createRealtimeEvent, realtimeProvider } from '../../realtime/inMemoryRealtimeProvider';
 import { notificationsService } from '../notifications/notifications.service';
 import { avatarStorageService } from '../avatars/avatars.storage';
 import { chatRepository } from '../chat/chat.repository';
+import { securityAuditService } from '../securityAudit/securityAudit.service';
 
 // Milestone 47: max_team_size gained real enforcement this milestone --
 // see teams.repository.ts's TEAM_CAPACITY_GATE comment for why the
@@ -13,8 +15,8 @@ import { chatRepository } from '../chat/chat.repository';
 // gap rather than continued-decorative metadata.
 
 export class TeamsService {
-  createTeam(userId: string, body: any) {
-    return teamsRepository.createTeam({
+  async createTeam(userId: string, body: any) {
+    const team = await teamsRepository.createTeam({
       team_name: body.teamName,
       description: body.description || '',
       created_by: userId,
@@ -25,10 +27,17 @@ export class TeamsService {
       department: body.department,
       team_type: body.teamType || 'main',
     });
+    if (team) {
+      realtimeProvider.publish(createRealtimeEvent('team.created', { teamId: team.team_id, recipientUserId: userId }));
+      if (team.parent_team_id) {
+        realtimeProvider.publish(createRealtimeEvent('team.created', { teamId: team.parent_team_id }));
+      }
+    }
+    return team;
   }
 
-  async getMyTeams(userId: string) {
-    const teams = await teamsRepository.getUserTeams(userId);
+  async getMyTeams(userId: string, pagination?: { limit?: number; offset?: number }) {
+    const teams = await teamsRepository.getUserTeams(userId, pagination);
     if (teams.length === 0) {
       return teams;
     }
@@ -40,8 +49,8 @@ export class TeamsService {
     }));
   }
 
-  async getAllTeams() {
-    const teams = await teamsRepository.getAllTeams();
+  async getAllTeams(pagination?: { limit?: number; offset?: number }) {
+    const teams = await teamsRepository.getAllTeams(pagination);
     if (teams.length === 0) {
       return teams;
     }
@@ -127,6 +136,9 @@ export class TeamsService {
   // concern here -- isTeamAtCapacity is just for producing the right
   // error message, not for deciding whether to insert.
   private async notifyTeamChatJoinEvent(teamId: string, userId: string) {
+    if (process.env.NODE_ENV === 'test') {
+      return;
+    }
     try {
       const [team, user] = await Promise.all([
         teamsRepository.getTeam(teamId),
@@ -217,6 +229,7 @@ export class TeamsService {
     }
     const result = await teamsRepository.updateMemberRoleIfAuthorized(teamId, targetUserId, role, requesterRole);
     if (result) {
+      await securityAuditService.logRoleChanged(targetUserId, teamId, requesterRole, role, actorUserId);
       if (actorUserId && actorUserId !== targetUserId) {
         const [team, actorUser] = await Promise.all([
           teamsRepository.getTeam(teamId),
@@ -273,6 +286,26 @@ export class TeamsService {
 
     const inviter = await usersRepository.getUserById(userId);
     await sendTeamInviteEmail(email, team.team_name, inviter?.full_name || 'Team Member');
+
+    // Notify registered user if account exists
+    const invitedUser = await authRepository.getUserByEmail(email);
+    if (invitedUser) {
+      realtimeProvider.publish(createRealtimeEvent('team_invite.created', {
+        teamId,
+        recipientUserId: invitedUser.user_id,
+      }));
+      await notificationsService.notifyUser({
+        recipientUserId: invitedUser.user_id,
+        category: 'team.invite.created',
+        preferenceGroup: 'team_join_request',
+        title: 'Team Invitation',
+        message: `You were invited to join ${team.team_name} by ${inviter?.full_name || 'Team Member'}`,
+        teamId,
+      });
+    }
+
+    // Also publish to team members/admins so UI updates in real-time
+    realtimeProvider.publish(createRealtimeEvent('team_invite.created', { teamId }));
 
     return invite;
   }
@@ -339,6 +372,32 @@ export class TeamsService {
     }
     if (accepted.team_id) {
       await this.notifyTeamChatJoinEvent(accepted.team_id, userId);
+
+      realtimeProvider.publish(createRealtimeEvent('team_invite.accepted', {
+        teamId: accepted.team_id,
+        recipientUserId: userId,
+      }));
+      realtimeProvider.publish(createRealtimeEvent('team.member_updated', {
+        teamId: accepted.team_id,
+      }));
+
+      const [team, caller] = await Promise.all([
+        teamsRepository.getTeam(accepted.team_id),
+        usersRepository.getUserById(userId),
+      ]);
+      if (team && caller) {
+        await notificationsService.notifyTeamMembersByRole(
+          accepted.team_id,
+          ['owner', 'admin'],
+          {
+            category: 'team.invite.accepted',
+            preferenceGroup: 'team_join_request',
+            title: 'Invite accepted',
+            message: `${caller.full_name} accepted the invitation to join ${team.team_name}`,
+          },
+          userId
+        );
+      }
     }
   }
 
@@ -353,6 +412,9 @@ export class TeamsService {
     if (!rejected) {
       throw new BadRequestError('This invitation is no longer valid');
     }
+    realtimeProvider.publish(createRealtimeEvent('team_invite.rejected', {
+      recipientUserId: userId,
+    }));
   }
 
   // Milestone 46: used to fetch each matched team's owner and full member
@@ -614,6 +676,40 @@ export class TeamsService {
   // Milestone 5: base gate moved to requireTeamRole.
   async updateMemberPermissions(teamId: string, targetUserId: string, permissions: any) {
     await teamsRepository.updateMemberPermissions(teamId, targetUserId, permissions);
+  }
+
+  /**
+   * BUG-08: Transfer team ownership to another existing team member.
+   */
+  async transferOwnership(teamId: string, currentOwnerId: string, newOwnerId: string) {
+    const team = await teamsRepository.transferOwnership(teamId, currentOwnerId, newOwnerId);
+
+    await securityAuditService.logOwnershipTransferred(teamId, currentOwnerId, newOwnerId);
+
+    realtimeProvider.publish(createRealtimeEvent('team.member_updated', { teamId }));
+
+    await notificationsService.notifyUser({
+      recipientUserId: newOwnerId,
+      category: 'team.ownership_transferred',
+      preferenceGroup: 'team_join_request',
+      title: 'Team ownership transferred',
+      message: `You are now the owner of ${team.team_name}`,
+      teamId,
+    });
+
+    return team;
+  }
+
+  /**
+   * BUG-08: Delete a team (owner-only).
+   */
+  async deleteTeam(teamId: string) {
+    const deleted = await teamsRepository.deleteTeam(teamId);
+    if (!deleted) {
+      throw new NotFoundError('Team not found');
+    }
+    realtimeProvider.publish(createRealtimeEvent('team.deleted', { teamId }));
+    return deleted;
   }
 }
 

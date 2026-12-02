@@ -1,6 +1,8 @@
-import { Router } from 'express';
+import crypto from 'crypto';
+import { Router, Request, Response } from 'express';
 import * as authController from '../controllers/authController';
 import * as oauthController from '../controllers/oauthController';
+import { runMaintenanceCleanup } from '../jobs/cleanupRefreshTokens';
 import { asyncHandler } from '../common/middleware/asyncHandler';
 import { validate } from '../common/middleware/validate';
 import { getRateLimitProvider } from '../common/rateLimit/rateLimitProviderFactory';
@@ -112,5 +114,26 @@ router.use('/', analyticsRoutes);
 router.use('/help', helpRoutes);
 router.use('/', feedbackRoutes);
 router.use('/', adminAnalyticsRoutes);
+
+// BUG-11: Vercel Cron maintenance endpoint (fail-closed if CRON_SECRET is unset)
+router.get(
+  '/internal/cron/cleanup',
+  asyncHandler(async (req: Request, res: Response) => {
+    const expectedSecret = process.env.CRON_SECRET;
+    if (!expectedSecret) {
+      return res.status(401).json({ error: 'Cron secret not configured' });
+    }
+    const authHeader = String(req.headers.authorization || '');
+    const expectedHeader = `Bearer ${expectedSecret}`;
+    const a = Buffer.from(authHeader);
+    const b = Buffer.from(expectedHeader);
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const summary = await runMaintenanceCleanup();
+    return res.json({ success: true, data: summary });
+  })
+);
 
 export default router;

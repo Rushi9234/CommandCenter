@@ -20,6 +20,7 @@ import {
   inviteMemberSchema,
   searchTeamsQuerySchema,
   updateTeamSettingsSchema,
+  transferOwnershipSchema,
 } from './teams.dto';
 
 // Mounted at the API root (not under /teams) so it can also own /invites/*
@@ -119,6 +120,21 @@ router.get(
 );
 
 router.post('/teams/:teamId/leave', authenticate, validateUuidParams('teamId'), asyncHandler(teamsController.leaveTeam));
+router.post(
+  '/teams/:teamId/transfer-ownership',
+  authenticate,
+  validateUuidParams('teamId'),
+  requireTeamRole(teamIdFromParams, ['owner']),
+  validate(transferOwnershipSchema),
+  asyncHandler(teamsController.transferOwnership)
+);
+router.delete(
+  '/teams/:teamId',
+  authenticate,
+  validateUuidParams('teamId'),
+  requireTeamRole(teamIdFromParams, ['owner']),
+  asyncHandler(teamsController.deleteTeam)
+);
 // Milestone 35: if the caller names a parent_team_id, they must actually
 // have owner/admin access to THAT team too -- no check existed before,
 // so any team's owner/admin could re-parent their team under one they

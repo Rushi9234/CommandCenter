@@ -81,8 +81,10 @@ export const handleOAuthCallback = async (req: Request, res: Response) => {
       return res.status(400).json({ error: 'Authorization code is required' });
     }
 
-    // Optional test override for unit tests
-    const testOverride = req.body?.testIdentityOverride;
+    // Security Fix (SEC-01): Strictly prohibit testIdentityOverride outside automated tests.
+    // In production or development, testIdentityOverride is completely ignored and dropped.
+    const isTestEnv = process.env.NODE_ENV === 'test';
+    const testOverride = isTestEnv ? req.body?.testIdentityOverride : undefined;
 
     const session = await oauthService.handleOAuthCallback(provider, code, stateToken, testOverride);
 

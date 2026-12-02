@@ -93,11 +93,14 @@ CREATE TABLE team_members (
     UNIQUE(team_id, user_id)
 );
 
--- Refresh tokens table (Milestone 4)
+-- Refresh tokens table (Milestone 4, extended in PRIV-04)
 CREATE TABLE refresh_tokens (
     token_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
     token_hash VARCHAR(255) NOT NULL,
+    user_agent VARCHAR(500),
+    ip_address VARCHAR(45),
+    last_used_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     expires_at TIMESTAMP NOT NULL,
     revoked_at TIMESTAMP,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -598,3 +601,31 @@ CREATE TABLE IF NOT EXISTS user_avatars (
 );
 
 CREATE INDEX IF NOT EXISTS idx_user_avatars_updated ON user_avatars(updated_at DESC);
+
+-- Migration 1797000000000 (backend/migrations/1797000000000_add-tasks-status-and-daily-logs-created-at-indexes.sql):
+-- Missing Database Indexes on daily_logs(created_at) and tasks(status)
+CREATE INDEX IF NOT EXISTS idx_tasks_status ON tasks(status);
+CREATE INDEX IF NOT EXISTS idx_daily_logs_created_at ON daily_logs(created_at);
+
+-- Migration 1797100000000 (backend/migrations/1797100000000_add-retention-cleanup-indexes.sql):
+-- DATA-09: Retention cleanup indexes for read notifications and AI query audit logs
+CREATE INDEX IF NOT EXISTS idx_notifications_retention ON notifications(created_at) WHERE read_at IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_ai_query_audit_retention ON ai_query_audit_logs(created_at);
+
+-- Migration 1798000000000 (backend/migrations/1798000000000_add-security-audit-logs.sql):
+-- PRIV-06: Security & Authentication Audit Trail
+CREATE TABLE IF NOT EXISTS security_audit_logs (
+    log_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID REFERENCES users(user_id) ON DELETE SET NULL,
+    event_type VARCHAR(64) NOT NULL,
+    ip_address VARCHAR(45),
+    user_agent VARCHAR(500),
+    metadata JSONB DEFAULT '{}'::jsonb,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_security_audit_user_created ON security_audit_logs(user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_security_audit_event_created ON security_audit_logs(event_type, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_security_audit_created ON security_audit_logs(created_at DESC);
+
+

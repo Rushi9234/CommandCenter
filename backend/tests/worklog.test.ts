@@ -46,7 +46,7 @@ describe('GET /api/teams/:id/worklog', () => {
   it('3. Non-member receives 403 Forbidden', async () => {
     const { teamId, nonMember } = await buildTeamWithRoles();
     const res = await getWorklog(nonMember.token, teamId).expect(403);
-    expect(res.body.error).toMatch(/Not a member/i);
+    expect(res.body.error).toMatch(/Not a member|Not authorized/i);
   });
 
   it('4. Unauthenticated request receives 401 Unauthorized', async () => {

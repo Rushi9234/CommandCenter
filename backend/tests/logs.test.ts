@@ -39,7 +39,7 @@ describe('POST /api/logs -- multiple entries per day', () => {
   });
 
   it('allows concurrent submissions on the same day', async () => {
-    const { token } = await registerAndLogin('log_multi_race');
+    const { token, userId } = await registerAndLogin('log_multi_race');
 
     const [first, second] = await Promise.all([
       request(app)
@@ -63,14 +63,52 @@ describe('POST /api/logs -- multiple entries per day', () => {
     const rows = await pgPool.query(
       `SELECT COUNT(*) AS count
        FROM daily_logs
-       WHERE user_id = (
-         SELECT user_id
-         FROM users
-         WHERE username LIKE 'log_multi_race%'
-       )
-       AND log_date = CURRENT_DATE`
+       WHERE user_id = $1
+       AND log_date = CURRENT_DATE`,
+      [userId]
     );
 
     expect(Number(rows.rows[0].count)).toBe(2);
   });
 });
+
+describe('POST /api/logs -- streak_count synchronization (BUG-03)', () => {
+  it('updates users.streak_count to 1 when a user creates their first log today', async () => {
+    const { token, userId } = await registerAndLogin('bug03_user1');
+
+    // Before creating a log, streak_count in users table is 0
+    const before = await pgPool.query('SELECT streak_count FROM users WHERE user_id = $1', [userId]);
+    expect(before.rows[0].streak_count).toBe(0);
+
+    await request(app)
+      .post('/api/logs')
+      .set(authHeader(token))
+      .send({ entryText: 'First log of the day, testing BUG-03 streak_count synchronization.' })
+      .expect(201);
+
+    // After creating a log today, users.streak_count must be updated to 1
+    const after = await pgPool.query('SELECT streak_count FROM users WHERE user_id = $1', [userId]);
+    expect(after.rows[0].streak_count).toBe(1);
+  });
+
+  it('updates users.streak_count to 2 when user had logged yesterday and creates a log today', async () => {
+    const { token, userId } = await registerAndLogin('bug03_user2');
+
+    // Seed log for yesterday
+    await pgPool.query(
+      `INSERT INTO daily_logs (user_id, entry_text, log_date, log_time, word_count, created_at)
+       VALUES ($1, 'Yesterday log', CURRENT_DATE - 1, '09:00:00', 20, CURRENT_TIMESTAMP - interval '1 day')`,
+      [userId]
+    );
+
+    await request(app)
+      .post('/api/logs')
+      .set(authHeader(token))
+      .send({ entryText: 'Today log, continuing streak from yesterday.' })
+      .expect(201);
+
+    const after = await pgPool.query('SELECT streak_count FROM users WHERE user_id = $1', [userId]);
+    expect(after.rows[0].streak_count).toBe(2);
+  });
+});
+

@@ -1,8 +1,9 @@
 import request from 'supertest';
 import { app } from './utils/testApp';
-import { pgPool } from '../src/utils/database';
-import { resetDatabase, closeTestPool } from './utils/db';
+import { resetDatabase, closeTestPool, testPool } from './utils/db';
 import { authHeader, createTeam, addMember, registerAndLogin, buildTeamWithRoles } from './utils/fixtures';
+
+jest.setTimeout(120000);
 
 // Chat V1 Task 3 -- message list/send only. Realtime, notifications,
 // frontend, Sidebar, unread badge, and the read/mark-read endpoint are
@@ -14,7 +15,6 @@ beforeEach(async () => {
 
 afterAll(async () => {
   await closeTestPool();
-  await pgPool.end();
 });
 
 const listMessages = (token: string, conversationId: string, qs = '') =>
@@ -102,7 +102,7 @@ describe('POST /api/chat/conversations/:conversationId/messages', () => {
 
     expect(res.body.data.message.sender_user_id).toBe(owner.userId);
 
-    const row = await pgPool.query('SELECT sender_user_id FROM chat_messages WHERE message_id = $1', [
+    const row = await testPool.query('SELECT sender_user_id FROM chat_messages WHERE message_id = $1', [
       res.body.data.message.message_id,
     ]);
     expect(row.rows[0].sender_user_id).toBe(owner.userId);
@@ -175,7 +175,7 @@ describe('POST /api/chat/conversations/:conversationId/messages', () => {
 
     await sendMessage(owner.token, conversationId, 'first message here').expect(201);
 
-    const row = await pgPool.query('SELECT last_message_at, last_message_preview FROM conversations WHERE conversation_id = $1', [
+    const row = await testPool.query('SELECT last_message_at, last_message_preview FROM conversations WHERE conversation_id = $1', [
       conversationId,
     ]);
     expect(row.rows[0].last_message_at).not.toBeNull();
@@ -189,7 +189,7 @@ describe('POST /api/chat/conversations/:conversationId/messages', () => {
 
     await sendMessage(owner.token, convo.body.data.conversation_id, longBody).expect(201);
 
-    const row = await pgPool.query('SELECT last_message_preview FROM conversations WHERE conversation_id = $1', [
+    const row = await testPool.query('SELECT last_message_preview FROM conversations WHERE conversation_id = $1', [
       convo.body.data.conversation_id,
     ]);
     expect(row.rows[0].last_message_preview).toHaveLength(200);
@@ -201,18 +201,18 @@ describe('POST /api/chat/conversations/:conversationId/messages', () => {
     const convo = await createTeamConvo(owner.token, teamId).expect(200);
     const conversationId = convo.body.data.conversation_id;
 
-    const before = await pgPool.query('SELECT last_message_at, last_message_preview FROM conversations WHERE conversation_id = $1', [
+    const before = await testPool.query('SELECT last_message_at, last_message_preview FROM conversations WHERE conversation_id = $1', [
       conversationId,
     ]);
 
     await sendMessage(owner.token, conversationId, '').expect(400);
 
-    const messageCount = await pgPool.query('SELECT COUNT(*)::int AS count FROM chat_messages WHERE conversation_id = $1', [
+    const messageCount = await testPool.query('SELECT COUNT(*)::int AS count FROM chat_messages WHERE conversation_id = $1', [
       conversationId,
     ]);
     expect(messageCount.rows[0].count).toBe(0);
 
-    const after = await pgPool.query('SELECT last_message_at, last_message_preview FROM conversations WHERE conversation_id = $1', [
+    const after = await testPool.query('SELECT last_message_at, last_message_preview FROM conversations WHERE conversation_id = $1', [
       conversationId,
     ]);
     expect(after.rows[0]).toEqual(before.rows[0]);
@@ -312,7 +312,7 @@ describe('GET /api/chat/conversations/:conversationId/messages', () => {
       params.push(`msg ${i}`);
       insertValues.push(`($1, $2, $${params.length})`);
     }
-    await pgPool.query(`INSERT INTO chat_messages (conversation_id, sender_user_id, body) VALUES ${insertValues.join(', ')}`, params);
+    await testPool.query(`INSERT INTO chat_messages (conversation_id, sender_user_id, body) VALUES ${insertValues.join(', ')}`, params);
 
     const res = await listMessages(owner.token, conversationId, '?limit=500').expect(200);
     expect(res.body.data.messages).toHaveLength(100);
@@ -413,7 +413,7 @@ describe('concurrency', () => {
       expect(res.status).toBe(201);
     }
 
-    const rows = await pgPool.query('SELECT seq, body FROM chat_messages WHERE conversation_id = $1 ORDER BY seq', [
+    const rows = await testPool.query('SELECT seq, body FROM chat_messages WHERE conversation_id = $1 ORDER BY seq', [
       conversationId,
     ]);
     expect(rows.rows).toHaveLength(20);
@@ -428,7 +428,7 @@ describe('concurrency', () => {
     // actually holds the highest seq, regardless of the order the 20
     // concurrent transactions happened to commit in.
     const highestSeqMessage = rows.rows[rows.rows.length - 1];
-    const conversationRow = await pgPool.query(
+    const conversationRow = await testPool.query(
       'SELECT last_message_at, last_message_preview FROM conversations WHERE conversation_id = $1',
       [conversationId]
     );
@@ -446,10 +446,10 @@ describe('concurrency', () => {
       sendMessage(ownerB.token, convoB.body.data.conversation_id, 'B message'),
     ]);
 
-    const rowA = await pgPool.query('SELECT last_message_preview FROM conversations WHERE conversation_id = $1', [
+    const rowA = await testPool.query('SELECT last_message_preview FROM conversations WHERE conversation_id = $1', [
       convoA.body.data.conversation_id,
     ]);
-    const rowB = await pgPool.query('SELECT last_message_preview FROM conversations WHERE conversation_id = $1', [
+    const rowB = await testPool.query('SELECT last_message_preview FROM conversations WHERE conversation_id = $1', [
       convoB.body.data.conversation_id,
     ]);
     expect(rowA.rows[0].last_message_preview).toBe('A message');

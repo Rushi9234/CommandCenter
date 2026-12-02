@@ -236,7 +236,7 @@ export class AdminAnalyticsRepository {
       this.safeQuery('SELECT COUNT(*) FROM tasks', [], [{ count: '0' }]),
       this.safeQuery("SELECT COUNT(*) FROM tasks WHERE status IN ('done', 'completed')", [], [{ count: '0' }]),
       this.safeQuery("SELECT COUNT(*) FROM tasks WHERE status = 'todo'", [], [{ count: '0' }]),
-      this.safeQuery("SELECT COUNT(*) FROM tasks WHERE status IN ('in_progress', 'review', 'submitted_for_review')", [], [{ count: '0' }]),
+      this.safeQuery("SELECT COUNT(*) FROM tasks WHERE status = 'in_progress'", [], [{ count: '0' }]),
       this.safeQuery("SELECT COUNT(*) FROM tasks WHERE status IN ('review', 'submitted_for_review')", [], [{ count: '0' }]),
       this.safeQuery(`
         SELECT COUNT(*) FROM tasks t

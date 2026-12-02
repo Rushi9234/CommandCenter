@@ -29,6 +29,12 @@ export default function Navigation({ onToggleMobileSidebar, isMobileSidebarOpen 
     }
   }, [accountMenuOpen]);
 
+  useEffect(() => {
+    const handleCloseDrawer = () => setIsAIDrawerOpen(false);
+    window.addEventListener('commandcenter:close-drawer-ai', handleCloseDrawer);
+    return () => window.removeEventListener('commandcenter:close-drawer-ai', handleCloseDrawer);
+  }, []);
+
   return (
     <header className="bg-white border-b border-gray-200 sticky top-0 z-30 shadow-xs flex-shrink-0 h-16">
       <div className="px-4 sm:px-6 h-full flex items-center justify-between gap-4">
@@ -66,7 +72,10 @@ export default function Navigation({ onToggleMobileSidebar, isMobileSidebarOpen 
         {/* Right: AI Assistant + Notification Bell + User Menu */}
         <div className="flex items-center gap-3 sm:gap-4">
           <button
-            onClick={() => setIsAIDrawerOpen(true)}
+            onClick={() => {
+              window.dispatchEvent(new CustomEvent('commandcenter:close-floating-ai'));
+              setIsAIDrawerOpen(true);
+            }}
             className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-semibold shadow-xs transition-colors"
             title="Open AI Assistant"
             aria-label="Open AI Assistant"

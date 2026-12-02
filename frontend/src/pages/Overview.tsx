@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import * as api from '../services/api';
+import { useRealtime, type RealtimeEvent } from '../hooks/useRealtime';
 import pulseService, { PulseItem } from '../services/pulseService';
 import ClassroomCoordinatorDashboard from '../components/ClassroomCoordinatorDashboard';
 import TeamLeaderWorklogDashboard from '../components/TeamLeaderWorklogDashboard';
@@ -177,6 +178,18 @@ export default function Overview() {
   useEffect(() => {
     loadRootData();
   }, [user?.user_id]);
+
+  useRealtime((event: RealtimeEvent) => {
+    if (
+      event.type.startsWith('task.') ||
+      event.type.startsWith('blocker.') ||
+      event.type.startsWith('project.') ||
+      event.type.startsWith('team.') ||
+      event.type.startsWith('goal.')
+    ) {
+      void loadRootData();
+    }
+  });
 
   useEffect(() => {
     if (params.memberId && params.teamId) {

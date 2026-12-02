@@ -11,8 +11,8 @@ import { workStateHistoryService } from '../workStateHistory/workStateHistory.se
 import { goalsRepository } from '../goals/goals.repository';
 
 export class ProjectsService {
-  async getAllPublicProjects(userId?: string) {
-    const projects = await projectsRepository.getAllPublicProjects(userId);
+  async getAllPublicProjects(userId?: string, pagination?: { limit?: number; offset?: number }) {
+    const projects = await projectsRepository.getAllPublicProjects(userId, pagination);
 
     return projects
       .filter((p: any) => p.is_public)
@@ -73,8 +73,8 @@ export class ProjectsService {
     throw new ForbiddenError('Access denied to this project');
   }
 
-  createProject(userId: string, body: any) {
-    return projectsRepository.createProject({
+  async createProject(userId: string, body: any) {
+    const project = await projectsRepository.createProject({
       project_name: body.projectName,
       description: body.description || '',
       created_by: userId,
@@ -83,28 +83,49 @@ export class ProjectsService {
       deadline: body.deadline ? new Date(body.deadline) : undefined,
       is_public: body.isPublic !== undefined ? body.isPublic : !body.teamId,
     });
+    if (project) {
+      void this.publishProjectRealtime(project.project_id, 'project.created');
+      if (project.team_id) {
+        realtimeProvider.publish(createRealtimeEvent('project.created', { teamId: project.team_id, projectId: project.project_id }));
+      }
+    }
+    return project;
   }
 
-  getMyProjects(userId: string) {
-    return projectsRepository.getUserProjects(userId);
+  getMyProjects(userId: string, pagination?: { limit?: number; offset?: number }) {
+    return projectsRepository.getUserProjects(userId, pagination);
   }
 
   // Milestone 5: base gate (requireAccess + teamsRepository.canAccessTeam)
   // moved to projects.routes.ts.
-  getTeamProjects(teamId: string) {
-    return projectsRepository.getTeamProjects(teamId);
+  getTeamProjects(teamId: string, pagination?: { limit?: number; offset?: number }) {
+    return projectsRepository.getTeamProjects(teamId, pagination);
   }
 
   // Milestone 5: base gate (requireAccess + canAccessProject) moved to
   // projects.routes.ts.
-  updateProject(projectId: string, updates: Record<string, any>) {
-    return projectsRepository.updateProject(projectId, updates);
+  async updateProject(projectId: string, updates: Record<string, any>) {
+    const updated = await projectsRepository.updateProject(projectId, updates);
+    if (updated) {
+      void this.publishProjectRealtime(projectId, 'project.updated');
+      if (updated.team_id) {
+        realtimeProvider.publish(createRealtimeEvent('project.updated', { teamId: updated.team_id, projectId }));
+      }
+    }
+    return updated;
   }
 
   // Milestone 5: base gate (requireAccess + isProjectCreator) moved to
   // projects.routes.ts.
   async deleteProject(projectId: string) {
+    const project = await projectsRepository.getProject(projectId);
     await projectsRepository.deleteProject(projectId);
+    if (project) {
+      void this.publishProjectRealtime(projectId, 'project.deleted');
+      if (project.team_id) {
+        realtimeProvider.publish(createRealtimeEvent('project.deleted', { teamId: project.team_id, projectId }));
+      }
+    }
   }
 
   async analyzeProject(userId: string, projectName: string, description: string, requirements?: string) {
@@ -249,33 +270,56 @@ export class ProjectsService {
           actor_id: userId,
           new_state: { title: activeTask.title, status: 'pending', priority: activeTask.priority, goal_id: activeTask.goal_id },
         });
-        realtimeProvider.publish(createRealtimeEvent('task.created', { teamId: project.team_id }));
       }
+      await this.publishProjectRealtime(project.project_id, 'task.created', { taskId: activeTask.task_id });
 
       return activeTask;
     }
 
     await this.notifyTaskAssignmentChanges(task, { owner: null, reviewer: null, contributors: [] }, userId);
 
-    if (project?.team_id) {
-      if (!task.owner) {
-        const actor = await usersRepository.getUserById(userId);
-        const actorName = actor?.full_name || actor?.username || 'A team leader';
-        await notificationsService.notifyTeamMembersByRole(
-          project.team_id,
-          ['owner', 'admin', 'manager', 'member', 'viewer'],
-          {
-            category: 'task.team_assigned',
-            preferenceGroup: 'task_assignment',
-            title: 'New Team Work Assigned',
-            message: `${actorName} assigned new work: "${task.title}"`,
-            taskId: task.task_id,
-            projectId: project.project_id,
-          },
-          userId
-        );
-      }
+    // Notify all other project members / collaborators that a new task was added
+    const actor = await usersRepository.getUserById(userId);
+    const actorName = actor?.full_name || actor?.username || 'Project owner';
+    const memberRecipients = new Set<string>();
 
+    if (project.team_id) {
+      const teamMembers = await teamsRepository.getTeamMembers(project.team_id);
+      for (const m of teamMembers) {
+        if (m.user_id && m.user_id !== userId) {
+          memberRecipients.add(m.user_id);
+        }
+      }
+    }
+
+    const collabs = await projectsRepository.getProjectCollaborators(project.project_id);
+    for (const c of collabs) {
+      if (c.status === 'accepted' && c.user_id !== userId) {
+        memberRecipients.add(c.user_id);
+      }
+    }
+
+    // Exclude anyone who already received direct owner/reviewer/contributor assignment notification
+    if (task.owner) memberRecipients.delete(task.owner);
+    if (task.reviewer) memberRecipients.delete(task.reviewer);
+    if (Array.isArray(task.contributors)) {
+      for (const c of task.contributors) memberRecipients.delete(c);
+    }
+
+    for (const recipientUserId of memberRecipients) {
+      await notificationsService.notifyUser({
+        recipientUserId,
+        category: 'task.created',
+        preferenceGroup: 'task_assignment',
+        title: 'New Task Added',
+        message: `${actorName} added a new task "${task.title}" in "${project.project_name}".`,
+        taskId: task.task_id,
+        projectId: project.project_id,
+        teamId: project.team_id || undefined,
+      });
+    }
+
+    if (project?.team_id) {
       await workStateHistoryService.recordTransition({
         team_id: project.team_id,
         artifact_type: 'task',
@@ -284,8 +328,9 @@ export class ProjectsService {
         actor_id: userId,
         new_state: { title: task.title, status: task.status, priority: task.priority, owner: task.owner, goal_id: task.goal_id },
       });
-      realtimeProvider.publish(createRealtimeEvent('task.created', { teamId: project.team_id }));
     }
+
+    await this.publishProjectRealtime(project.project_id, 'task.created', { taskId: task.task_id });
 
     return task;
   }
@@ -351,8 +396,8 @@ export class ProjectsService {
   // users, all referenced tasks) regardless of how many tasks/references
   // exist, then joined in memory -- same output shape, O(1) round trips
   // instead of O(N).
-  async getProjectTasks(projectId: string) {
-    const tasks = await tasksRepository.getProjectTasks(projectId);
+  async getProjectTasks(projectId: string, pagination?: { limit?: number; offset?: number }) {
+    const tasks = await tasksRepository.getProjectTasks(projectId, pagination);
 
     const userIds = new Set<string>();
     const dependencyIds = new Set<string>();
@@ -420,6 +465,43 @@ export class ProjectsService {
     return false;
   }
 
+  private async publishProjectRealtime(
+    projectId: string,
+    eventType: string,
+    extraDetails: Record<string, any> = {}
+  ) {
+    try {
+      const project = await projectsRepository.getProject(projectId);
+      if (!project) return;
+
+      const recipientUserIds = new Set<string>();
+      if (project.created_by) {
+        recipientUserIds.add(project.created_by);
+      }
+
+      const collabs = await projectsRepository.getProjectCollaborators(projectId);
+      for (const c of collabs) {
+        if (c.status === 'accepted' || c.status === 'pending') {
+          recipientUserIds.add(c.user_id);
+        }
+      }
+
+      if (extraDetails.recipientUserId) {
+        recipientUserIds.add(extraDetails.recipientUserId);
+      }
+
+      if (project.team_id) {
+        realtimeProvider.publish(createRealtimeEvent(eventType, { teamId: project.team_id, projectId, ...(extraDetails as any) }));
+      }
+
+      for (const uid of recipientUserIds) {
+        realtimeProvider.publish(createRealtimeEvent(eventType, { recipientUserId: uid, projectId, ...(extraDetails as any) }));
+      }
+    } catch (err) {
+      console.error('[projects] Failed to publish realtime event:', err);
+    }
+  }
+
   // Milestone 5: base gate (requireAccess + tasksRepository.canAccessTask)
   // moved to projects.routes.ts. Previously had no check of any kind.
   // Milestone 35: completed_at is not client-writable (excluded from
@@ -438,6 +520,8 @@ export class ProjectsService {
 
     const project = await projectsRepository.getProject(task.project_id);
 
+    const canAssign = userId ? await this.getAssignmentAuthority(task.project_id, userId) : true;
+
     if (userId) {
       const touchesOwner = updates.owner !== undefined && updates.owner !== task.owner;
       const touchesReviewer = updates.reviewer !== undefined && updates.reviewer !== task.reviewer;
@@ -446,7 +530,6 @@ export class ProjectsService {
         JSON.stringify(updates.contributors) !== JSON.stringify(task.contributors || []);
 
       if (touchesOwner || touchesReviewer || touchesContributors) {
-        const canAssign = await this.getAssignmentAuthority(task.project_id, userId);
         if (!canAssign) {
           throw new ForbiddenError('You are not authorized to assign task owners, reviewers, or contributors');
         }
@@ -458,12 +541,23 @@ export class ProjectsService {
         }
       }
 
-      if (updates.status === 'done' && task.status !== 'done') {
-        const canAssign = await this.getAssignmentAuthority(task.project_id, userId);
-        const isReviewer = task.reviewer === userId;
-        if (!canAssign && !isReviewer) {
-          throw new ForbiddenError('Direct completion is not permitted; please submit the task for review');
+      // Harsh collaborator rule: If a collaborator marks a task 'done' or submits it,
+      // it automatically routes to 'review' status for project owner approval.
+      if (!canAssign) {
+        if (updates.status === 'done' || updates.status === 'review') {
+          updates.status = 'review';
         }
+        updates.completed_at = null;
+      } else if (updates.status === 'done' && task.status !== 'done') {
+        updates.completed_at = new Date();
+      } else if (updates.status) {
+        updates.completed_at = null;
+      }
+    } else {
+      if (updates.status === 'done') {
+        updates.completed_at = new Date();
+      } else if (updates.status) {
+        updates.completed_at = null;
       }
     }
 
@@ -480,12 +574,6 @@ export class ProjectsService {
       updates.goal_id = null;
     }
 
-    if (updates.status === 'done') {
-      updates.completed_at = new Date();
-    } else if (updates.status) {
-      updates.completed_at = null;
-    }
-
     const updated = await tasksRepository.updateTask(taskId, updates);
 
     if (userId && updated) {
@@ -499,38 +587,52 @@ export class ProjectsService {
         userId
       );
 
-      // Publish realtime event if status changed. Assignment events are
-      // published via notifyTaskAssignmentChanges (which triggers
-      // notification.created events), so we only emit this separate event
-      // for status changes to avoid redundant updates.
-      if (updates.status && task.status !== updates.status) {
-        const project = await projectsRepository.getProject(task.project_id);
-        if (project?.team_id) {
-          let eventType = 'status_changed';
-          if (updates.status === 'done') eventType = 'completed';
-          else if (task.status === 'done' && updates.status !== 'done') eventType = 'reopened';
-
-          await workStateHistoryService.recordTransition({
-            team_id: project.team_id,
-            artifact_type: 'task',
-            artifact_id: taskId,
-            event_type: eventType,
-            actor_id: userId,
-            previous_state: { status: task.status, owner: task.owner, priority: task.priority, goal_id: task.goal_id },
-            new_state: { status: updated.status, owner: updated.owner, priority: updated.priority, goal_id: updated.goal_id },
-          });
-
-          realtimeProvider.publish(createRealtimeEvent('task.status_changed', { teamId: project.team_id }));
-        }
+      // Harsh rule: Notify project owner that collaborator edited this task or submitted it for review
+      if (!canAssign && project?.created_by && project.created_by !== userId) {
+        const collaborator = await usersRepository.getUserById(userId);
+        const collaboratorName = collaborator?.full_name || collaborator?.username || 'A collaborator';
+        const isReview = updated.status === 'review';
+        await notificationsService.notifyUser({
+          recipientUserId: project.created_by,
+          category: isReview ? 'task.review_requested' : 'task.updated',
+          preferenceGroup: 'task_assignment',
+          title: isReview ? 'Task Submitted for Review' : 'Task Edited by Collaborator',
+          message: isReview
+            ? `${collaboratorName} submitted "${task.title}" for review.`
+            : `${collaboratorName} updated "${task.title}".`,
+          taskId,
+          projectId: task.project_id,
+          teamId: project?.team_id || undefined,
+        });
       }
+
+      // Record transition history if status changed
+      if (updated.status !== task.status && project?.team_id) {
+        let eventType = 'status_changed';
+        if (updated.status === 'done') eventType = 'completed';
+        else if (task.status === 'done' && updated.status !== 'done') eventType = 'reopened';
+
+        await workStateHistoryService.recordTransition({
+          team_id: project.team_id,
+          artifact_type: 'task',
+          artifact_id: taskId,
+          event_type: eventType,
+          actor_id: userId,
+          previous_state: { status: task.status, owner: task.owner, priority: task.priority, goal_id: task.goal_id },
+          new_state: { status: updated.status, owner: updated.owner, priority: updated.priority, goal_id: updated.goal_id },
+        });
+      }
+
+      if (updated.status !== task.status) {
+        await this.publishProjectRealtime(task.project_id, 'task.status_changed', { taskId, status: updated.status });
+      }
+      await this.publishProjectRealtime(task.project_id, 'task.updated', { taskId });
     }
 
     return updated;
   }
 
   async deleteTask(taskId: string, userId?: string) {
-    // Capture the task's project before deletion so we can publish the
-    // realtime event afterward and record historical state transition.
     const task = await tasksRepository.getTask(taskId);
     await tasksRepository.deleteTask(taskId);
 
@@ -545,13 +647,48 @@ export class ProjectsService {
           actor_id: userId || task.created_by,
           previous_state: { title: task.title, status: task.status, goal_id: task.goal_id },
         });
-        realtimeProvider.publish(createRealtimeEvent('task.deleted', { teamId: project.team_id }));
+      }
+      await this.publishProjectRealtime(task.project_id, 'task.deleted', { taskId });
+
+      // Notify collaborator if their task/proposal was rejected or deleted
+      if (userId && project) {
+        const actor = await usersRepository.getUserById(userId);
+        const actorName = actor?.full_name || actor?.username || 'Project owner';
+        const isPending = task.status === 'pending';
+
+        const recipients = new Set<string>();
+        if (task.created_by && task.created_by !== userId) {
+          recipients.add(task.created_by);
+        }
+        if (task.owner && task.owner !== userId) {
+          recipients.add(task.owner);
+        }
+        if (Array.isArray(task.contributors)) {
+          for (const c of task.contributors) {
+            if (c && c !== userId) recipients.add(c);
+          }
+        }
+
+        for (const recipientUserId of recipients) {
+          await notificationsService.notifyUser({
+            recipientUserId,
+            category: isPending ? 'task.proposal_rejected' : 'task.deleted',
+            preferenceGroup: 'task_assignment',
+            title: isPending ? 'Task Proposal Rejected' : 'Task Deleted',
+            message: isPending
+              ? `${actorName} rejected your task proposal "${task.title}" in "${project.project_name}".`
+              : `${actorName} deleted task "${task.title}" in "${project.project_name}".`,
+            taskId,
+            projectId: task.project_id,
+            teamId: project.team_id || undefined,
+          });
+        }
       }
     }
   }
 
-  getMyTasks(userId: string) {
-    return tasksRepository.getUserTasks(userId);
+  getMyTasks(userId: string, pagination?: { limit?: number; offset?: number }) {
+    return tasksRepository.getUserTasks(userId, pagination);
   }
 
   async submitTaskForReview(taskId: string, userId: string, notes?: string) {
@@ -563,12 +700,18 @@ export class ProjectsService {
     const isOwner = task.owner === userId;
     const isContributor = Array.isArray(task.contributors) && task.contributors.includes(userId);
     const isUnassignedCreator = task.created_by === userId && !task.owner;
+    const isAcceptedCollab = await projectsRepository.isAcceptedCollaborator(userId, task.project_id);
 
-    if (!isOwner && !isContributor && !isUnassignedCreator) {
+    if (!isOwner && !isContributor && !isUnassignedCreator && !isAcceptedCollab) {
       throw new ForbiddenError('Only assigned task owner or explicit contributor can submit task for review');
     }
 
-    const updated = await tasksRepository.updateTask(taskId, { status: 'review' });
+    const updatePayload: Record<string, any> = { status: 'review', completed_at: null };
+    if (!task.owner && isAcceptedCollab) {
+      updatePayload.owner = userId;
+    }
+
+    const updated = await tasksRepository.updateTask(taskId, updatePayload);
     const project = await projectsRepository.getProject(task.project_id);
 
     if (project?.team_id) {
@@ -581,13 +724,13 @@ export class ProjectsService {
         previous_state: { status: task.status },
         new_state: { status: 'review', notes: notes || undefined },
       });
-
-      realtimeProvider.publish(createRealtimeEvent('task.status_changed', { teamId: project.team_id }));
     }
+
+    await this.publishProjectRealtime(task.project_id, 'task.status_changed', { taskId, status: 'review' });
 
     const reviewerId = task.reviewer || project?.created_by;
     const user = await usersRepository.getUserById(userId);
-    const actorName = user?.full_name || 'Team Member';
+    const actorName = user?.full_name || user?.username || 'Collaborator';
 
     if (reviewerId && reviewerId !== userId) {
       await notificationsService.notifyUser({
@@ -612,17 +755,10 @@ export class ProjectsService {
     }
 
     const project = await projectsRepository.getProject(task.project_id);
+    const canAssign = await this.getAssignmentAuthority(task.project_id, userId);
 
-    const isReviewer = task.reviewer === userId;
-    const isProjectCreator = project?.created_by === userId;
-    let isTeamLeader = false;
-    if (project?.team_id) {
-      const role = await teamsRepository.getMemberRole(userId, project.team_id);
-      isTeamLeader = role === 'owner' || role === 'admin' || role === 'manager';
-    }
-
-    if (!isReviewer && !isProjectCreator && !isTeamLeader) {
-      throw new ForbiddenError('Only authorized reviewer or team leader can approve task');
+    if (!canAssign) {
+      throw new ForbiddenError('Only the project owner or team leader can approve tasks');
     }
 
     if (task.status === 'pending') {
@@ -642,9 +778,9 @@ export class ProjectsService {
           previous_state: { status: 'pending' },
           new_state: { status: 'todo', owner: task.created_by, reviewer: userId },
         });
-
-        realtimeProvider.publish(createRealtimeEvent('task.status_changed', { teamId: project.team_id }));
       }
+
+      await this.publishProjectRealtime(task.project_id, 'task.status_changed', { taskId, status: 'todo' });
 
       if (task.created_by && task.created_by !== userId) {
         await notificationsService.notifyUser({
@@ -674,17 +810,31 @@ export class ProjectsService {
         previous_state: { status: task.status },
         new_state: { status: 'done', completed_at: new Date() },
       });
-
-      realtimeProvider.publish(createRealtimeEvent('task.status_changed', { teamId: project.team_id }));
     }
 
+    await this.publishProjectRealtime(task.project_id, 'task.status_changed', { taskId, status: 'done' });
+
+    // STRICT PRIVACY: Notify ONLY the specific collaborator(s) who owned, contributed to, or created the task.
+    // Must NOT broadcast to other project members.
+    const targetUserIds = new Set<string>();
     if (task.owner && task.owner !== userId) {
+      targetUserIds.add(task.owner);
+    }
+    if (task.created_by && task.created_by !== userId) {
+      targetUserIds.add(task.created_by);
+    }
+    if (Array.isArray(task.contributors)) {
+      for (const c of task.contributors) {
+        if (c && c !== userId) targetUserIds.add(c);
+      }
+    }
+    for (const targetUserId of targetUserIds) {
       await notificationsService.notifyUser({
-        recipientUserId: task.owner,
+        recipientUserId: targetUserId,
         category: 'task.approved',
         preferenceGroup: 'task_assignment',
         title: 'Task Approved',
-        message: `Your task "${task.title}" was approved!`,
+        message: `Project owner approved your task "${task.title}"!`,
         taskId,
         projectId: task.project_id,
         teamId: project?.team_id || undefined,
@@ -724,20 +874,13 @@ export class ProjectsService {
     }
 
     const project = await projectsRepository.getProject(task.project_id);
+    const canAssign = await this.getAssignmentAuthority(task.project_id, userId);
 
-    const isReviewer = task.reviewer === userId;
-    const isProjectCreator = project?.created_by === userId;
-    let isTeamLeader = false;
-    if (project?.team_id) {
-      const role = await teamsRepository.getMemberRole(userId, project.team_id);
-      isTeamLeader = role === 'owner' || role === 'admin' || role === 'manager';
+    if (!canAssign) {
+      throw new ForbiddenError('Only the project owner or team leader can request changes');
     }
 
-    if (!isReviewer && !isProjectCreator && !isTeamLeader) {
-      throw new ForbiddenError('Only authorized reviewer or team leader can request changes');
-    }
-
-    const updated = await tasksRepository.updateTask(taskId, { status: 'in_progress' });
+    const updated = await tasksRepository.updateTask(taskId, { status: 'in_progress', completed_at: null });
 
     if (project?.team_id) {
       await workStateHistoryService.recordTransition({
@@ -749,17 +892,31 @@ export class ProjectsService {
         previous_state: { status: task.status },
         new_state: { status: 'in_progress', changes_requested_reason: reason },
       });
-
-      realtimeProvider.publish(createRealtimeEvent('task.status_changed', { teamId: project.team_id }));
     }
 
+    await this.publishProjectRealtime(task.project_id, 'task.status_changed', { taskId, status: 'in_progress' });
+
+    // STRICT PRIVACY: Notify ONLY the specific collaborator(s) who owned, contributed to, or created the task.
+    // Must NOT broadcast to other project members.
+    const targetUserIds = new Set<string>();
     if (task.owner && task.owner !== userId) {
+      targetUserIds.add(task.owner);
+    }
+    if (task.created_by && task.created_by !== userId) {
+      targetUserIds.add(task.created_by);
+    }
+    if (Array.isArray(task.contributors)) {
+      for (const c of task.contributors) {
+        if (c && c !== userId) targetUserIds.add(c);
+      }
+    }
+    for (const targetUserId of targetUserIds) {
       await notificationsService.notifyUser({
-        recipientUserId: task.owner,
+        recipientUserId: targetUserId,
         category: 'task.changes_requested',
         preferenceGroup: 'task_assignment',
-        title: 'Changes Requested',
-        message: `Changes requested on "${task.title}": ${reason}`,
+        title: 'Changes Requested / Feedback',
+        message: `Project owner requested changes on "${task.title}": ${reason}`,
         taskId,
         projectId: task.project_id,
         teamId: project?.team_id || undefined,
@@ -920,7 +1077,7 @@ export class ProjectsService {
             projectId: project.project_id,
           });
         }
-        realtimeProvider.publish(createRealtimeEvent('project.collaboration_requested', { teamId: project.team_id || undefined }));
+        await this.publishProjectRealtime(projectId, 'project.collaboration_requested', { recipientUserId: project.created_by });
         return updated;
       }
     }
@@ -939,7 +1096,7 @@ export class ProjectsService {
       });
     }
 
-    realtimeProvider.publish(createRealtimeEvent('project.collaboration_requested', { teamId: project.team_id || undefined }));
+    await this.publishProjectRealtime(projectId, 'project.collaboration_requested', { recipientUserId: project.created_by });
     return req;
   }
 
@@ -966,7 +1123,7 @@ export class ProjectsService {
       });
     }
 
-    realtimeProvider.publish(createRealtimeEvent('project.collaboration_accepted', { teamId: project?.team_id || undefined }));
+    await this.publishProjectRealtime(projectId, 'project.collaboration_accepted', { recipientUserId: targetUserId });
     return updated;
   }
 
@@ -993,6 +1150,7 @@ export class ProjectsService {
       });
     }
 
+    await this.publishProjectRealtime(projectId, 'project.collaboration_rejected', { recipientUserId: targetUserId });
     return updated;
   }
 
@@ -1007,6 +1165,7 @@ export class ProjectsService {
       throw new NotFoundError('Collaboration request not found');
     }
 
+    await this.publishProjectRealtime(projectId, 'project.collaboration_revoked', { recipientUserId: targetUserId });
     return updated;
   }
 

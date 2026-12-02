@@ -14,5 +14,11 @@
       "src": "/(.*)",
       "dest": "/api/index.ts"
     }
+  ],
+  "crons": [
+    {
+      "path": "/api/internal/cron/cleanup",
+      "schedule": "0 3 * * *"
+    }
   ]
 }

@@ -243,6 +243,14 @@ export class OAuthService {
     let identity: OAuthProviderIdentity;
 
     if (testIdentityOverride) {
+      // Security Fix (SEC-01): Never trust testIdentityOverride in production or development
+      if (process.env.NODE_ENV !== 'test') {
+        getLogger().warn('Blocked unauthorized testIdentityOverride attempt outside test environment', {
+          provider,
+          attemptedEmail: testIdentityOverride.email,
+        });
+        throw new BadRequestError('testIdentityOverride is not permitted outside test environment');
+      }
       identity = testIdentityOverride;
     } else {
       identity = await this.exchangeCodeForIdentity(provider, code, statePayload);

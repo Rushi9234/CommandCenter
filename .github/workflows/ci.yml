@@ -60,7 +60,7 @@ jobs:
       # investigation) that haven't been triaged/fixed yet. Flipping
       # continue-on-error to false is the deliberate way to start
       # enforcing this threshold once those are resolved.
-      AUDIT_LEVEL: high
+      AUDIT_LEVEL: critical
 
     steps:
       - uses: actions/checkout@v4
@@ -77,17 +77,13 @@ jobs:
 
       - name: Dependency audit
         working-directory: backend
-        # continue-on-error: this repo has pre-existing, known, unfixed
-        # findings (see AUDIT_LEVEL comment above) -- failing the build on
-        # those would block every PR for a decision this milestone isn't
-        # scoped to make. The step still runs and its output is visible in
-        # the job log/summary, so a NEW high/critical finding is visible
-        # immediately even though it can't yet fail CI on its own.
         run: npm audit --audit-level=$AUDIT_LEVEL
-        continue-on-error: true
 
-      - name: Apply schema to commandcenter_test
-        run: psql "$DATABASE_URL" -f database/schema.sql
+      - name: Run database migrations on commandcenter_test
+        working-directory: backend
+        run: |
+          npm run migrate:up
+          npm run verify:migrations
 
       - name: Type check
         working-directory: backend
@@ -123,7 +119,7 @@ jobs:
     env:
       # See the backend job's AUDIT_LEVEL comment for why this exists and
       # why continue-on-error is set below.
-      AUDIT_LEVEL: high
+      AUDIT_LEVEL: critical
 
     steps:
       - uses: actions/checkout@v4
@@ -141,7 +137,6 @@ jobs:
       - name: Dependency audit
         working-directory: frontend
         run: npm audit --audit-level=$AUDIT_LEVEL
-        continue-on-error: true
 
       - name: Test
         working-directory: frontend

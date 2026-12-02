@@ -114,6 +114,14 @@ describe('Milestone 42 -- POST /goals closes the missing parentGoalId destinatio
 describe('Milestone 42 -- previously unrated, repeatable AI-provider GET endpoints are now rate-limited', () => {
   let generateCompletionSpy: jest.SpyInstance;
 
+  beforeAll(() => {
+    delete process.env.DISABLE_RATE_LIMIT_FOR_TESTS;
+  });
+
+  afterAll(() => {
+    process.env.DISABLE_RATE_LIMIT_FOR_TESTS = 'true';
+  });
+
   beforeEach(() => {
     generateCompletionSpy = jest.spyOn(GroqProvider.prototype, 'generateCompletion');
   });

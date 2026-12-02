@@ -24,3 +24,6 @@ const sendSafely = async (phoneNumber: string, otp: string): Promise<boolean> =>
 export const sendOtpSms = async (phoneNumber: string, otp: string): Promise<boolean> => {
   return sendSafely(phoneNumber, otp);
 };
+
+export { isSmsConfigured } from './sms/providers/smsProviderFactory';
+

@@ -2,6 +2,7 @@ import { Response } from 'express';
 import { TeamRoleRequest } from '../../common/middleware/requireTeamRole';
 import { ok, created } from '../../common/http/respond';
 import { teamsService } from './teams.service';
+import { parsePagination } from '../../common/pagination';
 type AuthRequest = TeamRoleRequest;
 
 export const createTeam = async (req: AuthRequest, res: Response) => {
@@ -10,12 +11,14 @@ export const createTeam = async (req: AuthRequest, res: Response) => {
 };
 
 export const getMyTeams = async (req: AuthRequest, res: Response) => {
-  const teams = await teamsService.getMyTeams(req.user!.userId);
+  const pagination = parsePagination(req.query);
+  const teams = await teamsService.getMyTeams(req.user!.userId, pagination);
   ok(res, teams);
 };
 
 export const getAllTeams = async (req: AuthRequest, res: Response) => {
-  const teams = await teamsService.getAllTeams();
+  const pagination = parsePagination(req.query);
+  const teams = await teamsService.getAllTeams(pagination);
   ok(res, teams);
 };
 
@@ -117,4 +120,14 @@ export const getDepartments = async (req: AuthRequest, res: Response) => {
 export const updateMemberPermissions = async (req: AuthRequest, res: Response) => {
   await teamsService.updateMemberPermissions(req.params.teamId, req.params.userId, req.body.permissions);
   ok(res, undefined, 'Member permissions updated successfully');
+};
+
+export const transferOwnership = async (req: AuthRequest, res: Response) => {
+  const team = await teamsService.transferOwnership(req.params.teamId, req.user!.userId, req.body.newOwnerId);
+  ok(res, team, 'Team ownership transferred successfully');
+};
+
+export const deleteTeam = async (req: AuthRequest, res: Response) => {
+  const deleted = await teamsService.deleteTeam(req.params.teamId);
+  ok(res, deleted, 'Team deleted successfully');
 };

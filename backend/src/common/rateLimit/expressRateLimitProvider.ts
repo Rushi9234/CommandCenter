@@ -1,14 +1,16 @@
 import { RequestHandler } from 'express';
-import rateLimit, { ipKeyGenerator, MemoryStore } from 'express-rate-limit';
+import rateLimit, { ipKeyGenerator, MemoryStore, Store } from 'express-rate-limit';
 import { RateLimitProvider } from './rateLimitProvider.interface';
 import { AuthRequest } from '../../middleware/auth';
 import { normalizePhoneToE164 } from '../phone';
+import { PostgresRateLimitStore } from './postgresRateLimitStore';
 
 export class ExpressRateLimitProvider implements RateLimitProvider {
-  private activeStores: MemoryStore[] = [];
+  private activeStores: Store[] = [];
 
-  private createStore(): MemoryStore {
-    const store = new MemoryStore();
+  private createStore(prefix: string): Store {
+    const usePostgres = process.env.NODE_ENV !== 'test' || process.env.ENABLE_POSTGRES_RATE_LIMIT === 'true';
+    const store: Store = usePostgres ? new PostgresRateLimitStore(prefix) : new MemoryStore();
     this.activeStores.push(store);
     return store;
   }
@@ -16,14 +18,14 @@ export class ExpressRateLimitProvider implements RateLimitProvider {
   resetAllStores(): void {
     for (const store of this.activeStores) {
       if (typeof store.resetAll === 'function') {
-        store.resetAll();
+        void store.resetAll();
       }
     }
   }
 
   createAuthLimiter(): RequestHandler {
-    const limiter = rateLimit({
-      store: this.createStore(),
+    const emailLimiter = rateLimit({
+      store: this.createStore('auth_email:'),
       windowMs: 15 * 60 * 1000,
       max: 10,
       standardHeaders: true,
@@ -34,11 +36,32 @@ export class ExpressRateLimitProvider implements RateLimitProvider {
       },
     });
 
+    // BUG-07: Coarse IP-only limiter blunts password spraying across multiple accounts from a single IP
+    const ipLimiter = rateLimit({
+      store: this.createStore('auth_ip:'),
+      windowMs: 15 * 60 * 1000,
+      max: (_req) =>
+        process.env.AUTH_IP_RATE_LIMIT_MAX
+          ? parseInt(process.env.AUTH_IP_RATE_LIMIT_MAX, 10)
+          : 100,
+      standardHeaders: true,
+      legacyHeaders: false,
+      keyGenerator: (req) => ipKeyGenerator(req.ip || ''),
+      handler: (_req, res) => {
+        res.status(429).json({ error: 'Too many attempts from this IP. Please try again later.' });
+      },
+    });
+
     return (req, res, next) => {
-      if (process.env.NODE_ENV === 'test' || process.env.JEST_WORKER_ID) {
+      // SEC-02: Rate limits are enforced by default. Only bypassed when explicitly
+      // requested by functional test suites via DISABLE_RATE_LIMIT_FOR_TESTS
+      if (process.env.DISABLE_RATE_LIMIT_FOR_TESTS === 'true') {
         return next();
       }
-      return limiter(req, res, next);
+      return ipLimiter(req, res, (err) => {
+        if (err) return next(err);
+        return emailLimiter(req, res, next);
+      });
     };
   }
 
@@ -52,10 +75,10 @@ export class ExpressRateLimitProvider implements RateLimitProvider {
   // per 5 minutes is generous enough for a real back-and-forth
   // conversation, tight enough to blunt a tight-loop script.
   createApiLimiter(): RequestHandler {
-    return rateLimit({
-      store: this.createStore(),
+    const limiter = rateLimit({
+      store: this.createStore('api:'),
       windowMs: 5 * 60 * 1000,
-      max: process.env.NODE_ENV === 'test' ? 10000 : 20,
+      max: 20,
       standardHeaders: true,
       legacyHeaders: false,
       keyGenerator: (req: AuthRequest) => req.user?.userId || ipKeyGenerator(req.ip || ''),
@@ -63,6 +86,13 @@ export class ExpressRateLimitProvider implements RateLimitProvider {
         res.status(429).json({ error: 'Too many attempts. Please try again later.' });
       },
     });
+
+    return (req, res, next) => {
+      if (process.env.DISABLE_RATE_LIMIT_FOR_TESTS === 'true') {
+        return next();
+      }
+      return limiter(req, res, next);
+    };
   }
 
   // Milestone 33: IP-only (no email/account to key on pre-verification --
@@ -74,7 +104,7 @@ export class ExpressRateLimitProvider implements RateLimitProvider {
   // unbounded guessing/replay loop.
   createRefreshLimiter(): RequestHandler {
     return rateLimit({
-      store: this.createStore(),
+      store: this.createStore('refresh:'),
       windowMs: 15 * 60 * 1000,
       max: 30,
       standardHeaders: true,
@@ -87,10 +117,10 @@ export class ExpressRateLimitProvider implements RateLimitProvider {
   }
 
   createOAuthLimiter(): RequestHandler {
-    return rateLimit({
-      store: this.createStore(),
+    const limiter = rateLimit({
+      store: this.createStore('oauth:'),
       windowMs: 15 * 60 * 1000,
-      max: process.env.NODE_ENV === 'test' ? 10000 : 60,
+      max: 60,
       standardHeaders: true,
       legacyHeaders: false,
       keyGenerator: (req) => ipKeyGenerator(req.ip || ''),
@@ -98,6 +128,13 @@ export class ExpressRateLimitProvider implements RateLimitProvider {
         res.status(429).json({ error: 'Too many OAuth attempts. Please try again later.' });
       },
     });
+
+    return (req, res, next) => {
+      if (process.env.DISABLE_RATE_LIMIT_FOR_TESTS === 'true') {
+        return next();
+      }
+      return limiter(req, res, next);
+    };
   }
 
   // Password-change rate limiting: 3 attempts per hour, keyed by user ID.
@@ -106,7 +143,7 @@ export class ExpressRateLimitProvider implements RateLimitProvider {
   // Keyed by authenticated user ID (not IP) since this runs post-authentication.
   createPasswordChangeLimiter(): RequestHandler {
     return rateLimit({
-      store: this.createStore(),
+      store: this.createStore('pw_change:'),
       windowMs: 60 * 60 * 1000, // 1 hour
       max: 3,
       standardHeaders: true,
@@ -123,7 +160,7 @@ export class ExpressRateLimitProvider implements RateLimitProvider {
   // but 10 per day prevents spam/abuse while staying generous.
   createAvatarLimiter(): RequestHandler {
     return rateLimit({
-      store: this.createStore(),
+      store: this.createStore('avatar:'),
       windowMs: 24 * 60 * 60 * 1000, // 24 hours
       max: 10,
       standardHeaders: true,
@@ -140,7 +177,7 @@ export class ExpressRateLimitProvider implements RateLimitProvider {
   // sensitive account-mutation actions with a legitimate-retry ceiling).
   createEmailChangeLimiter(): RequestHandler {
     return rateLimit({
-      store: this.createStore(),
+      store: this.createStore('email_change:'),
       windowMs: 60 * 60 * 1000, // 1 hour
       max: 3,
       standardHeaders: true,
@@ -157,7 +194,7 @@ export class ExpressRateLimitProvider implements RateLimitProvider {
   // a lower-risk action than initiating a new change.
   createEmailChangeResendLimiter(): RequestHandler {
     return rateLimit({
-      store: this.createStore(),
+      store: this.createStore('email_change_resend:'),
       windowMs: 60 * 60 * 1000, // 1 hour
       max: 5,
       standardHeaders: true,
@@ -175,7 +212,7 @@ export class ExpressRateLimitProvider implements RateLimitProvider {
   // question when this runs.
   createEmailChangeVerifyLimiter(): RequestHandler {
     return rateLimit({
-      store: this.createStore(),
+      store: this.createStore('email_change_verify:'),
       windowMs: 15 * 60 * 1000, // 15 minutes
       max: 30,
       standardHeaders: true,
@@ -190,9 +227,9 @@ export class ExpressRateLimitProvider implements RateLimitProvider {
   // Global IP rate limit for phone verification requests: 30 requests per hour per raw IP (configurable via PHONE_OTP_GLOBAL_IP_MAX)
   createPhoneVerificationGlobalIpLimiter(): RequestHandler {
     return rateLimit({
-      store: this.createStore(),
+      store: this.createStore('phone_global_ip:'),
       windowMs: 60 * 60 * 1000, // 1 hour
-      max: (_req) => (process.env.PHONE_OTP_GLOBAL_IP_MAX ? parseInt(process.env.PHONE_OTP_GLOBAL_IP_MAX, 10) : (process.env.NODE_ENV === 'test' ? 1000 : 30)),
+      max: (_req) => (process.env.PHONE_OTP_GLOBAL_IP_MAX ? parseInt(process.env.PHONE_OTP_GLOBAL_IP_MAX, 10) : (process.env.DISABLE_RATE_LIMIT_FOR_TESTS === 'true' ? 1000 : 30)),
       standardHeaders: true,
       legacyHeaders: false,
       keyGenerator: (req) => ipKeyGenerator(req.ip || ''),
@@ -205,9 +242,9 @@ export class ExpressRateLimitProvider implements RateLimitProvider {
   // Normalized phone-number rate limit: 5 requests per hour per normalized destination phone number (configurable via TEST_PHONE_LIMIT in tests)
   createPhoneVerificationPhoneNumberLimiter(): RequestHandler {
     return rateLimit({
-      store: this.createStore(),
+      store: this.createStore('phone_number:'),
       windowMs: 60 * 60 * 1000, // 1 hour
-      max: (_req) => (process.env.TEST_PHONE_LIMIT ? parseInt(process.env.TEST_PHONE_LIMIT, 10) : (process.env.NODE_ENV === 'test' ? 1000 : 5)),
+      max: (_req) => (process.env.TEST_PHONE_LIMIT ? parseInt(process.env.TEST_PHONE_LIMIT, 10) : (process.env.DISABLE_RATE_LIMIT_FOR_TESTS === 'true' ? 1000 : 5)),
       standardHeaders: true,
       legacyHeaders: false,
       keyGenerator: (req) => {
@@ -228,7 +265,7 @@ export class ExpressRateLimitProvider implements RateLimitProvider {
   // Phase 4 phone verification: 5/hour per IP + user bucket, ensuring IP-based rate limiting
   createPhoneVerificationLimiter(): RequestHandler {
     return rateLimit({
-      store: this.createStore(),
+      store: this.createStore('phone_verify_req:'),
       windowMs: 60 * 60 * 1000, // 1 hour
       max: 5,
       standardHeaders: true,
@@ -242,7 +279,7 @@ export class ExpressRateLimitProvider implements RateLimitProvider {
 
   createPhoneVerificationResendLimiter(): RequestHandler {
     return rateLimit({
-      store: this.createStore(),
+      store: this.createStore('phone_resend:'),
       windowMs: 60 * 60 * 1000, // 1 hour
       max: 5,
       standardHeaders: true,
@@ -256,7 +293,7 @@ export class ExpressRateLimitProvider implements RateLimitProvider {
 
   createPhoneVerifyLimiter(): RequestHandler {
     return rateLimit({
-      store: this.createStore(),
+      store: this.createStore('phone_verify:'),
       windowMs: 60 * 60 * 1000, // 1 hour
       max: 5,
       standardHeaders: true,
@@ -274,7 +311,7 @@ export class ExpressRateLimitProvider implements RateLimitProvider {
   // opened) -- while still capping an unbounded scripted loop.
   createChatConversationLimiter(): RequestHandler {
     return rateLimit({
-      store: this.createStore(),
+      store: this.createStore('chat_conv:'),
       windowMs: 60 * 60 * 1000, // 1 hour
       max: 60,
       standardHeaders: true,
@@ -292,7 +329,7 @@ export class ExpressRateLimitProvider implements RateLimitProvider {
   // scripted flood/spam loop against a single conversation.
   createChatMessageSendLimiter(): RequestHandler {
     return rateLimit({
-      store: this.createStore(),
+      store: this.createStore('chat_msg:'),
       windowMs: 60 * 1000, // 1 minute
       max: 30,
       standardHeaders: true,

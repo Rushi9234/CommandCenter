@@ -14,6 +14,7 @@ import { BadRequestError, UnauthorizedError } from '../../common/errors';
 import { env } from '../../config/env';
 import { getLogger } from '../../common/logging/loggerFactory';
 import { notificationsService } from '../notifications/notifications.service';
+import { securityAuditService } from '../securityAudit/securityAudit.service';
 
 const BCRYPT_COST = 12; // raised from 10 -- existing hashes still verify fine, bcrypt embeds its own cost
 const VERIFICATION_TOKEN_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
@@ -136,22 +137,37 @@ export class AuthService {
   // just never reflected in the response. resendVerification (Milestone
   // 26, already anti-enumeration) remains the self-service path for a
   // real user who doesn't realize they're unverified.
-  async login(email: string, password: string) {
+  async login(email: string, password: string, context?: { ipAddress?: string; userAgent?: string }) {
     const user = await authRepository.getUserByEmail(email);
 
     const hashToCompare = user?.password_hash || DUMMY_PASSWORD_HASH;
     const validPassword = await bcrypt.compare(password, hashToCompare);
 
     if (!user || !user.is_verified || !validPassword) {
+      const reason = !user ? 'user_not_found' : !user.is_verified ? 'not_verified' : 'invalid_password';
       getLogger().warn('Failed login attempt', {
         event: 'auth.failed_login',
-        reason: !user ? 'user_not_found' : !user.is_verified ? 'not_verified' : 'invalid_password',
+        reason,
         email,
       });
+      await securityAuditService.logLoginFailure(
+        email,
+        reason,
+        user?.user_id || null,
+        context?.ipAddress,
+        context?.userAgent
+      );
       throw new UnauthorizedError('Invalid credentials');
     }
 
-    return this.issueSession(user);
+    await securityAuditService.logLoginSuccess(
+      user.user_id,
+      context?.ipAddress,
+      context?.userAgent,
+      { email }
+    );
+
+    return this.issueSession(user, context);
   }
 
   // Shared by login and refresh -- issues the legacy long-lived bearer
@@ -160,7 +176,7 @@ export class AuthService {
   // cookie-based flow this milestone adds). Both represent the same
   // session; the legacy token is retired once the frontend migrates to
   // cookies (tracked in the rebuild blueprint, not this milestone).
-  private async issueSession(user: any) {
+  private async issueSession(user: any, context?: { ipAddress?: string; userAgent?: string }) {
     const pwv = user.password_changed_at ? new Date(user.password_changed_at).getTime() : null;
     const ecv = user.email_changed_at ? new Date(user.email_changed_at).getTime() : null;
     const legacyToken = signAccessToken({ userId: user.user_id, role: user.role, pwv, ecv }, LEGACY_BEARER_TOKEN_TTL_SECONDS);
@@ -169,7 +185,10 @@ export class AuthService {
     const rawRefreshToken = generateOpaqueToken();
     const refreshTokenHash = hashToken(rawRefreshToken);
     const expiresAt = new Date(Date.now() + REFRESH_TOKEN_TTL_MS);
-    await authRepository.createRefreshToken(user.user_id, refreshTokenHash, expiresAt);
+    await authRepository.createRefreshToken(user.user_id, refreshTokenHash, expiresAt, {
+      userAgent: context?.userAgent,
+      ipAddress: context?.ipAddress,
+    });
 
     return {
       user: toPublicUser(user),
@@ -179,7 +198,7 @@ export class AuthService {
     };
   }
 
-  async refresh(rawRefreshToken: string) {
+  async refresh(rawRefreshToken: string, context?: { ipAddress?: string; userAgent?: string }) {
     const tokenHash = hashToken(rawRefreshToken);
     const stored = await authRepository.getValidRefreshToken(tokenHash);
     if (!stored) {
@@ -211,7 +230,10 @@ export class AuthService {
     const accessToken = signAccessToken({ userId: user.user_id, role: user.role, pwv, ecv }, ACCESS_TOKEN_TTL_SECONDS);
     const newRawRefreshToken = generateOpaqueToken();
     const newExpiresAt = new Date(Date.now() + REFRESH_TOKEN_TTL_MS);
-    await authRepository.createRefreshToken(user.user_id, hashToken(newRawRefreshToken), newExpiresAt);
+    await authRepository.createRefreshToken(user.user_id, hashToken(newRawRefreshToken), newExpiresAt, {
+      userAgent: context?.userAgent ?? stored.user_agent,
+      ipAddress: context?.ipAddress ?? stored.ip_address,
+    });
 
     return { accessToken, refreshToken: newRawRefreshToken };
   }
@@ -357,6 +379,7 @@ export class AuthService {
 
     const passwordHash = await bcrypt.hash(newPassword, BCRYPT_COST);
     await authRepository.resetPasswordAndRevokeSessions(user.user_id, passwordHash, new Date());
+    await securityAuditService.logPasswordReset(user.user_id);
   }
 
   // Phase 4 email-change, step 2 of 2 (see users.service.ts's

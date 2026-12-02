@@ -48,7 +48,7 @@ describe('Task #1 — CommandCenter Attention / Action Center Integration & Secu
     expect(data.user_id).toBe(member.userId);
     expect(data.total_action_items).toBeGreaterThanOrEqual(1);
 
-    const blockerItem = data.items.find((i: any) => i.category === 'BLOCKER');
+    const blockerItem = data.items.find((i: any) => i.category === 'UNRESOLVED_BLOCKER');
     expect(blockerItem).toBeDefined();
     expect(blockerItem.title).toContain('Network Outage');
     expect(blockerItem.urgency).toBe('critical');
@@ -98,7 +98,7 @@ describe('Task #1 — CommandCenter Attention / Action Center Integration & Secu
     expect(data.team_id).toBe(teamId);
     expect(data.total_action_items).toBeGreaterThanOrEqual(2);
 
-    const blockerItem = data.items.find((i: any) => i.category === 'BLOCKER');
+    const blockerItem = data.items.find((i: any) => i.category === 'UNRESOLVED_BLOCKER');
     expect(blockerItem).toBeDefined();
     expect(blockerItem.title).toContain('DB Pool Exhaustion');
     expect(blockerItem.evidence.length).toBeGreaterThan(0);
@@ -217,7 +217,7 @@ describe('Task #1 — CommandCenter Attention / Action Center Integration & Secu
 
     const data = res.body.data;
     expect(data.total_action_items).toBeGreaterThanOrEqual(2);
-    expect(data.items.some((i: any) => i.category === 'BLOCKER')).toBe(true);
+    expect(data.items.some((i: any) => i.category === 'UNRESOLVED_BLOCKER')).toBe(true);
     expect(data.items.some((i: any) => i.category === 'OVERDUE_TASK')).toBe(true);
   });
 });

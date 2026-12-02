@@ -340,13 +340,21 @@ export default function Projects() {
   }, [selectedProject?.team_id]);
 
   useRealtime((event: RealtimeEvent) => {
-    // Task realtime events: refresh the currently-selected project's tasks.
-    // The event carries only teamId; the frontend maintains task state
-    // locally and refetches on demand to get authoritative updates.
-    if (!event.type.startsWith('task.') && event.type !== 'blocker.created' && event.type !== 'blocker.resolved') return;
-    if (!selectedProjectIdRef.current) return;
-
-    loadTasks();
+    // Realtime events: refresh the currently-selected project's tasks and collaborators
+    // automatically so card movements and edits reflect on all screens without manual refresh.
+    if (
+      event.type.startsWith('task.') ||
+      event.type.startsWith('blocker.') ||
+      event.type.startsWith('project.')
+    ) {
+      if (selectedProjectIdRef.current) {
+        loadTasks();
+        loadCollaborators();
+      }
+      if (event.type.startsWith('project.')) {
+        loadProjects();
+      }
+    }
   });
 
   const loadProjects = async () => {
@@ -509,6 +517,8 @@ export default function Projects() {
 
   const canSubmitTaskForReview = (task: any) => {
     if (!user) return false;
+    // Project owner or team leader never submits tasks to themselves for review
+    if (isProjectCreator || isProjectTeamLeader) return false;
     if (task.status !== 'todo' && task.status !== 'in_progress') return false;
     const isTaskOwner = task.owner === user.user_id;
     const isTaskContributor = Array.isArray(task.contributors) && task.contributors.includes(user.user_id);
@@ -682,11 +692,18 @@ export default function Projects() {
   const handleUpdateTaskStatus = async (taskId: string, status: string) => {
     if (updatingTaskId) return;
     const projectId = selectedProject?.project_id;
+    const currentTask = tasks.find((t) => t.task_id === taskId);
     setUpdatingTaskId(taskId);
     try {
-      await api.updateTask(taskId, { status });
+      await api.updateTask(taskId, {
+        status,
+        expected_updated_at: currentTask?.updated_at,
+      });
       await loadTasks(projectId);
     } catch (error: any) {
+      if (error.response?.status === 409) {
+        await loadTasks(projectId);
+      }
       alert(error.response?.data?.error || 'Failed to update task');
     } finally {
       setUpdatingTaskId(null);
@@ -727,6 +744,7 @@ export default function Projects() {
         dependencies: editTaskDraft.dependencies,
         status: editTaskDraft.status,
         priority: editTaskDraft.priority,
+        expected_updated_at: editingTask.updated_at,
       });
       setEditingTask(null);
       setEditTaskDraft(null);
@@ -737,6 +755,9 @@ export default function Projects() {
       // immediately, not a hand-reconstructed guess.
       await loadTasks(projectId);
     } catch (error: any) {
+      if (error.response?.status === 409) {
+        await loadTasks(projectId);
+      }
       const msg = error.response?.data?.error || 'Failed to update task';
       setEditTaskError(msg);
       alert(msg);
@@ -1388,7 +1409,7 @@ export default function Projects() {
                                   </div>
                                 )}
 
-                                {task.status === 'review' && (isProjectCreator || isProjectTeamLeader || task.reviewer === user?.user_id) && (
+                                {task.status === 'review' && (isProjectCreator || isProjectTeamLeader) && (
                                   <div className="flex gap-1.5 mt-2.5 pt-2 border-t border-gray-100">
                                     <button
                                       type="button"
@@ -1404,6 +1425,13 @@ export default function Projects() {
                                     >
                                       💬 Request Changes
                                     </button>
+                                  </div>
+                                )}
+
+                                {task.status === 'review' && !(isProjectCreator || isProjectTeamLeader) && (
+                                  <div className="mt-2.5 pt-2 border-t border-amber-100/60 flex items-center gap-1.5 text-xs text-amber-700 font-medium bg-amber-50/50 px-2 py-1 rounded">
+                                    <span>⏳</span>
+                                    <span>Awaiting Project Owner Review</span>
                                   </div>
                                 )}
 
@@ -1436,20 +1464,26 @@ export default function Projects() {
                                   {(canChangeTaskStatus(task) || canEditTask(task) || canDeleteTaskForUser(task)) && (
                                     <div className="flex items-center gap-1">
                                       {canChangeTaskStatus(task) && (
-                                        <select
-                                          value={task.status}
-                                          onChange={(e) => handleUpdateTaskStatus(task.task_id, e.target.value)}
-                                          disabled={updatingTaskId === task.task_id || deletingTaskId === task.task_id}
-                                          aria-label={`Status for ${task.title}`}
-                                          className="text-xs border border-gray-300 rounded px-2 py-1 disabled:opacity-50"
-                                        >
-                                          <option value="todo">To Do</option>
-                                          <option value="in_progress">In Progress</option>
-                                          <option value="review">Review</option>
-                                          {(isProjectCreator || isProjectTeamLeader || task.reviewer === user?.user_id) && (
-                                            <option value="done">Done</option>
-                                          )}
-                                        </select>
+                                        task.status === 'review' && !(isProjectCreator || isProjectTeamLeader) ? (
+                                          <span className="text-[11px] font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200/60">
+                                            In Review
+                                          </span>
+                                        ) : (
+                                          <select
+                                            value={task.status}
+                                            onChange={(e) => handleUpdateTaskStatus(task.task_id, e.target.value)}
+                                            disabled={updatingTaskId === task.task_id || deletingTaskId === task.task_id}
+                                            aria-label={`Status for ${task.title}`}
+                                            className="text-xs border border-gray-300 rounded px-2 py-1 disabled:opacity-50"
+                                          >
+                                            <option value="todo">To Do</option>
+                                            <option value="in_progress">In Progress</option>
+                                            <option value="review">Review</option>
+                                            {(isProjectCreator || isProjectTeamLeader) && (
+                                              <option value="done">Done</option>
+                                            )}
+                                          </select>
+                                        )
                                       )}
                                       {canEditTask(task) && (
                                         <button
@@ -1970,20 +2004,26 @@ export default function Projects() {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label htmlFor="edit-task-status" className="block text-sm font-medium text-gray-700 mb-2">Status</label>
-                    <select
-                      id="edit-task-status"
-                      value={editTaskDraft.status}
-                      onChange={(e) => setEditTaskDraft({ ...editTaskDraft, status: e.target.value })}
-                      className="input-field"
-                    >
-                      <option value="todo">To Do</option>
-                      <option value="in_progress">In Progress</option>
-                      <option value="review">Review</option>
-                      <option value="done">Done</option>
-                      <option value="pending">Pending Approval</option>
-                      <option value="submitted_for_review">Submitted for Review</option>
-                      <option value="changes_requested">Changes Requested</option>
-                    </select>
+                    {canAssignTasks ? (
+                      <select
+                        id="edit-task-status"
+                        value={editTaskDraft.status}
+                        onChange={(e) => setEditTaskDraft({ ...editTaskDraft, status: e.target.value })}
+                        className="input-field"
+                      >
+                        <option value="todo">To Do</option>
+                        <option value="in_progress">In Progress</option>
+                        <option value="review">Review</option>
+                        <option value="done">Done</option>
+                        <option value="pending">Pending Approval</option>
+                        <option value="submitted_for_review">Submitted for Review</option>
+                        <option value="changes_requested">Changes Requested</option>
+                      </select>
+                    ) : (
+                      <div className="input-field bg-amber-50 text-amber-800 border-amber-200 text-xs font-semibold flex items-center">
+                        ⏳ Review (Auto on save)
+                      </div>
+                    )}
                   </div>
                   <div>
                     <label htmlFor="edit-task-priority" className="block text-sm font-medium text-gray-700 mb-2">Priority</label>
@@ -1999,6 +2039,12 @@ export default function Projects() {
                     </select>
                   </div>
                 </div>
+
+                {!canAssignTasks && (
+                  <p className="text-xs text-amber-800 bg-amber-50 p-2.5 rounded-lg border border-amber-200">
+                    ℹ️ As a project collaborator, any saved edits automatically submit this task for <strong>Project Owner Review</strong>.
+                  </p>
+                )}
 
                 {canAssignTasks && renderAssignmentFields(editTaskDraft, (updater) => setEditTaskDraft((d) => (d ? updater(d) : d)), 'task-edit', editingTask.task_id)}
 

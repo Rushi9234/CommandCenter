@@ -10,11 +10,19 @@ import { getRateLimitProvider, resetRateLimitProviderCache } from '../src/common
 import { hashToken, generateOpaqueToken } from '../src/modules/auth/jwt';
 import { GroqProvider } from '../src/modules/ai/providers/groqProvider';
 
-beforeEach(async () => {
-  await resetDatabase();
+jest.setTimeout(120000);
+
+beforeAll(() => {
+  // SEC-02: Enable real rate limiting for this security test suite
+  delete process.env.DISABLE_RATE_LIMIT_FOR_TESTS;
 });
 
+beforeEach(async () => {
+  await resetDatabase();
+}, 120000);
+
 afterAll(async () => {
+  process.env.DISABLE_RATE_LIMIT_FOR_TESTS = 'true';
   await closeTestPool();
   await pgPool.end();
 });
@@ -143,6 +151,35 @@ describe('Auth rate limiter -- threshold and keying unchanged from before Milest
 
     expect(res.headers['ratelimit-limit']).toBeDefined();
     expect(res.headers['ratelimit-remaining']).toBeDefined();
+  });
+
+  it('BUG-07: enforces coarse IP rate limit against password spraying across multiple emails from same IP', async () => {
+    const provider = new ExpressRateLimitProvider();
+    const origMax = process.env.AUTH_IP_RATE_LIMIT_MAX;
+    process.env.AUTH_IP_RATE_LIMIT_MAX = '5';
+    try {
+      const probeApp = express();
+      probeApp.use(express.json());
+      probeApp.use(provider.createAuthLimiter());
+      probeApp.post('/test-login', (_req, res) => res.json({ ok: true }));
+
+      // Send 5 requests each with a distinct email from the same IP
+      for (let i = 0; i < 5; i++) {
+        const res = await request(probeApp).post('/test-login').send({ email: `spray_${i}_${Date.now()}@test.local`, password: 'pw' });
+        expect(res.status).toBe(200);
+      }
+
+      // The 6th request with another distinct email must be blocked by the coarse IP limiter
+      const sixth = await request(probeApp).post('/test-login').send({ email: `spray_final_${Date.now()}@test.local`, password: 'pw' });
+      expect(sixth.status).toBe(429);
+      expect(sixth.body.error).toMatch(/too many attempts from this IP/i);
+    } finally {
+      if (origMax !== undefined) {
+        process.env.AUTH_IP_RATE_LIMIT_MAX = origMax;
+      } else {
+        delete process.env.AUTH_IP_RATE_LIMIT_MAX;
+      }
+    }
   });
 });
 

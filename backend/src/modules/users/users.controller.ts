@@ -4,11 +4,16 @@ import { ok } from '../../common/http/respond';
 import { usersService } from './users.service';
 import { notificationsService } from '../notifications/notifications.service';
 import { avatarService } from '../avatars/avatars.service';
-import { BadRequestError } from '../../common/errors';
+import { BadRequestError, NotFoundError } from '../../common/errors';
 import { queryOne } from '../../db/client';
+import { parsePagination } from '../../common/pagination';
+import { securityAuditService } from '../securityAudit/securityAudit.service';
+import { authRepository } from '../auth/auth.repository';
+import { hashToken } from '../auth/jwt';
 
 export const getAllUsers = async (req: AuthRequest, res: Response) => {
-  const users = await usersService.getAllUsers(req.user!.userId);
+  const pagination = parsePagination(req.query);
+  const users = await usersService.getAllUsers(req.user!.userId, pagination);
   ok(res, users);
 };
 
@@ -155,3 +160,48 @@ export const getAvatarImage = async (req: Request, res: Response) => {
   res.setHeader('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800');
   return res.send(row.image_data);
 };
+
+export const getSecurityLogs = async (req: AuthRequest, res: Response) => {
+  const pagination = parsePagination(req.query);
+  const logs = await securityAuditService.getUserSecurityLogs(
+    req.user!.userId,
+    pagination.limit,
+    pagination.offset
+  );
+  ok(res, logs);
+};
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export const getActiveSessions = async (req: AuthRequest, res: Response) => {
+  const rows = await authRepository.getActiveSessionsForUser(req.user!.userId);
+  const currentRefreshToken = req.cookies?.refresh_token as string | undefined;
+  const currentHash = currentRefreshToken ? hashToken(currentRefreshToken) : null;
+
+  const sessions = rows.map((row) => ({
+    token_id: row.token_id,
+    user_agent: row.user_agent || null,
+    ip_address: row.ip_address || null,
+    created_at: row.created_at,
+    last_used_at: row.last_used_at || row.created_at,
+    expires_at: row.expires_at,
+    is_current: currentHash !== null && row.token_hash === currentHash,
+  }));
+
+  ok(res, sessions);
+};
+
+export const revokeSession = async (req: AuthRequest, res: Response) => {
+  const { tokenId } = req.params;
+  if (!UUID_REGEX.test(tokenId)) {
+    throw new BadRequestError('Invalid session ID');
+  }
+
+  const revoked = await authRepository.revokeRefreshTokenForUser(tokenId, req.user!.userId);
+  if (!revoked) {
+    throw new NotFoundError('Session not found or already revoked');
+  }
+
+  ok(res, { revoked: true, token_id: revoked.token_id });
+};
+

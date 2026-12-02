@@ -21,6 +21,8 @@ vi.mock('../services/api', () => ({
   uploadAvatar: vi.fn(),
   setPresetAvatar: vi.fn(),
   deleteAvatar: vi.fn(),
+  getMySessions: vi.fn(),
+  revokeMySession: vi.fn(),
 }));
 
 const mockApi = api as any;
@@ -77,6 +79,8 @@ beforeEach(() => {
   mockApi.uploadAvatar.mockResolvedValue(wrapped({ avatar_url: 'http://example.com/avatar.jpg', avatar_key: 'avatar.jpg' }));
   mockApi.setPresetAvatar.mockResolvedValue(wrapped({ avatar_url: 'http://example.com/avatar-preset.jpg', avatar_key: 'preset:people-alex' }));
   mockApi.deleteAvatar.mockResolvedValue({});
+  mockApi.getMySessions.mockResolvedValue(wrapped([]));
+  mockApi.revokeMySession.mockResolvedValue(wrapped({ revoked: true }));
 });
 
 describe('Profile Page', () => {
@@ -208,6 +212,33 @@ describe('Profile Page', () => {
       await waitFor(() => expect(api.deleteAvatar).toHaveBeenCalled());
       expect(mockUpdateUser).toHaveBeenCalledWith({ avatar_url: undefined, avatar_key: undefined });
       expect(await screen.findByText('Avatar removed')).toBeInTheDocument();
+    });
+  });
+
+  describe('Active Sessions & Devices', () => {
+    it('renders active sessions and revokes a session on click', async () => {
+      mockApi.getMySessions.mockResolvedValue(
+        wrapped([
+          {
+            token_id: 'sess-1',
+            user_agent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/124.0.0.0',
+            ip_address: '127.0.0.1',
+            created_at: '2026-12-01T10:00:00Z',
+            last_used_at: '2026-12-01T12:00:00Z',
+            expires_at: '2026-12-08T10:00:00Z',
+            is_current: true,
+          },
+        ])
+      );
+
+      renderProfile();
+      expect(await screen.findByText('Google Chrome on Windows')).toBeInTheDocument();
+      expect(screen.getByText('Current')).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Revoke' }));
+
+      await waitFor(() => expect(api.revokeMySession).toHaveBeenCalledWith('sess-1'));
+      expect(await screen.findByText('Session revoked')).toBeInTheDocument();
     });
   });
 });

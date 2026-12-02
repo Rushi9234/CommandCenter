@@ -1,20 +1,12 @@
 import { z } from 'zod';
-import { requiredString, optionalUuid, optionalString } from '../../common/dto-helpers';
+import { requiredString, optionalUuid, optionalString, optionalDateString } from '../../common/dto-helpers';
 
 export const createGoalSchema = z.object({
   title: requiredString('Goal title is required', 1, 255),
   description: optionalString(5000),
-  // Goal type requiredness fix: the frontend has always labeled this
-  // "Goal type *" (implying mandatory), but this was `.optional()` here,
-  // silently defaulting to 'project' server-side (goals.service.ts) --
-  // the label and the actual contract disagreed. The create form's select
-  // always has a value (including the "Other" -> custom-text path, which
-  // sends the custom text as goalType, never the literal string "other"),
-  // so making this genuinely required matches what every real caller
-  // already sends; nothing behavioral changes for the existing UI.
   goalType: requiredString('Goal type is required', 1, 50),
   parentGoalId: optionalUuid('Invalid UUID'),
-  targetDate: optionalString(),
+  targetDate: optionalDateString(),
   teamId: optionalUuid('Invalid UUID'),
 });
 
@@ -46,7 +38,7 @@ export const updateGoalSchema = z
     status: z.enum(['planning', 'active', 'at_risk', 'blocked', 'completed']),
     progress: z.number().int().min(0).max(100),
     parent_goal_id: z.preprocess((val) => (val === '' ? null : val), z.string().uuid().nullable().optional()),
-    target_date: optionalString(),
+    target_date: optionalDateString(),
   })
   .partial();
 

@@ -15,9 +15,18 @@ interface RealtimeClientOptions {
   onStatusChange?: (connected: boolean) => void;
 }
 
-const REALTIME_URL = import.meta.env.PROD
-  ? 'https://commandcenter-backend.vercel.app/api/realtime/events'
-  : '/api/realtime/events';
+const getRealtimeUrl = () => {
+  if (import.meta.env.VITE_API_URL) {
+    const base = import.meta.env.VITE_API_URL.replace(/\/$/, '');
+    const apiBase = base.endsWith('/api') ? base : `${base}/api`;
+    return `${apiBase}/realtime/events`;
+  }
+  return import.meta.env.PROD
+    ? 'https://commandcenter-backend.vercel.app/api/realtime/events'
+    : '/api/realtime/events';
+};
+
+const REALTIME_URL = getRealtimeUrl();
 
 export class RealtimeClient {
   private stopped = true;
@@ -25,6 +34,7 @@ export class RealtimeClient {
   private abortController: AbortController | null = null;
   private reconnectAttempt = 0;
   private activeToken: string | null = null;
+  private lastEventId: string | null = null;
   private readonly seenEventIds = new Set<string>();
 
   constructor(private readonly options: RealtimeClientOptions) {}
@@ -62,8 +72,12 @@ export class RealtimeClient {
     try {
       const token = localStorage.getItem('token');
       this.activeToken = token;
+      const headers: Record<string, string> = {};
+      if (token) headers.Authorization = `Bearer ${token}`;
+      if (this.lastEventId) headers['Last-Event-ID'] = this.lastEventId;
+
       const response = await fetch(REALTIME_URL, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        headers,
         signal: this.abortController.signal,
       });
       if (!response.ok || !response.body) throw new Error(`Realtime connection failed: ${response.status}`);
@@ -100,6 +114,7 @@ export class RealtimeClient {
     const data = chunk.split('\n').find((line) => line.startsWith('data: '))?.slice(6);
     if (!data) return;
     const event = JSON.parse(data) as RealtimeEvent;
+    this.lastEventId = event.id;
     if (this.seenEventIds.has(event.id)) return;
     this.seenEventIds.add(event.id);
     if (this.seenEventIds.size > 100) {

@@ -1,4 +1,5 @@
 import React from 'react';
+import ReactApexChart from 'react-apexcharts';
 
 export interface DonutSegment {
   label: string;
@@ -17,7 +18,7 @@ export interface DonutChartProps {
 export const DonutChart: React.FC<DonutChartProps> = ({
   segments = [],
   totalLabel = 'Total Tasks',
-  size = 180,
+  size = 200,
   title = 'Task Status Distribution',
   className = '',
 }) => {
@@ -31,10 +32,81 @@ export const DonutChart: React.FC<DonutChartProps> = ({
     );
   }
 
-  const radius = 60;
-  const strokeWidth = 24;
-  const circumference = 2 * Math.PI * radius;
-  let cumulativeAngle = 0;
+  const series = segments.map((s) => s.value);
+  const labels = segments.map((s) => s.label);
+  const colors = segments.map((s) => s.color);
+
+  const chartOptions: any = {
+    chart: {
+      type: 'donut',
+      fontFamily: 'Inter, sans-serif',
+      parentHeightOffset: 0,
+      animations: {
+        enabled: true,
+        easing: 'easeinout',
+        speed: 500,
+      },
+    },
+    labels,
+    colors,
+    stroke: {
+      width: 2,
+      colors: ['#FFFFFF'],
+    },
+    dataLabels: {
+      enabled: true,
+      formatter: function (val: any, opts: any) {
+        return (opts?.w?.config?.series?.[opts.seriesIndex] || 0) + ' (' + Math.round(Number(val)) + '%)';
+      },
+      dropShadow: { enabled: false },
+      style: {
+        fontSize: '11px',
+        fontWeight: 700,
+      },
+      minAngleToShowLabel: 12,
+    },
+    plotOptions: {
+      pie: {
+        customScale: 0.82, // PREVENTS LABELS FROM TOUCHING EDGES / BEING CUT OFF
+        donut: {
+          size: '66%',
+          labels: {
+            show: true,
+            name: {
+              show: true,
+              fontSize: '12px',
+              fontWeight: 600,
+              color: '#64748B',
+              offsetY: -4,
+            },
+            value: {
+              show: true,
+              fontSize: '22px',
+              fontWeight: 900,
+              color: '#0F172A',
+              offsetY: 4,
+            },
+            total: {
+              show: true,
+              showAlways: true,
+              label: totalLabel.toUpperCase(),
+              fontSize: '10px',
+              fontWeight: 700,
+              color: '#64748B',
+              formatter: () => String(total),
+            },
+          },
+        },
+      },
+    },
+    legend: { show: false },
+    tooltip: {
+      theme: 'dark',
+      y: {
+        formatter: (val: any) => `${val} Items`,
+      },
+    },
+  };
 
   return (
     <div className={`bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs flex flex-col items-center ${className}`} data-testid="donut-chart">
@@ -47,39 +119,8 @@ export const DonutChart: React.FC<DonutChartProps> = ({
         </div>
       )}
 
-      <div className="relative flex items-center justify-center my-2" style={{ width: size, height: size }}>
-        <svg width={size} height={size} viewBox="0 0 160 160" className="transform -rotate-90">
-          <circle cx="80" cy="80" r={radius} fill="transparent" stroke="#f1f5f9" strokeWidth={strokeWidth} />
-          {segments.map((seg, i) => {
-            if (seg.value === 0) return null;
-            const strokeDasharray = `${(seg.value / total) * circumference} ${circumference}`;
-            const strokeDashoffset = -cumulativeAngle;
-            cumulativeAngle += (seg.value / total) * circumference;
-
-            return (
-              <circle
-                key={i}
-                cx="80"
-                cy="80"
-                r={radius}
-                fill="transparent"
-                stroke={seg.color}
-                strokeWidth={strokeWidth}
-                strokeDasharray={strokeDasharray}
-                strokeDashoffset={strokeDashoffset}
-                className="transition-all duration-500 hover:opacity-80 cursor-pointer"
-              >
-                <title>{`${seg.label}: ${seg.value} (${Math.round((seg.value / total) * 100)}%)`}</title>
-              </circle>
-            );
-          })}
-        </svg>
-
-        {/* Center Ring Data */}
-        <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
-          <span className="text-2xl font-black text-slate-900 leading-none">{total}</span>
-          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mt-1">{totalLabel}</span>
-        </div>
+      <div className="relative flex items-center justify-center my-1" style={{ width: size, height: size }}>
+        <ReactApexChart options={chartOptions} series={series} type="donut" height={size} width={size} />
       </div>
 
       {/* Segment Legend */}

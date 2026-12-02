@@ -26,6 +26,7 @@ interface ProfileData {
   pending_email: string | null;
   phone_number: string | null;
   phone_verified: boolean;
+  is_sms_configured?: boolean;
 }
 
 interface Toast {
@@ -39,6 +40,35 @@ const maskPhoneNumber = (e164: string): string => {
   if (digits.length <= 4) return e164;
   const visible = digits.slice(-4);
   return `+${'*'.repeat(digits.length - 4)}${visible}`;
+};
+
+interface ActiveSession {
+  token_id: string;
+  user_agent: string | null;
+  ip_address: string | null;
+  created_at: string;
+  last_used_at: string;
+  expires_at: string;
+  is_current: boolean;
+}
+
+const parseDeviceLabel = (userAgent: string | null): string => {
+  if (!userAgent) return 'Unknown device';
+  let browser = 'Browser';
+  if (userAgent.includes('Edg/')) browser = 'Microsoft Edge';
+  else if (userAgent.includes('Chrome/')) browser = 'Google Chrome';
+  else if (userAgent.includes('Firefox/')) browser = 'Mozilla Firefox';
+  else if (userAgent.includes('Safari/') && !userAgent.includes('Chrome/')) browser = 'Safari';
+  else if (userAgent.toLowerCase().includes('curl')) browser = 'cURL Client';
+
+  let os = '';
+  if (userAgent.includes('Windows')) os = 'Windows';
+  else if (userAgent.includes('Mac OS X')) os = 'macOS';
+  else if (userAgent.includes('Linux')) os = 'Linux';
+  else if (userAgent.includes('Android')) os = 'Android';
+  else if (userAgent.includes('iPhone') || userAgent.includes('iPad')) os = 'iOS';
+
+  return os ? `${browser} on ${os}` : browser;
 };
 
 const isPhoneNumberPlausible = (value: string): boolean => /^\+?\d{7,15}$/.test(value.replace(/[^\d+]/g, ''));
@@ -133,6 +163,9 @@ export default function Profile() {
 
   const [notificationPrefs, setNotificationPrefs] = useState<Record<string, boolean>>({});
   const [expandedPrefCat, setExpandedPrefCat] = useState<string | null>('WORK & ASSIGNMENTS');
+  const [sessions, setSessions] = useState<ActiveSession[]>([]);
+  const [sessionsLoading, setSessionsLoading] = useState(false);
+  const [revokingSessionId, setRevokingSessionId] = useState<string | null>(null);
 
   const fetchNotificationPrefs = async () => {
     try {
@@ -140,6 +173,31 @@ export default function Profile() {
       setNotificationPrefs(res.data.data || res.data || {});
     } catch {
       // Non-fatal
+    }
+  };
+
+  const fetchSessions = async () => {
+    try {
+      setSessionsLoading(true);
+      const res = await api.getMySessions();
+      setSessions(res.data?.data || []);
+    } catch {
+      // Non-fatal
+    } finally {
+      setSessionsLoading(false);
+    }
+  };
+
+  const handleRevokeSession = async (tokenId: string) => {
+    try {
+      setRevokingSessionId(tokenId);
+      await api.revokeMySession(tokenId);
+      setSessions((prev) => prev.filter((s) => s.token_id !== tokenId));
+      showToast('Session revoked', 'success');
+    } catch (err: any) {
+      showToast(err.response?.data?.error || 'Failed to revoke session', 'error');
+    } finally {
+      setRevokingSessionId(null);
     }
   };
 
@@ -168,6 +226,7 @@ export default function Profile() {
         is_profile_public: response.data.data.is_profile_public || false,
       });
       fetchNotificationPrefs();
+      fetchSessions();
     } catch (err: any) {
       showToast('Unable to load profile', 'error');
     } finally {
@@ -921,7 +980,7 @@ export default function Profile() {
           <div className="pt-4 border-t border-gray-100">
             <div className="flex items-center justify-between mb-1">
               <label className="block text-sm font-medium text-gray-700">Phone Verification</label>
-              {!phoneChangeMode && (
+              {!phoneChangeMode && profile.is_sms_configured !== false && (
                 <button onClick={() => setPhoneChangeMode(true)} className="text-xs text-blue-600 font-semibold hover:underline">
                   {profile.phone_number ? 'Update phone' : 'Add phone'}
                 </button>
@@ -933,10 +992,14 @@ export default function Profile() {
                 <span className="text-gray-900 font-medium">{maskPhoneNumber(profile.phone_number)}</span>
                 {profile.phone_verified ? (
                   <StatusBadge status="Verified" />
+                ) : profile.is_sms_configured === false ? (
+                  <span className="badge badge-gray text-xs">SMS Unavailable</span>
                 ) : (
                   <span className="badge badge-yellow text-xs">Unverified</span>
                 )}
               </div>
+            ) : profile.is_sms_configured === false ? (
+              <p className="text-xs text-gray-400 italic">Phone verification is currently disabled (live SMS delivery unconfigured).</p>
             ) : (
               <p className="text-xs text-gray-500">No phone number added for two-factor verification.</p>
             )}
@@ -1095,6 +1158,59 @@ export default function Profile() {
         ) : (
           <div className="flex items-center justify-between text-sm text-gray-600">
             <span>Password was last updated in accordance with security policies.</span>
+          </div>
+        )}
+      </motion.div>
+
+      {/* Active Sessions & Devices Section (PRIV-04) */}
+      <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.21 }} className="pro-card p-6" data-testid="active-sessions-section">
+        <div className="flex items-center justify-between mb-4 pb-2 border-b border-gray-100">
+          <div>
+            <h2 className="text-lg font-bold text-gray-900">Active Sessions &amp; Devices</h2>
+            <p className="text-xs text-gray-500 mt-0.5">Devices currently signed in to your account</p>
+          </div>
+          <span className="text-xs px-2.5 py-1 rounded-full bg-gray-100 text-gray-700 font-semibold">
+            {sessions.length} {sessions.length === 1 ? 'Session' : 'Sessions'}
+          </span>
+        </div>
+
+        {sessionsLoading && sessions.length === 0 ? (
+          <p className="text-sm text-gray-500">Loading active sessions...</p>
+        ) : sessions.length === 0 ? (
+          <p className="text-sm text-gray-500">No active refresh sessions recorded.</p>
+        ) : (
+          <div className="space-y-3">
+            {sessions.map((session) => (
+              <div
+                key={session.token_id}
+                className="flex items-center justify-between gap-4 p-3 rounded-xl border border-gray-200 bg-gray-50/50"
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-semibold text-gray-900 truncate">
+                      {parseDeviceLabel(session.user_agent)}
+                    </span>
+                    {session.is_current && (
+                      <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        Current
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-xs text-gray-500 mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5">
+                    {session.ip_address && <span>IP: {session.ip_address}</span>}
+                    <span>Last active: {new Date(session.last_used_at).toLocaleString()}</span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleRevokeSession(session.token_id)}
+                  disabled={revokingSessionId === session.token_id}
+                  className="btn-secondary text-xs font-semibold text-red-600 hover:bg-red-50 hover:border-red-200 shrink-0"
+                >
+                  {revokingSessionId === session.token_id ? 'Revoking...' : 'Revoke'}
+                </button>
+              </div>
+            ))}
           </div>
         )}
       </motion.div>

@@ -15,11 +15,19 @@ export const connectRealtime = async (req: AuthRequest, res: Response) => {
   res.flushHeaders?.();
   res.write(': connected\n\n');
 
-  const unsubscribe = realtimeProvider.subscribe(req.user!.userId, teamIds, (event) => {
+  const writeEvent = (event: any) => {
     if (!res.writableEnded) {
       res.write(`id: ${event.id}\nevent: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`);
     }
-  });
+  };
+
+  const unsubscribe = realtimeProvider.subscribe(req.user!.userId, teamIds, writeEvent);
+
+  const lastEventIdHeader = req.headers['last-event-id'];
+  const lastEventId = typeof lastEventIdHeader === 'string' ? lastEventIdHeader.trim() : '';
+  if (lastEventId && typeof (realtimeProvider as any).replaySince === 'function') {
+    void (realtimeProvider as any).replaySince(lastEventId, req.user!.userId, teamIds, writeEvent);
+  }
   const heartbeat = setInterval(() => {
     if (!res.writableEnded) res.write(': heartbeat\n\n');
   }, 25000);

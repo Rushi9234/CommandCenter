@@ -2,10 +2,16 @@ import { Response } from 'express';
 import { AuthRequest } from '../../middleware/auth';
 import { ok, created } from '../../common/http/respond';
 import { dailyWorkService } from './dailyWork.service';
+import { parsePagination } from '../../common/pagination';
 
 export const createEntry = async (req: AuthRequest, res: Response) => {
   const entry = await dailyWorkService.createEntry(req.user!.userId, req.body.teamId, req.body.entryText);
   created(res, entry, 'Entry added');
+};
+
+export const updateEntry = async (req: AuthRequest, res: Response) => {
+  const entry = await dailyWorkService.updateEntry(req.params.entryId, req.user!.userId, req.body.entryText);
+  ok(res, entry, 'Entry updated');
 };
 
 export const getTodaysEntries = async (req: AuthRequest, res: Response) => {
@@ -24,7 +30,11 @@ export const submitWork = async (req: AuthRequest, res: Response) => {
 };
 
 export const getTeamSubmissions = async (req: AuthRequest, res: Response) => {
-  const submissions = await dailyWorkService.getTeamSubmissionsForDate(req.params.teamId, req.query.date as string | undefined);
+  const submissions = await dailyWorkService.getTeamSubmissionsForDate(
+    req.params.teamId,
+    req.query.date as string | undefined,
+    parsePagination(req.query)
+  );
   ok(res, submissions);
 };
 

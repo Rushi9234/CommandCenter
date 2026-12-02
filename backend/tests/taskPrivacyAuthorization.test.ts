@@ -115,12 +115,14 @@ describe('Task Privacy & Mutation Authorization Hardening', () => {
       .send({ status: 'in_progress' })
       .expect(200);
 
-    // Direct completion bypass -> 403
-    await request(app)
+    // Direct completion bypass -> auto-routes to 'review' (cannot reach 'done')
+    const bypassRes = await request(app)
       .put(`/api/tasks/${taskId}`)
       .set(authHeader(pooja.token))
       .send({ status: 'done' })
-      .expect(403);
+      .expect(200);
+    expect(bypassRes.body.data.status).toBe('review');
+    expect(bypassRes.body.data.completed_at).toBeNull();
 
     // Reassign owner to Kiran -> 403
     await request(app)

@@ -11,9 +11,11 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "apexcharts": "^8.9.1",
     "axios": "^1.6.7",
     "framer-motion": "^11.0.5",
     "react": "^18.2.0",
+    "react-apexcharts": "^2.2.1",
     "react-dom": "^18.2.0",
     "react-router-dom": "^6.22.0"
   },

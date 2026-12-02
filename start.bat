@@ -9,12 +9,12 @@ echo ========================================
 echo.
 
 echo [INFO] Starting Backend Server...
-start "CommandCenter Backend" cmd /k "cd /d D:\CommandCenter\backend && npm run dev"
+start "CommandCenter Backend" cmd /k "cd /d "%~dp0backend" && npm run dev"
 
 timeout /t 3 /nobreak >nul
 
 echo [INFO] Starting Frontend Server...
-start "CommandCenter Frontend" cmd /k "cd /d D:\CommandCenter\frontend && npm run dev"
+start "CommandCenter Frontend" cmd /k "cd /d "%~dp0frontend" && npm run dev"
 
 echo.
 echo ========================================

@@ -156,7 +156,7 @@ describe('Phase 4 Phone Verification Backend', () => {
       // Simulate cooldown elapsed by moving phone_otp_expires further into
       // the past than PHONE_OTP_TTL_MS + cooldown -- resendPhoneVerification
       // derives issuedAt from phone_otp_expires, not a real clock wait.
-      await testPool.query("UPDATE users SET phone_otp_expires = NOW() + INTERVAL '9 minutes' WHERE user_id = $1", [testUserId]);
+      await testPool.query("UPDATE users SET phone_otp_expires = NOW() + INTERVAL '8 minutes' WHERE user_id = $1", [testUserId]);
 
       const res = await resendPhoneVerification(testToken).expect(200);
       expect(res.body.data.phone_number).toBe(EXPECTED_E164);
@@ -173,7 +173,7 @@ describe('Phase 4 Phone Verification Backend', () => {
       // Simulate a wrong attempt to move attempts off 0, then move past
       // cooldown and resend -- attempts must reset to 0 for the new OTP.
       await verifyPhone(testToken, '000000').expect(400);
-      await testPool.query("UPDATE users SET phone_otp_expires = NOW() + INTERVAL '9 minutes' WHERE user_id = $1", [testUserId]);
+      await testPool.query("UPDATE users SET phone_otp_expires = NOW() + INTERVAL '8 minutes' WHERE user_id = $1", [testUserId]);
       await resendPhoneVerification(testToken).expect(200);
 
       expect(tokens).toHaveLength(2);
@@ -193,7 +193,7 @@ describe('Phase 4 Phone Verification Backend', () => {
         await requestPhoneVerification(testToken, VALID_PHONE).expect(200);
 
         for (let i = 0; i < 5; i++) {
-          await testPool.query("UPDATE users SET phone_otp_expires = NOW() + INTERVAL '9 minutes' WHERE user_id = $1", [testUserId]);
+          await testPool.query("UPDATE users SET phone_otp_expires = NOW() + INTERVAL '8 minutes' WHERE user_id = $1", [testUserId]);
           const res = await resendPhoneVerification(testToken);
           if (res.status === 429) {
             // Rate limit reached before the loop's own iteration count --
@@ -203,7 +203,7 @@ describe('Phase 4 Phone Verification Backend', () => {
           }
           expect(res.status).toBe(200);
         }
-        await testPool.query("UPDATE users SET phone_otp_expires = NOW() + INTERVAL '9 minutes' WHERE user_id = $1", [testUserId]);
+        await testPool.query("UPDATE users SET phone_otp_expires = NOW() + INTERVAL '8 minutes' WHERE user_id = $1", [testUserId]);
         const finalRes = await resendPhoneVerification(testToken);
         expect(finalRes.status).toBe(429);
       });
@@ -576,6 +576,33 @@ describe('Phase 4 Phone Verification Backend', () => {
       // User B on the same IP requests for phone B (under total IP limit of 30) -> succeeds
       const res = await requestPhoneVerification(userB.token, '9123456789').expect(200);
       expect(res.body.data.phone_number).toBe('+919123456789');
+    });
+  });
+
+  describe('PRIV-03: Production environment SMS guard & readiness', () => {
+    it('rejects phone verification requests in production when SMS provider is unconfigured', async () => {
+      const origEnv = process.env.NODE_ENV;
+      const origSmsProvider = process.env.SMS_PROVIDER;
+      try {
+        process.env.NODE_ENV = 'production';
+        process.env.SMS_PROVIDER = 'console';
+
+        const res = await requestPhoneVerification(testToken, VALID_PHONE).expect(400);
+        expect(res.body.error).toContain('SMS verification service is not configured');
+      } finally {
+        process.env.NODE_ENV = origEnv;
+        process.env.SMS_PROVIDER = origSmsProvider;
+      }
+    });
+
+    it('exposes is_sms_configured flag on GET /api/users/me', async () => {
+      const res = await request(app)
+        .get('/api/users/me')
+        .set(authHeader(testToken))
+        .expect(200);
+
+      expect(res.body.data).toHaveProperty('is_sms_configured');
+      expect(res.body.data.is_sms_configured).toBe(true);
     });
   });
 });
