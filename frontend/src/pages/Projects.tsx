@@ -276,6 +276,9 @@ export default function Projects() {
       lastProcessedProjectDeepLink.current = null;
       return;
     }
+    if (projectId) {
+      setActiveTab('my_projects');
+    }
     const deepLinkKey = `${projectId || ''}:${taskId || ''}`;
     if (lastProcessedProjectDeepLink.current === deepLinkKey) return;
     if (projectsLoading && !projectsLoadedOnce) return;
@@ -351,7 +354,7 @@ export default function Projects() {
         loadTasks();
         loadCollaborators();
       }
-      if (event.type.startsWith('project.')) {
+      if (event.type.startsWith('project.') || event.type === 'notification.created') {
         loadProjects();
       }
     }

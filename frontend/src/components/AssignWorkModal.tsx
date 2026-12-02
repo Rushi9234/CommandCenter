@@ -48,6 +48,8 @@ export const AssignWorkModal: React.FC<AssignWorkModalProps> = ({
   const [error, setError] = useState<string | null>(null);
 
   const [selectedIndividualTeam, setSelectedIndividualTeam] = useState<string>('');
+  const [individualScope, setIndividualScope] = useState<string>(effectiveTeamId || 'all');
+  const [selectedIndividualProject, setSelectedIndividualProject] = useState<string>('');
 
   const memberTeams = React.useMemo(() => {
     if (!selectedMember) return [];
@@ -62,19 +64,34 @@ export const AssignWorkModal: React.FC<AssignWorkModalProps> = ({
 
   useEffect(() => {
     if (!isOpen || !selectedMember) return;
-    if (memberTeams.length > 0) {
+    if (individualScope !== 'all' && individualScope !== '__no_team__') {
+      setSelectedIndividualTeam(individualScope);
+    } else if (memberTeams.length > 0) {
       setSelectedIndividualTeam(memberTeams[0].team_id);
     } else if (selectedMember?.team_id) {
       setSelectedIndividualTeam(selectedMember.team_id);
+    } else {
+      setSelectedIndividualTeam('');
     }
-  }, [isOpen, selectedMember]);
+    if (selectedMember?.project_ids?.length > 0) {
+      setSelectedIndividualProject(selectedMember.project_ids[0].project_id);
+    } else if (selectedMember?.project_id) {
+      setSelectedIndividualProject(selectedMember.project_id);
+    } else {
+      setSelectedIndividualProject('');
+    }
+  }, [isOpen, selectedMember, individualScope]);
 
   useEffect(() => {
     if (isOpen) {
       if (effectiveTeamId) {
         setSelectedTargetTeam(effectiveTeamId);
+        setIndividualScope(effectiveTeamId);
       } else if (effectiveTeams.length > 0) {
         setSelectedTargetTeam('all');
+        setIndividualScope('all');
+      } else {
+        setIndividualScope('__no_team__');
       }
     }
   }, [isOpen]);
@@ -84,69 +101,114 @@ export const AssignWorkModal: React.FC<AssignWorkModalProps> = ({
       const timer = setTimeout(async () => {
         setSearchingMembers(true);
         try {
-          if (effectiveClassId) {
-            const res = await api.searchClassroomMembers(effectiveClassId, memberSearchQuery);
-            setSearchResults(res.data.data || []);
-          } else if (effectiveTeamId) {
-            const res = await api.getTeamMembers(effectiveTeamId);
-            const members = res.data.data || [];
-            const q = memberSearchQuery.trim().toLowerCase();
-            const filtered = members
-              .filter((m: any) => {
-                const name = (m.user?.full_name || m.full_name || m.username || '').toLowerCase();
-                const uname = (m.user?.username || m.username || '').toLowerCase();
-                return name.includes(q) || uname.includes(q);
-              })
-              .map((m: any) => ({
-                user_id: m.user_id,
-                full_name: m.user?.full_name || m.full_name || m.username,
-                username: m.user?.username || m.username,
-                role: m.role || 'member',
-                team_id: effectiveTeamId,
-                team_ids: [effectiveTeamId],
-              }));
-            setSearchResults(filtered);
-          } else if (effectiveTeams.length > 0) {
-            const allMembersArrays = await Promise.all(
-              effectiveTeams.map((t) =>
-                api
-                  .getTeamMembers(t.team_id)
-                  .then((r) => (r.data.data || []).map((m: any) => ({ ...m, _team_id: t.team_id })))
-                  .catch(() => [])
-              )
-            );
+          const q = memberSearchQuery.trim().toLowerCase();
+          const userMap = new Map<string, any>();
 
-            const userMap = new Map<string, any>();
-            for (const arr of allMembersArrays) {
-              for (const m of arr) {
-                const uid = m.user_id || m.user?.user_id;
-                const fname = m.user?.full_name || m.full_name || m.username;
-                const uname = m.user?.username || m.username;
-                if (!uid) continue;
-                if (!userMap.has(uid)) {
-                  userMap.set(uid, {
-                    user_id: uid,
-                    full_name: fname,
-                    username: uname,
+          const upsertUser = (u: any) => {
+            if (!u.user_id) return;
+            const existing = userMap.get(u.user_id);
+            if (!existing) {
+              userMap.set(u.user_id, {
+                ...u,
+                team_ids: u.team_id ? [u.team_id] : [],
+                project_ids: u.project_id ? [{ project_id: u.project_id, project_name: u.project_name || 'Project' }] : [],
+              });
+            } else {
+              if (u.team_id && !existing.team_ids.includes(u.team_id)) {
+                existing.team_ids.push(u.team_id);
+                if (!existing.team_id) existing.team_id = u.team_id;
+              }
+              if (u.project_id && !existing.project_ids.some((p: any) => p.project_id === u.project_id)) {
+                existing.project_ids.push({ project_id: u.project_id, project_name: u.project_name || 'Project' });
+                if (!existing.project_id) existing.project_id = u.project_id;
+              }
+            }
+          };
+
+          // 1. Search Team / Classroom members when scope is not strictly No-Team
+          if (individualScope !== '__no_team__') {
+            if (individualScope !== 'all') {
+              const res = await api.getTeamMembers(individualScope);
+              for (const m of res.data.data || []) {
+                upsertUser({
+                  user_id: m.user_id || m.user?.user_id,
+                  full_name: m.user?.full_name || m.full_name || m.username,
+                  username: m.user?.username || m.username,
+                  role: m.role || 'member',
+                  team_id: individualScope,
+                });
+              }
+            } else if (effectiveClassId) {
+              const res = await api.searchClassroomMembers(effectiveClassId, memberSearchQuery);
+              for (const m of res.data.data || []) {
+                upsertUser(m);
+              }
+            } else if (effectiveTeams.length > 0) {
+              const allMembersArrays = await Promise.all(
+                effectiveTeams.map((t) =>
+                  api
+                    .getTeamMembers(t.team_id)
+                    .then((r) => (r.data.data || []).map((m: any) => ({ ...m, _team_id: t.team_id })))
+                    .catch(() => [])
+                )
+              );
+              for (const arr of allMembersArrays) {
+                for (const m of arr) {
+                  upsertUser({
+                    user_id: m.user_id || m.user?.user_id,
+                    full_name: m.user?.full_name || m.full_name || m.username,
+                    username: m.user?.username || m.username,
                     role: m.role || 'member',
                     team_id: m._team_id,
-                    team_ids: [m._team_id],
                   });
-                } else {
-                  const existing = userMap.get(uid);
-                  if (m._team_id && !existing.team_ids.includes(m._team_id)) {
-                    existing.team_ids.push(m._team_id);
-                  }
                 }
               }
             }
-
-            const q = memberSearchQuery.trim().toLowerCase();
-            const filtered = Array.from(userMap.values()).filter(
-              (u: any) => u.full_name.toLowerCase().includes(q) || u.username.toLowerCase().includes(q)
-            );
-            setSearchResults(filtered);
           }
+
+          // 2. Also include accepted Project Collaborators when scope is 'all' or '__no_team__'
+          if (individualScope === 'all' || individualScope === '__no_team__') {
+            const projRes = await api.getMyProjects().catch(() => ({ data: { data: [] } }));
+            const myProjects = projRes.data?.data || [];
+            const collabArrays = await Promise.all(
+              myProjects.map((p: any) =>
+                api
+                  .getProjectCollaborators(p.project_id)
+                  .then((r) => ({ project: p, list: r.data?.data || [] }))
+                  .catch(() => ({ project: p, list: [] }))
+              )
+            );
+            for (const { project, list } of collabArrays) {
+              if (project.created_by) {
+                upsertUser({
+                  user_id: project.created_by,
+                  full_name: project.owner_name || project.owner_username || 'Project Owner',
+                  username: project.owner_username || 'owner',
+                  role: 'project_owner',
+                  project_id: project.project_id,
+                  project_name: project.project_name,
+                });
+              }
+              for (const c of list) {
+                if (c.status !== 'accepted') continue;
+                upsertUser({
+                  user_id: c.user_id,
+                  full_name: c.full_name || c.username,
+                  username: c.username,
+                  role: 'collaborator',
+                  project_id: project.project_id,
+                  project_name: project.project_name,
+                });
+              }
+            }
+          }
+
+          const filtered = Array.from(userMap.values()).filter((u: any) => {
+            const fname = (u.full_name || '').toLowerCase();
+            const uname = (u.username || '').toLowerCase();
+            return fname.includes(q) || uname.includes(q);
+          });
+          setSearchResults(filtered);
         } catch (err) {
           console.error('Failed to search members:', err);
           setSearchResults([]);
@@ -158,7 +220,7 @@ export const AssignWorkModal: React.FC<AssignWorkModalProps> = ({
     } else {
       setSearchResults([]);
     }
-  }, [recipientType, effectiveClassId, effectiveTeamId, effectiveTeams, memberSearchQuery]);
+  }, [recipientType, individualScope, effectiveClassId, effectiveTeamId, effectiveTeams, memberSearchQuery]);
 
   if (!isOpen) return null;
 
@@ -183,32 +245,50 @@ export const AssignWorkModal: React.FC<AssignWorkModalProps> = ({
           reviewerPolicy,
         });
       } else if (recipientType === 'individual' && selectedMember) {
-        // Individual Member Assignment
-        const targetTeamId = selectedIndividualTeam || selectedMember.team_id || effectiveTeamId;
-        if (!targetTeamId) {
-          throw new Error('Target team must be selected');
-        }
-        const projRes = await api.getTeamProjects(targetTeamId);
-        const projects = projRes.data.data || [];
-        let targetProj = projects.find((p: any) => p.status === 'active') || projects[0];
+        // Individual Member Assignment: either via Team Project or directly via Collaborator Project (No Team)
+        const targetTeamId =
+          individualScope === '__no_team__'
+            ? ''
+            : individualScope !== 'all'
+            ? individualScope
+            : selectedIndividualTeam || selectedMember.team_id || effectiveTeamId;
 
-        if (!targetProj) {
-          const createProjRes = await api.createProject({
-            projectName: 'Assigned Work',
-            description: 'Assigned work items container',
-            teamId: targetTeamId,
-            priority: 'medium',
+        const directProjectId = selectedIndividualProject || selectedMember.project_id;
+
+        if (!targetTeamId && directProjectId) {
+          await api.createTask(directProjectId, {
+            title: title.trim(),
+            description: description.trim(),
+            owner: selectedMember.user_id,
+            priority,
+            deadline: deadline || undefined,
           });
-          targetProj = createProjRes.data.data;
-        }
+        } else {
+          if (!targetTeamId) {
+            throw new Error('Target team or project must be selected');
+          }
+          const projRes = await api.getTeamProjects(targetTeamId);
+          const projects = projRes.data.data || [];
+          let targetProj = projects.find((p: any) => p.status === 'active') || projects[0];
 
-        await api.createTask(targetProj.project_id, {
-          title: title.trim(),
-          description: description.trim(),
-          owner: selectedMember.user_id,
-          priority,
-          deadline: deadline || undefined,
-        });
+          if (!targetProj) {
+            const createProjRes = await api.createProject({
+              projectName: 'Assigned Work',
+              description: 'Assigned work items container',
+              teamId: targetTeamId,
+              priority: 'medium',
+            });
+            targetProj = createProjRes.data.data;
+          }
+
+          await api.createTask(targetProj.project_id, {
+            title: title.trim(),
+            description: description.trim(),
+            owner: selectedMember.user_id,
+            priority,
+            deadline: deadline || undefined,
+          });
+        }
       } else {
         // Single Team Assignment
         const targetTeamId = selectedTargetTeam !== 'all' ? selectedTargetTeam : effectiveTeamId;
@@ -361,7 +441,29 @@ export const AssignWorkModal: React.FC<AssignWorkModalProps> = ({
                 )}
               </div>
             ) : (
-              <div className="space-y-2">
+              <div className="space-y-3">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">Select Team / Context *</label>
+                  <select
+                    value={individualScope}
+                    onChange={(e) => {
+                      setIndividualScope(e.target.value);
+                      setSelectedMember(null);
+                      setSelectedIndividualTeam('');
+                      setSelectedIndividualProject('');
+                    }}
+                    className="w-full text-sm border border-gray-300 rounded-lg p-2.5 bg-white focus:ring-2 focus:ring-indigo-500"
+                  >
+                    <option value="all">All Teams & Project Collaborators</option>
+                    {effectiveTeams.map((t) => (
+                      <option key={t.team_id} value={t.team_id}>
+                        Team: {t.team_name} ({t.member_count || t.members_count || 0} members)
+                      </option>
+                    ))}
+                    <option value="__no_team__">No Team (Project Collaborators)</option>
+                  </select>
+                </div>
+
                 <label className="block text-xs font-semibold text-gray-700">Search & Select Member *</label>
                 {selectedMember ? (
                   <div className="space-y-3">
@@ -370,19 +472,26 @@ export const AssignWorkModal: React.FC<AssignWorkModalProps> = ({
                         <Avatar name={selectedMember.full_name} size="md" />
                         <div>
                           <div className="font-bold text-gray-900">{selectedMember.full_name}</div>
-                          <div className="text-gray-500">@{selectedMember.username} • {selectedMember.role || 'Member'}</div>
+                          <div className="text-gray-500">
+                            @{selectedMember.username} • {selectedMember.role || 'Member'}
+                            {selectedMember.project_name ? ` • ${selectedMember.project_name}` : ''}
+                          </div>
                         </div>
                       </div>
                       <button
                         type="button"
-                        onClick={() => { setSelectedMember(null); setSelectedIndividualTeam(''); }}
+                        onClick={() => {
+                          setSelectedMember(null);
+                          setSelectedIndividualTeam('');
+                          setSelectedIndividualProject('');
+                        }}
                         className="text-indigo-700 hover:text-indigo-900 font-bold px-2 py-1 text-xs"
                       >
                         Change Member
                       </button>
                     </div>
 
-                    {memberTeams.length > 1 && (
+                    {individualScope !== '__no_team__' && memberTeams.length > 1 && (
                       <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs space-y-2">
                         <label className="block font-bold text-amber-900">
                           Which team should this work be assigned under? *
@@ -403,6 +512,24 @@ export const AssignWorkModal: React.FC<AssignWorkModalProps> = ({
                         </select>
                       </div>
                     )}
+
+                    {(individualScope === '__no_team__' || (!selectedIndividualTeam && selectedMember.project_ids?.length > 1)) &&
+                      selectedMember.project_ids?.length > 0 && (
+                        <div className="p-3 bg-blue-50 border border-blue-200 rounded-xl text-xs space-y-2">
+                          <label className="block font-bold text-blue-900">Target Project (No Team) *</label>
+                          <select
+                            value={selectedIndividualProject}
+                            onChange={(e) => setSelectedIndividualProject(e.target.value)}
+                            className="w-full text-xs font-semibold border border-blue-300 rounded-lg p-2 bg-white text-gray-900 focus:ring-2 focus:ring-blue-500"
+                          >
+                            {selectedMember.project_ids.map((p: any) => (
+                              <option key={p.project_id} value={p.project_id}>
+                                {p.project_name}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      )}
                   </div>
                 ) : (
                   <div className="relative space-y-2">
@@ -413,7 +540,7 @@ export const AssignWorkModal: React.FC<AssignWorkModalProps> = ({
                       placeholder="Search by name or username..."
                       className="w-full text-sm border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-indigo-500"
                     />
-                    {searchingMembers && <div className="text-xs text-gray-500">Searching classroom members...</div>}
+                    {searchingMembers && <div className="text-xs text-gray-500">Searching members & collaborators...</div>}
                     {searchResults.length > 0 && (
                       <div className="max-h-40 overflow-y-auto border border-gray-200 rounded-lg bg-white divide-y divide-gray-100 shadow-md">
                         {searchResults.map((m) => (
@@ -427,7 +554,10 @@ export const AssignWorkModal: React.FC<AssignWorkModalProps> = ({
                               <Avatar name={m.full_name} size="sm" />
                               <div>
                                 <div className="font-semibold text-gray-900">{m.full_name}</div>
-                                <div className="text-gray-500">@{m.username}</div>
+                                <div className="text-gray-500">
+                                  @{m.username}
+                                  {m.project_name && !m.team_id ? ` • ${m.project_name}` : ''}
+                                </div>
                               </div>
                             </div>
                             <span className="text-[11px] font-medium bg-gray-100 text-gray-600 px-2 py-0.5 rounded">{m.role}</span>

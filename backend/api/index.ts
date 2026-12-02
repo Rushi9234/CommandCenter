@@ -35,6 +35,17 @@ const connectDatabase = async () => {
       CREATE INDEX IF NOT EXISTS idx_refresh_tokens_user_active
         ON refresh_tokens (user_id, last_used_at DESC)
         WHERE revoked_at IS NULL;
+
+      CREATE TABLE IF NOT EXISTS realtime_events (
+        seq BIGSERIAL PRIMARY KEY,
+        event_id UUID NOT NULL UNIQUE,
+        event_type VARCHAR(100) NOT NULL,
+        team_id UUID,
+        recipient_user_id UUID,
+        payload JSONB NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+      CREATE INDEX IF NOT EXISTS idx_realtime_events_created_at ON realtime_events (created_at);
     `);
     dbMode.usePostgres = true;
     console.log('PostgreSQL connected successfully');

@@ -79,12 +79,14 @@ export default function NotificationBell() {
   };
 
   useEffect(() => {
-    void refreshUnreadCount();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  useEffect(() => {
     if (isOpen) void loadNotifications();
+    else void refreshUnreadCount();
+    const poll = window.setInterval(() => {
+      if (document.hidden) return;
+      if (isOpen) void loadNotifications();
+      else void refreshUnreadCount();
+    }, 20000);
+    return () => window.clearInterval(poll);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
 
