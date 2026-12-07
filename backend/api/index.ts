@@ -46,6 +46,9 @@ const connectDatabase = async () => {
         created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
       );
       CREATE INDEX IF NOT EXISTS idx_realtime_events_created_at ON realtime_events (created_at);
+
+      ALTER TABLE users
+        ADD COLUMN IF NOT EXISTS ui_theme VARCHAR(20) NOT NULL DEFAULT 'classic';
     `);
     dbMode.usePostgres = true;
     console.log('PostgreSQL connected successfully');

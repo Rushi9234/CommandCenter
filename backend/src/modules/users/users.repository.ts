@@ -1,6 +1,6 @@
 import { query, queryOne, buildSetClause } from '../../db/client';
 
-const UPDATABLE_COLUMNS = ['impact_score', 'streak_count', 'total_logs', 'privacy_settings', 'notification_preferences', 'full_name', 'bio', 'pronouns', 'location', 'is_profile_public'];
+const UPDATABLE_COLUMNS = ['impact_score', 'streak_count', 'total_logs', 'privacy_settings', 'notification_preferences', 'full_name', 'bio', 'pronouns', 'location', 'is_profile_public', 'ui_theme'];
 
 export class UsersRepository {
   async getUserById(userId: string) {
@@ -25,7 +25,7 @@ export class UsersRepository {
         -- the OTP hash/expiry/attempt count -- those stay write-path-only,
         -- matching pending_email's own precedent immediately above).
         phone_number, phone_verified,
-        bio, pronouns, location, is_profile_public,
+        bio, pronouns, location, is_profile_public, ui_theme,
         avatar_key, avatar_mime_type, avatar_size, avatar_width, avatar_height, avatar_uploaded_at,
         privacy_settings, notification_preferences,
         created_at, updated_at, impact_score, streak_count, total_logs, team_id

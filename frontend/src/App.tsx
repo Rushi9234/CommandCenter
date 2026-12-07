@@ -9,6 +9,7 @@ import { useQuickOverview } from './hooks/useQuickOverview';
 import GlobalAIAssistant from './components/GlobalAIAssistant';
 import { ToastProvider } from './hooks/useToast';
 import { ToastContainer } from './components/common/ToastContainer';
+import { UIThemeProvider } from './context/UIThemeContext';
 
 // Lazy-loaded route pages for code-splitting (FE-01)
 const Login = lazy(() => import('./pages/Login'));
@@ -65,7 +66,7 @@ export function ProtectedLayoutWithWalkthrough({ children }: { children: React.R
   }, [mobileSidebarOpen]);
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col lg:flex-row">
+    <div className="min-h-screen bg-gray-50 flex flex-col lg:flex-row cc-shell-root">
       <SpotlightTour isOpen={isOpen} onClose={onClose} />
       <Sidebar
         isOpenMobile={mobileSidebarOpen}
@@ -443,10 +444,12 @@ export default function App() {
     <ErrorBoundary>
       <BrowserRouter>
         <AuthProvider>
-          <ToastProvider>
-            <ToastContainer />
-            <AppRoutes />
-          </ToastProvider>
+          <UIThemeProvider>
+            <ToastProvider>
+              <ToastContainer />
+              <AppRoutes />
+            </ToastProvider>
+          </UIThemeProvider>
         </AuthProvider>
       </BrowserRouter>
     </ErrorBoundary>

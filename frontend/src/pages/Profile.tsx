@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import * as api from '../services/api';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../hooks/useAuth';
+import { useUITheme } from '../context/UIThemeContext';
 import Avatar from '../components/common/Avatar';
 import StatusBadge from '../components/common/StatusBadge';
 import { AVATAR_PRESETS, AvatarPreset } from '../utils/avatarPresets';
@@ -75,6 +76,7 @@ const isPhoneNumberPlausible = (value: string): boolean => /^\+?\d{7,15}$/.test(
 
 export default function Profile() {
   const { updateUser } = useAuth();
+  const { uiTheme, setUITheme, savingTheme } = useUITheme();
   const [profile, setProfile] = useState<ProfileData | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -891,6 +893,65 @@ export default function Profile() {
             </div>
           </div>
         )}
+      </motion.div>
+
+      {/* Per-User Workspace Appearance Card */}
+      <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="pro-card p-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 pb-2 border-b border-gray-100">
+          <div>
+            <h2 className="text-lg font-bold text-gray-900">Workspace Appearance</h2>
+            <p className="text-xs text-gray-500">Applies only to your account across devices. Other workspace members keep their own choice.</p>
+          </div>
+          {savingTheme && <span className="text-xs font-medium text-blue-600">Saving...</span>}
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <button
+            type="button"
+            onClick={() => {
+              void setUITheme('classic');
+              showToast('Switched to Classic Light UI', 'success');
+            }}
+            className={`text-left p-4 rounded-xl border-2 transition-all ${
+              uiTheme === 'classic'
+                ? 'border-blue-600 bg-blue-50/50'
+                : 'border-gray-200 hover:border-gray-300 bg-white'
+            }`}
+          >
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-sm font-bold text-gray-900">Classic Light UI</span>
+              {uiTheme === 'classic' && (
+                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-600 text-white">Active</span>
+              )}
+            </div>
+            <p className="text-xs text-gray-500">Original light sidebar, crisp white top bar, and standard card layout.</p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              void setUITheme('midnight');
+              showToast('Switched to New Midnight UI', 'success');
+            }}
+            className={`text-left p-4 rounded-xl border-2 transition-all ${
+              uiTheme === 'midnight'
+                ? 'border-blue-600 bg-slate-900 text-white'
+                : 'border-gray-200 hover:border-gray-300 bg-white'
+            }`}
+          >
+            <div className="flex items-center justify-between mb-2">
+              <span className={`text-sm font-bold ${uiTheme === 'midnight' ? 'text-white' : 'text-gray-900'}`}>
+                New Midnight UI
+              </span>
+              {uiTheme === 'midnight' && (
+                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-500 text-white">Active</span>
+              )}
+            </div>
+            <p className={`text-xs ${uiTheme === 'midnight' ? 'text-slate-300' : 'text-gray-500'}`}>
+              Midnight navy frame (`#0D1628`), alabaster canvas (`#F4F6FA`), and elevated cards.
+            </p>
+          </button>
+        </div>
       </motion.div>
 
       {/* Contact & Verification Card */}

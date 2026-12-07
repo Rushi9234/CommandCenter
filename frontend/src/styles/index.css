@@ -240,3 +240,86 @@
 *:focus-visible {
   @apply outline-none ring-2 ring-blue-500 ring-offset-2;
 }
+
+/* =========================================================
+   PER-USER MIDNIGHT NAVY WORKSPACE THEME (data-ui="midnight")
+   Matches preview_file.html 3-tier depth without touching Classic UI
+   ========================================================= */
+html[data-ui="midnight"] body {
+  background-color: #0d1628;
+}
+
+html[data-ui="midnight"] .cc-shell-root {
+  background-color: #0d1628;
+}
+
+html[data-ui="midnight"] aside {
+  background-color: #0d1628 !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+  color: #e2e8f0;
+}
+
+html[data-ui="midnight"] aside a,
+html[data-ui="midnight"] aside button {
+  color: #94a3b8;
+}
+
+html[data-ui="midnight"] aside a:hover,
+html[data-ui="midnight"] aside button:hover {
+  background-color: rgba(255, 255, 255, 0.07) !important;
+  color: #ffffff !important;
+}
+
+html[data-ui="midnight"] aside a[aria-current="page"],
+html[data-ui="midnight"] aside .bg-blue-50 {
+  background-color: rgba(37, 99, 235, 0.22) !important;
+  color: #ffffff !important;
+  border-color: rgba(96, 165, 250, 0.35) !important;
+}
+
+html[data-ui="midnight"] aside .text-gray-900,
+html[data-ui="midnight"] aside .text-slate-900 {
+  color: #f8fafc !important;
+}
+
+html[data-ui="midnight"] aside .text-gray-500,
+html[data-ui="midnight"] aside .text-gray-400 {
+  color: #64748b !important;
+}
+
+html[data-ui="midnight"] aside .border-gray-200 {
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+html[data-ui="midnight"] header {
+  background-color: #0d1628 !important;
+  border-bottom-color: rgba(255, 255, 255, 0.08) !important;
+  color: #f8fafc;
+}
+
+html[data-ui="midnight"] header .text-gray-900,
+html[data-ui="midnight"] header .text-gray-700,
+html[data-ui="midnight"] header .text-gray-600 {
+  color: #e2e8f0 !important;
+}
+
+html[data-ui="midnight"] header .hover\:bg-gray-100:hover {
+  background-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+html[data-ui="midnight"] main {
+  background-color: #f4f6fa !important;
+}
+
+@media (min-width: 1024px) {
+  html[data-ui="midnight"] main {
+    border-top-left-radius: 22px;
+  }
+}
+
+html[data-ui="midnight"] .pro-card,
+html[data-ui="midnight"] .pro-card-hover,
+html[data-ui="midnight"] main .bg-white.rounded-2xl {
+  border-color: rgba(15, 23, 42, 0.07);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 18px rgba(15, 23, 42, 0.035);
+}

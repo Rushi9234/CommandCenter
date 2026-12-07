@@ -23,7 +23,7 @@ export const getOwnProfile = async (req: AuthRequest, res: Response) => {
 };
 
 export const updateProfile = async (req: AuthRequest, res: Response) => {
-  const { full_name, bio, pronouns, location, is_profile_public } = req.body;
+  const { full_name, bio, pronouns, location, is_profile_public, ui_theme } = req.body;
 
   const updates: Record<string, any> = {};
   if (full_name !== undefined) updates.full_name = full_name;
@@ -31,6 +31,7 @@ export const updateProfile = async (req: AuthRequest, res: Response) => {
   if (pronouns !== undefined) updates.pronouns = pronouns;
   if (location !== undefined) updates.location = location;
   if (is_profile_public !== undefined) updates.is_profile_public = is_profile_public;
+  if (ui_theme !== undefined) updates.ui_theme = ui_theme;
 
   const updated = await usersService.updateProfile(req.user!.userId, updates);
   ok(res, updated);
