@@ -30,6 +30,7 @@ export class ExpressRateLimitProvider implements RateLimitProvider {
       max: 10,
       standardHeaders: true,
       legacyHeaders: false,
+      validate: { singleCount: false },
       keyGenerator: (req) => `${ipKeyGenerator(req.ip || '')}:${String(req.body?.email || '').toLowerCase()}`,
       handler: (_req, res) => {
         res.status(429).json({ error: 'Too many attempts. Please try again later.' });
@@ -46,6 +47,7 @@ export class ExpressRateLimitProvider implements RateLimitProvider {
           : 100,
       standardHeaders: true,
       legacyHeaders: false,
+      validate: { singleCount: false },
       keyGenerator: (req) => ipKeyGenerator(req.ip || ''),
       handler: (_req, res) => {
         res.status(429).json({ error: 'Too many attempts from this IP. Please try again later.' });

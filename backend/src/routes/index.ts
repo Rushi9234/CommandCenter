@@ -47,6 +47,7 @@ const router = Router();
 
 const authRateLimiter = getRateLimitProvider().createAuthLimiter();
 const oauthRateLimiter = getRateLimitProvider().createOAuthLimiter();
+const refreshRateLimiter = getRateLimitProvider().createRefreshLimiter();
 
 // Auth routes. Milestone 4: all business logic now lives in
 // modules/auth/auth.service.ts; this file only wires paths to the
@@ -67,7 +68,7 @@ router.post('/auth/oauth/:provider/callback', oauthRateLimiter, asyncHandler(oau
 // New in Milestone 4: refresh/logout read their token from a cookie first,
 // falling back to the request body, so these work whether or not the
 // caller has migrated to the cookie-based flow yet.
-router.post('/auth/refresh', asyncHandler(authController.refresh));
+router.post('/auth/refresh', refreshRateLimiter, asyncHandler(authController.refresh));
 router.post('/auth/logout', asyncHandler(authController.logout));
 router.post('/auth/forgot-password', authRateLimiter, validate(forgotPasswordSchema), asyncHandler(authController.forgotPassword));
 router.post('/auth/reset-password', validate(resetPasswordSchema), asyncHandler(authController.resetPassword));

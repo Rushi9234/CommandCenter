@@ -82,7 +82,13 @@ export const AssignWorkModal: React.FC<AssignWorkModalProps> = ({
     }
   }, [isOpen, selectedMember, individualScope]);
 
+  const cachedProjectCollaboratorsRef = React.useRef<{ project: any; list: any[] }[] | null>(null);
+
   useEffect(() => {
+    if (!isOpen) {
+      cachedProjectCollaboratorsRef.current = null;
+      return;
+    }
     if (isOpen) {
       if (effectiveTeamId) {
         setSelectedTargetTeam(effectiveTeamId);
@@ -168,16 +174,19 @@ export const AssignWorkModal: React.FC<AssignWorkModalProps> = ({
 
           // 2. Also include accepted Project Collaborators when scope is 'all' or '__no_team__'
           if (individualScope === 'all' || individualScope === '__no_team__') {
-            const projRes = await api.getMyProjects().catch(() => ({ data: { data: [] } }));
-            const myProjects = projRes.data?.data || [];
-            const collabArrays = await Promise.all(
-              myProjects.map((p: any) =>
-                api
-                  .getProjectCollaborators(p.project_id)
-                  .then((r) => ({ project: p, list: r.data?.data || [] }))
-                  .catch(() => ({ project: p, list: [] }))
-              )
-            );
+            if (!cachedProjectCollaboratorsRef.current) {
+              const projRes = await api.getMyProjects().catch(() => ({ data: { data: [] } }));
+              const myProjects = projRes.data?.data || [];
+              cachedProjectCollaboratorsRef.current = await Promise.all(
+                myProjects.map((p: any) =>
+                  api
+                    .getProjectCollaborators(p.project_id)
+                    .then((r) => ({ project: p, list: r.data?.data || [] }))
+                    .catch(() => ({ project: p, list: [] }))
+                )
+              );
+            }
+            const collabArrays = cachedProjectCollaboratorsRef.current;
             for (const { project, list } of collabArrays) {
               if (project.created_by) {
                 upsertUser({

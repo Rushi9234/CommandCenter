@@ -213,9 +213,9 @@ export class ProjectsService {
     }
 
     if (canAssign && body.owner && project.team_id) {
-      const ownerRole = await teamsRepository.getMemberRole(body.owner, project.team_id);
-      if (!ownerRole) {
-        throw new ForbiddenError('Assigned user must be a current member of the target team');
+      const canOwnerAccess = await projectsRepository.canAccessProject(body.owner, projectId);
+      if (!canOwnerAccess) {
+        throw new ForbiddenError('Assigned user must be a current member or accepted collaborator of the project');
       }
     }
 

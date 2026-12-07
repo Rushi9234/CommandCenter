@@ -95,8 +95,8 @@ export const handleOAuthCallback = async (req: Request, res: Response) => {
     setSessionCookies(res, session.accessToken, session.refreshToken);
 
     if (req.method === 'GET') {
-      // Browser callback redirection
-      return res.redirect(`${env.frontendUrl}/login/success?token=${encodeURIComponent(session.token)}`);
+      // Browser callback redirection (use hash fragment so JWT is not sent in server logs or Referer headers)
+      return res.redirect(`${env.frontendUrl}/login/success#token=${encodeURIComponent(session.token)}`);
     }
 
     res.json({
