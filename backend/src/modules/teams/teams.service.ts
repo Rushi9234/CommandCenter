@@ -509,6 +509,11 @@ export class TeamsService {
   // pending join request for this team, surfaced as a clean 409 instead
   // of a silent no-op or a duplicate row an admin would see twice.
   async requestJoin(teamId: string, userId: string) {
+    const alreadyMember = await teamsRepository.getMemberRole(userId, teamId);
+    if (alreadyMember) {
+      throw new ConflictError('You are already a member of this team');
+    }
+
     const joinRequest = await teamsRepository.createJoinRequest(teamId, userId);
     if (!joinRequest) {
       throw new ConflictError('A join request is already pending for this team');

@@ -90,7 +90,10 @@ export const authenticate = asyncHandler<AuthRequest>(async (req: AuthRequest, r
   // within LEGACY_BEARER_TOKEN_TTL_SECONDS / ACCESS_TOKEN_TTL_SECONDS
   // of that deploy either way).
   const invalidationFields = await authRepository.getSessionInvalidationFields(decoded.userId);
-  const passwordChangedAt = invalidationFields?.password_changed_at ?? null;
+  if (!invalidationFields) {
+    return res.status(401).json({ error: 'Invalid token' });
+  }
+  const passwordChangedAt = invalidationFields.password_changed_at ?? null;
   if (decoded.pwv !== undefined) {
     const currentPwv = passwordChangedAt ? passwordChangedAt.getTime() : null;
     if (decoded.pwv !== currentPwv) {
