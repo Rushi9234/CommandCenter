@@ -48,7 +48,62 @@ const connectDatabase = async () => {
       CREATE INDEX IF NOT EXISTS idx_realtime_events_created_at ON realtime_events (created_at);
 
       ALTER TABLE users
-        ADD COLUMN IF NOT EXISTS ui_theme VARCHAR(20) NOT NULL DEFAULT 'classic';
+        ADD COLUMN IF NOT EXISTS ui_theme VARCHAR(20) NOT NULL DEFAULT 'classic',
+        ADD COLUMN IF NOT EXISTS totp_secret TEXT,
+        ADD COLUMN IF NOT EXISTS totp_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+        ADD COLUMN IF NOT EXISTS totp_recovery_codes JSONB NOT NULL DEFAULT '[]'::jsonb;
+
+      ALTER TABLE tasks
+        ADD COLUMN IF NOT EXISTS due_date TIMESTAMPTZ,
+        ADD COLUMN IF NOT EXISTS subtasks JSONB NOT NULL DEFAULT '[]'::jsonb,
+        ADD COLUMN IF NOT EXISTS sort_order INTEGER NOT NULL DEFAULT 0;
+      CREATE INDEX IF NOT EXISTS idx_tasks_due_date ON tasks(due_date) WHERE due_date IS NOT NULL;
+      CREATE INDEX IF NOT EXISTS idx_tasks_project_sort ON tasks(project_id, sort_order, created_at);
+
+      ALTER TABLE goals
+        ADD COLUMN IF NOT EXISTS owner_id UUID REFERENCES users(user_id) ON DELETE SET NULL,
+        ADD COLUMN IF NOT EXISTS contributors JSONB NOT NULL DEFAULT '[]'::jsonb,
+        ADD COLUMN IF NOT EXISTS success_criteria JSONB NOT NULL DEFAULT '[]'::jsonb;
+      CREATE INDEX IF NOT EXISTS idx_goals_owner_id ON goals(owner_id);
+
+      CREATE TABLE IF NOT EXISTS member_check_ins (
+        check_in_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        team_id UUID NOT NULL REFERENCES teams(team_id) ON DELETE CASCADE,
+        user_id UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+        status TEXT NOT NULL CHECK (status IN ('on_track', 'need_help', 'blocked', 'need_review')),
+        note TEXT,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        UNIQUE (team_id, user_id)
+      );
+      CREATE INDEX IF NOT EXISTS idx_member_check_ins_team ON member_check_ins(team_id);
+
+      CREATE TABLE IF NOT EXISTS push_subscriptions (
+        subscription_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        user_id UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+        endpoint TEXT NOT NULL,
+        p256dh TEXT NOT NULL,
+        auth TEXT NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        UNIQUE (user_id, endpoint)
+      );
+      CREATE INDEX IF NOT EXISTS idx_push_subscriptions_user ON push_subscriptions(user_id);
+
+      CREATE TABLE IF NOT EXISTS task_contributors (
+        task_id UUID NOT NULL REFERENCES tasks(task_id) ON DELETE CASCADE,
+        user_id UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        PRIMARY KEY (task_id, user_id)
+      );
+      CREATE INDEX IF NOT EXISTS idx_task_contributors_user ON task_contributors(user_id);
+
+      CREATE TABLE IF NOT EXISTS task_dependencies (
+        task_id UUID NOT NULL REFERENCES tasks(task_id) ON DELETE CASCADE,
+        depends_on_task_id UUID NOT NULL REFERENCES tasks(task_id) ON DELETE CASCADE,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        PRIMARY KEY (task_id, depends_on_task_id),
+        CHECK (task_id <> depends_on_task_id)
+      );
+      CREATE INDEX IF NOT EXISTS idx_task_dependencies_depends ON task_dependencies(depends_on_task_id);
     `);
     dbMode.usePostgres = true;
     console.log('PostgreSQL connected successfully');
