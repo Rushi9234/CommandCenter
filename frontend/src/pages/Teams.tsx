@@ -1073,7 +1073,7 @@ export default function Teams() {
                       }}
                       className="px-5 py-2.5 bg-white text-indigo-900 font-bold rounded-xl hover:bg-indigo-50 transition-colors flex items-center justify-center gap-2 text-sm shadow-xs whitespace-nowrap"
                     >
-                      <span>Open Analytics Hub</span>
+                      <span>{selectedTeam.team_type === 'classroom' ? 'Analytics & Export Audit' : 'Open Analytics Hub'}</span>
                       <span>→</span>
                     </button>
                   </div>

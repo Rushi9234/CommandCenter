@@ -158,7 +158,7 @@ export const getAvatarImage = async (req: Request, res: Response) => {
     return res.status(404).json({ error: 'Avatar not found' });
   }
   res.setHeader('Content-Type', row.mime_type || 'image/jpeg');
-  res.setHeader('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800');
+  res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
   return res.send(row.image_data);
 };
 

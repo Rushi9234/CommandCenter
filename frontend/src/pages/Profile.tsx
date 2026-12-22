@@ -6,6 +6,7 @@ import { useAuth } from '../hooks/useAuth';
 import { useUITheme } from '../context/UIThemeContext';
 import Avatar from '../components/common/Avatar';
 import StatusBadge from '../components/common/StatusBadge';
+import TwoFactorAuthCard from '../components/TwoFactorAuthCard';
 import { AVATAR_PRESETS, AvatarPreset } from '../utils/avatarPresets';
 import { calculateCropBounds } from '../utils/cropUtils';
 
@@ -1222,6 +1223,9 @@ export default function Profile() {
           </div>
         )}
       </motion.div>
+
+      {/* Two-Factor Authentication (TOTP 2FA - PRIV-05) */}
+      <TwoFactorAuthCard />
 
       {/* Active Sessions & Devices Section (PRIV-04) */}
       <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.21 }} className="pro-card p-6" data-testid="active-sessions-section">

@@ -176,6 +176,36 @@ export default function Chat() {
     return () => container.removeEventListener('scroll', handleScroll);
   }, [selectedConversationId]);
 
+  // WhatsApp-like live sync fallback (2.5s) when a conversation is open & visible
+  useEffect(() => {
+    if (!selectedConversationId || conversationUnavailable) return;
+    const timer = setInterval(() => {
+      if (document.hidden) return;
+      void loadConversations({ silent: true });
+      api
+        .getChatMessages(selectedConversationId)
+        .then((res) => {
+          const incoming: ChatMessage[] = res.data.data.messages.slice().reverse();
+          setMessages((prev) => {
+            const newlyArrived = incoming.filter((m) => !prev.some((existing) => existing.message_id === m.message_id));
+            if (newlyArrived.length === 0) return prev;
+            const fromOthers = newlyArrived.filter((m) => m.sender_user_id !== currentUserId);
+            if (fromOthers.length > 0) {
+              if (isNearBottom()) {
+                scrollIntentRef.current = 'bottom';
+              } else {
+                setUnreadWhileScrolledUp((c) => c + fromOthers.length);
+              }
+            }
+            return mergeMessages(prev, incoming);
+          });
+        })
+        .catch(() => {});
+    }, 2500);
+    return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedConversationId, conversationUnavailable, currentUserId]);
+
   useEffect(() => {
     if (selectedConversation?.type !== 'team' || !selectedConversation.team_id) return;
     const teamId = selectedConversation.team_id;

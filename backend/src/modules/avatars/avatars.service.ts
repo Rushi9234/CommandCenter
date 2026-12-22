@@ -67,16 +67,19 @@ export const avatarService = {
       throw new BadRequestError('Failed to update user avatar metadata');
     }
 
-    // 5. Cleanup old avatar (fire-and-forget, non-fatal)
-    if (oldAvatarKey) {
+    // 5. Cleanup old avatar ONLY if storage key changed (never delete same db:${userId} key!)
+    if (oldAvatarKey && oldAvatarKey !== key) {
       avatarStorageService.deleteAvatar(oldAvatarKey).catch((error) => {
         console.warn('[avatars.service] Failed to delete old avatar blob:', oldAvatarKey, error);
       });
     }
 
+    const cacheBustedUrl =
+      key.startsWith('db:') && !url.includes('?') ? `${url}?v=${Date.now()}` : url;
+
     return {
       avatar_key: key,
-      avatar_url: url,
+      avatar_url: cacheBustedUrl,
       avatar_width: validation.width!,
       avatar_height: validation.height!,
       avatar_size: fileBuffer.length,
