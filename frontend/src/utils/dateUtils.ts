@@ -1,5 +1,37 @@
 const TIMEZONE = 'Asia/Kolkata';
 
+const parseUtcDate = (isoString: string | null | undefined): Date | null => {
+  if (!isoString) return null;
+  const raw = String(isoString).trim();
+  if (!raw) return null;
+  // Normalize naive SQL/ISO timestamps (without Z or ±HH:MM) as UTC before converting to IST
+  const normalized =
+    /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(raw)
+      ? `${raw.replace(' ', 'T')}Z`
+      : raw;
+  const d = new Date(normalized);
+  return isNaN(d.getTime()) ? null : d;
+};
+
+export const formatISTDateTime = (isoString: string | null | undefined): string => {
+  const date = parseUtcDate(isoString);
+  if (!date) return '';
+  try {
+    return new Intl.DateTimeFormat('en-IN', {
+      timeZone: TIMEZONE,
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: true,
+    }).format(date);
+  } catch {
+    return '';
+  }
+};
+
 export const formatChatTime = (isoString: string | null | undefined): string => {
   if (!isoString) return '';
   try {

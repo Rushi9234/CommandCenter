@@ -725,6 +725,7 @@ export default function Projects() {
     } catch (error: any) {
       if (error.response?.status === 409) {
         await loadTasks(projectId);
+        return;
       }
       alert(error.response?.data?.error || 'Failed to update task');
     } finally {

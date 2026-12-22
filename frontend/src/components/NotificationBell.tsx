@@ -6,6 +6,7 @@ import { useRealtime } from '../hooks/useRealtime';
 import { RealtimeEvent } from '../services/realtime';
 import { NOTIFICATION_PREFERENCE_LABELS } from './notificationPreferenceLabels';
 import { getNotificationDestination } from './notificationDestination';
+import { formatISTDateTime } from '../utils/dateUtils';
 
 // Global header bell -- mounted once inside Navigation.tsx (which itself
 // mounts on every authenticated route), so this is the app's single
@@ -376,8 +377,8 @@ export default function NotificationBell() {
                             <p className="text-sm font-medium text-gray-900 truncate">{notification.title}</p>
                           </div>
                           <p className="text-xs text-gray-600 mt-0.5">{notification.message}</p>
-                          <p className="text-[11px] text-gray-400 mt-1">
-                            {new Date(notification.created_at).toLocaleString()}
+                          <p className="text-[11px] text-gray-500 mt-1">
+                            {formatISTDateTime(notification.created_at)}
                           </p>
                         </div>
                         {isUnread && (

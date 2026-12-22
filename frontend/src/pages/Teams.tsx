@@ -201,13 +201,23 @@ export default function Teams() {
   });
 
   useEffect(() => {
-    const timer = setInterval(() => {
+    const refreshAll = () => {
       if (!document.hidden) {
         loadInvites();
         loadMyJoinRequests();
+        loadTeams();
+        loadAllTeams();
+        if (selectedTeamRef.current) {
+          selectTeam(selectedTeamRef.current, false);
+        }
       }
-    }, 20000);
-    return () => clearInterval(timer);
+    };
+    const timer = setInterval(refreshAll, 20000);
+    window.addEventListener('focus', refreshAll);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('focus', refreshAll);
+    };
   }, []);
 
   const loadMyJoinRequests = async () => {

@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import * as api from '../../services/api';
+import { useRealtime, type RealtimeEvent } from '../../hooks/useRealtime';
 import Avatar from '../common/Avatar';
 import { ChatConversation, getConversationTitle } from './types';
 
@@ -31,25 +32,48 @@ export default function ConversationContextPanel({
   const isTeam = conversation.type === 'team' && Boolean(conversation.team_id);
   const title = getConversationTitle(conversation);
 
-  useEffect(() => {
+  const fetchMembers = useCallback((silent = false) => {
     if (!isTeam || !conversation.team_id) {
       setMembers([]);
       return;
     }
 
-    setLoadingMembers(true);
+    if (!silent) setLoadingMembers(true);
     api
       .getTeamMembers(conversation.team_id)
       .then((res) => {
         setMembers(res.data.data || []);
       })
       .catch(() => {
-        setMembers([]);
+        if (!silent) setMembers([]);
       })
       .finally(() => {
-        setLoadingMembers(false);
+        if (!silent) setLoadingMembers(false);
       });
-  }, [conversation.team_id, isTeam]);
+  }, [isTeam, conversation.team_id]);
+
+  useEffect(() => {
+    fetchMembers(false);
+  }, [fetchMembers]);
+
+  useRealtime((event: RealtimeEvent) => {
+    if (
+      isTeam &&
+      (event.type === 'join_request.approved' ||
+        event.type === 'team_invite.accepted' ||
+        event.type.startsWith('team.'))
+    ) {
+      fetchMembers(true);
+    }
+  });
+
+  useEffect(() => {
+    if (!isTeam) return;
+    const timer = setInterval(() => {
+      if (!document.hidden) fetchMembers(true);
+    }, 20000);
+    return () => clearInterval(timer);
+  }, [isTeam, fetchMembers]);
 
   return (
     <div className={`flex flex-col h-full bg-white border-l border-slate-200/80 ${className}`}>

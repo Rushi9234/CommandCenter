@@ -240,6 +240,28 @@ export default function Chat() {
   };
 
   useRealtime((event: RealtimeEvent) => {
+    if (
+      event.type === 'join_request.approved' ||
+      event.type === 'team_invite.accepted' ||
+      event.type.startsWith('team.')
+    ) {
+      void loadConversations({ silent: true });
+      const teamId = selectedConversation?.team_id;
+      if (teamId) {
+        api
+          .getTeamMembers(teamId)
+          .then((res) => {
+            const map: Record<string, string> = {};
+            (res.data.data || []).forEach((member: any) => {
+              map[member.user_id] = member.full_name;
+            });
+            setTeamMemberNames((prev) => ({ ...prev, [teamId]: map }));
+          })
+          .catch(() => {});
+      }
+      return;
+    }
+
     if (event.type !== 'chat.message_created') return;
 
     if (event.conversationId && event.conversationId === selectedConversationId) {

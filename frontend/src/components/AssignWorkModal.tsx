@@ -93,10 +93,14 @@ export const AssignWorkModal: React.FC<AssignWorkModalProps> = ({
       if (effectiveTeamId) {
         setSelectedTargetTeam(effectiveTeamId);
         setIndividualScope(effectiveTeamId);
-      } else if (effectiveTeams.length > 0) {
+      } else if (effectiveClassId && effectiveTeams.length > 0) {
         setSelectedTargetTeam('all');
         setIndividualScope('all');
+      } else if (effectiveTeams.length > 0) {
+        setSelectedTargetTeam(effectiveTeams[0].team_id);
+        setIndividualScope(effectiveTeams[0].team_id);
       } else {
+        setSelectedTargetTeam('');
         setIndividualScope('__no_team__');
       }
     }
@@ -416,7 +420,7 @@ export const AssignWorkModal: React.FC<AssignWorkModalProps> = ({
                     </option>
                   ))}
                 </select>
-                {selectedTargetTeam === 'all' && (
+                {effectiveClassId && selectedTargetTeam === 'all' && (
                   <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg text-xs text-blue-800 space-y-2">
                     <p className="font-semibold">⚡ All Teams Batch Mode Active</p>
                     <p>Each team will receive an independent, actionable task instance to complete at their own pace.</p>
