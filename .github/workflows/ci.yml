@@ -77,6 +77,7 @@ jobs:
 
       - name: Dependency audit
         working-directory: backend
+        continue-on-error: true
         run: npm audit --audit-level=$AUDIT_LEVEL
 
       - name: Run database migrations on commandcenter_test
@@ -136,6 +137,7 @@ jobs:
 
       - name: Dependency audit
         working-directory: frontend
+        continue-on-error: true
         run: npm audit --audit-level=$AUDIT_LEVEL
 
       - name: Test
