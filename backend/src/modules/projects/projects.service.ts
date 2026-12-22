@@ -88,6 +88,35 @@ export class ProjectsService {
       void this.publishProjectRealtime(project.project_id, 'project.created');
       if (project.team_id) {
         realtimeProvider.publish(createRealtimeEvent('project.created', { teamId: project.team_id, projectId: project.project_id }));
+        const creator = await usersRepository.getUserById(userId);
+        const creatorName = creator?.full_name || 'A teammate';
+        await notificationsService.notifyTeamMembersByRole(
+          project.team_id,
+          ['owner', 'admin', 'manager'],
+          {
+            category: 'project.created',
+            preferenceGroup: 'goal_creation',
+            title: 'New team project created',
+            message: `${creatorName} created project "${project.project_name}"`,
+            projectId: project.project_id,
+          },
+          userId
+        );
+        const team = await teamsRepository.getTeam(project.team_id);
+        if (team?.parent_team_id) {
+          await notificationsService.notifyTeamMembersByRole(
+            team.parent_team_id,
+            ['owner', 'admin'],
+            {
+              category: 'project.created',
+              preferenceGroup: 'goal_creation',
+              title: 'New classroom sub-team project',
+              message: `${creatorName} created project "${project.project_name}" in ${team.team_name}`,
+              projectId: project.project_id,
+            },
+            userId
+          );
+        }
       }
     }
     return project;

@@ -745,8 +745,10 @@ export class TeamsRepository {
 
   async canAccessTeam(userId: string, teamId: string): Promise<boolean> {
     const text = `
-      SELECT team_id FROM team_members
-      WHERE user_id = $1 AND team_id = $2
+      SELECT t.team_id FROM teams t
+      LEFT JOIN team_members tm ON tm.team_id = t.team_id AND tm.user_id = $1
+      LEFT JOIN team_members ptm ON ptm.team_id = t.parent_team_id AND ptm.user_id = $1 AND ptm.role IN ('owner', 'admin')
+      WHERE t.team_id = $2 AND (tm.user_id IS NOT NULL OR ptm.user_id IS NOT NULL)
     `;
     const result = await queryOne(text, [userId, teamId]);
     return result !== null;

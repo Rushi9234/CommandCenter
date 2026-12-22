@@ -25,7 +25,17 @@ export const requireTeamRole = (
         return res.status(404).json({ error: 'Team not found' });
       }
 
-      const role = await teamsRepository.getMemberRole(req.user!.userId, teamId);
+      let role = await teamsRepository.getMemberRole(req.user!.userId, teamId);
+
+      if (!role) {
+        const team = await teamsRepository.getTeam(teamId);
+        if (team?.parent_team_id) {
+          const parentRole = await teamsRepository.getMemberRole(req.user!.userId, team.parent_team_id);
+          if (parentRole === 'owner' || parentRole === 'admin') {
+            role = parentRole;
+          }
+        }
+      }
 
       if (!role) {
         return res.status(403).json({ error: 'Not a member of this team' });
@@ -53,7 +63,17 @@ export const requireTeamMembership = (resolveTeamId: (req: AuthRequest) => Promi
         return res.status(404).json({ error: 'Team not found' });
       }
 
-      const role = await teamsRepository.getMemberRole(req.user!.userId, teamId);
+      let role = await teamsRepository.getMemberRole(req.user!.userId, teamId);
+
+      if (!role) {
+        const team = await teamsRepository.getTeam(teamId);
+        if (team?.parent_team_id) {
+          const parentRole = await teamsRepository.getMemberRole(req.user!.userId, team.parent_team_id);
+          if (parentRole === 'owner' || parentRole === 'admin') {
+            role = parentRole;
+          }
+        }
+      }
 
       if (!role) {
         return res.status(403).json({ error: 'Not a member of this team' });
@@ -115,7 +135,17 @@ export const requireTeamRoleIfSpecified = (
         return next();
       }
 
-      const role = await teamsRepository.getMemberRole(req.user!.userId, teamId);
+      let role = await teamsRepository.getMemberRole(req.user!.userId, teamId);
+
+      if (!role) {
+        const team = await teamsRepository.getTeam(teamId);
+        if (team?.parent_team_id) {
+          const parentRole = await teamsRepository.getMemberRole(req.user!.userId, team.parent_team_id);
+          if (parentRole === 'owner' || parentRole === 'admin') {
+            role = parentRole;
+          }
+        }
+      }
 
       if (!role) {
         return res.status(403).json({ error: 'Not a member of this team' });

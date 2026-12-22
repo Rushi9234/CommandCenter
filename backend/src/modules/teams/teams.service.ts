@@ -31,6 +31,19 @@ export class TeamsService {
       realtimeProvider.publish(createRealtimeEvent('team.created', { teamId: team.team_id, recipientUserId: userId }));
       if (team.parent_team_id) {
         realtimeProvider.publish(createRealtimeEvent('team.created', { teamId: team.parent_team_id }));
+        const creator = await usersRepository.getUserById(userId);
+        const creatorName = creator?.full_name || 'A classroom admin';
+        await notificationsService.notifyTeamMembersByRole(
+          team.parent_team_id,
+          ['owner', 'admin'],
+          {
+            category: 'team.subteam_created',
+            preferenceGroup: 'team_join_request',
+            title: 'New sub-team created',
+            message: `${creatorName} created sub-team "${team.team_name}" under your classroom`,
+          },
+          userId
+        );
       }
     }
     return team;
