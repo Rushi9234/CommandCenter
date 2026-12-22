@@ -430,3 +430,52 @@ describe('Teams — Task #8: Unified Individual → Team → Classroom Navigatio
     expect(await screen.findByText('Scope: Classroom Aggregate Overview')).toBeInTheDocument();
   });
 });
+
+describe('Teams — Owner Lifecycle & Empty Members State (Item 2.1 & BUG-001)', () => {
+  it('renders empty members state when selected team has 0 members', async () => {
+    vi.mocked(api.getTeamMembers).mockResolvedValue({ data: { data: [] } } as any);
+    renderTeams();
+
+    expect(await screen.findByRole('heading', { name: 'Team Alpha' })).toBeInTheDocument();
+    expect(await screen.findByText("This team doesn't have any members yet.")).toBeInTheDocument();
+  });
+
+  it('allows team owner to delete the team from Team Settings after confirmation', async () => {
+    vi.mocked(api.deleteTeam).mockResolvedValue({ data: { success: true } } as any);
+    renderTeams();
+
+    await screen.findByRole('heading', { name: 'Team Alpha' });
+    fireEvent.click(screen.getByRole('button', { name: /Settings/i }));
+
+    expect(await screen.findByTestId('team-owner-danger-zone')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('delete-team-btn'));
+
+    // Confirm inside ConfirmModal
+    const confirmButtons = await screen.findAllByRole('button', { name: 'Delete Team' });
+    fireEvent.click(confirmButtons[confirmButtons.length - 1]);
+
+    await waitFor(() => {
+      expect(api.deleteTeam).toHaveBeenCalledWith('team-a');
+    });
+  });
+
+  it('allows team owner to transfer ownership from Team Settings after confirmation', async () => {
+    const OTHER_MEMBER = { user_id: 'user-2', role: 'admin', user: { full_name: 'Grace Hopper', username: 'grace' } };
+    vi.mocked(api.getTeamMembers).mockResolvedValue({ data: { data: [OWNER_MEMBER, OTHER_MEMBER] } } as any);
+    vi.mocked(api.transferTeamOwnership).mockResolvedValue({ data: { success: true } } as any);
+    renderTeams();
+
+    await screen.findByRole('heading', { name: 'Team Alpha' });
+    fireEvent.click(screen.getByRole('button', { name: /Settings/i }));
+
+    const select = await screen.findByTestId('transfer-owner-select');
+    fireEvent.change(select, { target: { value: 'user-2' } });
+    fireEvent.click(screen.getByTestId('transfer-ownership-btn'));
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Transfer Ownership' }));
+
+    await waitFor(() => {
+      expect(api.transferTeamOwnership).toHaveBeenCalledWith('team-a', 'user-2');
+    });
+  });
+});

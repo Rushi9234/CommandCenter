@@ -453,3 +453,51 @@ describe('Accessibility', () => {
     expect(liveRegion).toBeInTheDocument();
   });
 });
+
+describe('Item 2A.4 Chat Real-Platform Upgrades', () => {
+  it('filters messages via in-thread search in the header', async () => {
+    renderChat(['/chat?conversation=convo-direct-1']);
+    await waitFor(() => expect(screen.getByText('Hi back')).toBeInTheDocument());
+
+    fireEvent.click(screen.getByLabelText(/search messages in conversation/i));
+    const searchInput = screen.getByLabelText(/^search messages$/i);
+    fireEvent.change(searchInput, { target: { value: 'Hi back' } });
+
+    expect(screen.getByText('Hi back')).toBeInTheDocument();
+    expect(screen.queryByText('Hello Bob')).not.toBeInTheDocument();
+
+    fireEvent.change(searchInput, { target: { value: 'nonexistent-xyz' } });
+    expect(screen.getByText(/no messages match/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /clear search/i }));
+    expect(screen.getByText('Hi back')).toBeInTheDocument();
+  });
+
+  it('supports + Link Work project insertion and formatting in the composer toolbar', async () => {
+    (api as any).getMyProjects = vi.fn().mockResolvedValue({
+      data: { data: [{ id: 'proj-99', title: 'Alpha Launch' }] },
+    });
+
+    renderChat(['/chat?conversation=convo-direct-1']);
+    await waitFor(() => expect(screen.getByLabelText(/type a message/i)).toBeInTheDocument());
+
+    fireEvent.click(screen.getByLabelText(/insert bold text/i));
+    const composer = screen.getByLabelText(/type a message/i) as HTMLTextAreaElement;
+    expect(composer.value).toContain('**bold**');
+
+    fireEvent.click(screen.getByLabelText(/link work/i));
+    await waitFor(() => expect(screen.getByText('Alpha Launch')).toBeInTheDocument());
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Alpha Launch' }));
+
+    expect(composer.value).toContain('[Project: Alpha Launch](/projects?projectId=proj-99)');
+  });
+
+  it('toggles the responsive Details panel and shows connected workspace quick links', async () => {
+    renderChat(['/chat?conversation=convo-team-1']);
+    await waitFor(() => expect(screen.getByLabelText(/view conversation details/i)).toBeInTheDocument());
+
+    fireEvent.click(screen.getByLabelText(/view conversation details/i));
+    await waitFor(() => expect(screen.getByText('View Projects')).toBeInTheDocument());
+    expect(screen.getByText('Raise SOS Blocker')).toBeInTheDocument();
+  });
+});

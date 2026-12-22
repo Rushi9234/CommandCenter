@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [master, vercel-runtime]
+    branches: [main, master, vercel-runtime]
   pull_request:
 
 jobs:

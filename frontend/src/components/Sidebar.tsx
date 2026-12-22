@@ -95,7 +95,12 @@ export default function Sidebar({ isOpenMobile, onCloseMobile, onToggleMobile }:
       return location.pathname === '/overview';
     }
     if (path === '/teams') {
-      return location.pathname.startsWith('/teams/') || location.pathname.startsWith('/classrooms/');
+      return (
+        location.pathname === '/teams' ||
+        location.pathname.startsWith('/teams/') ||
+        location.pathname.startsWith('/classrooms/') ||
+        location.pathname.startsWith('/classes/')
+      );
     }
     return location.pathname === path;
   };

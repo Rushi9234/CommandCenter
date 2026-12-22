@@ -272,7 +272,7 @@ export default function NotificationBell() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.15 }}
-            className="pro-card absolute right-0 mt-2 w-80 sm:w-96 max-h-[28rem] overflow-hidden flex flex-col z-50"
+            className="pro-card absolute right-0 mt-2 w-80 sm:w-96 max-w-[calc(100vw-2rem)] max-h-[28rem] overflow-hidden flex flex-col z-50"
             role="dialog"
             aria-label="Notifications"
           >

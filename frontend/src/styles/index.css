@@ -71,7 +71,7 @@
   /* Professional Input */
   .input-field {
     @apply w-full px-3.5 py-2.5 bg-white border border-gray-300 rounded-lg;
-    @apply text-gray-900 placeholder-gray-400;
+    @apply text-gray-900 placeholder-gray-500;
     @apply focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent;
     @apply transition-all duration-150;
   }
@@ -301,6 +301,12 @@ html[data-ui="midnight"] header .text-gray-900,
 html[data-ui="midnight"] header .text-gray-700,
 html[data-ui="midnight"] header .text-gray-600 {
   color: #e2e8f0 !important;
+}
+
+html[data-ui="midnight"] header .bg-white .text-gray-900,
+html[data-ui="midnight"] header .bg-white .text-gray-700,
+html[data-ui="midnight"] header .bg-white .text-gray-600 {
+  color: #334155 !important;
 }
 
 html[data-ui="midnight"] header .hover\:bg-gray-100:hover {

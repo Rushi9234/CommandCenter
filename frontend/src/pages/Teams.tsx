@@ -42,6 +42,7 @@ export default function Teams() {
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [showDiscoverModal, setShowDiscoverModal] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
+  const [transferTargetUserId, setTransferTargetUserId] = useState('');
   const [showJoinByIdModal, setShowJoinByIdModal] = useState(false);
   const [loading, setLoading] = useState(false);
   const [searchLoading, setSearchLoading] = useState(false);
@@ -622,6 +623,67 @@ export default function Teams() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const isSelectedTeamOwner = Boolean(
+    selectedTeam &&
+      (teamMembers.some((m) => m.user_id === user?.user_id && m.role === 'owner') ||
+        selectedTeam.created_by === user?.user_id)
+  );
+
+  const otherTeamMembers = teamMembers.filter((m) => m.user_id !== user?.user_id);
+
+  const promptTransferOwnership = () => {
+    if (!selectedTeam || !transferTargetUserId) return;
+    const targetMember = otherTeamMembers.find((m) => m.user_id === transferTargetUserId);
+    const targetName = targetMember?.user?.full_name || targetMember?.full_name || targetMember?.username || 'selected member';
+    setConfirmModal({
+      isOpen: true,
+      title: 'Transfer Team Ownership',
+      message: `Transfer ownership of ${selectedTeam.team_name} to ${targetName}? You will remain a member with admin permissions.`,
+      confirmText: 'Transfer Ownership',
+      onConfirm: async () => {
+        setActionProgress('transfer-ownership', true);
+        try {
+          await api.transferTeamOwnership(selectedTeam.team_id, transferTargetUserId);
+          showToast(`Ownership transferred to ${targetName}`, 'success');
+          setTransferTargetUserId('');
+          setShowSettingsModal(false);
+          selectTeam(selectedTeam);
+          loadTeams();
+          loadAllTeams();
+        } catch (error: any) {
+          showToast(error.response?.data?.error || 'Failed to transfer ownership', 'error');
+        } finally {
+          setActionProgress('transfer-ownership', false);
+        }
+      },
+    });
+  };
+
+  const promptDeleteTeam = () => {
+    if (!selectedTeam) return;
+    setConfirmModal({
+      isOpen: true,
+      title: 'Delete Team',
+      message: `Permanently delete ${selectedTeam.team_name}? This removes team memberships and cannot be undone.`,
+      confirmText: 'Delete Team',
+      onConfirm: async () => {
+        setActionProgress('delete-team', true);
+        try {
+          await api.deleteTeam(selectedTeam.team_id);
+          showToast(`${selectedTeam.team_name} deleted`, 'info');
+          setShowSettingsModal(false);
+          setSelectedTeam(null);
+          loadTeams();
+          loadAllTeams();
+        } catch (error: any) {
+          showToast(error.response?.data?.error || 'Failed to delete team', 'error');
+        } finally {
+          setActionProgress('delete-team', false);
+        }
+      },
+    });
   };
 
   useEffect(() => {
@@ -1759,6 +1821,63 @@ export default function Teams() {
                   </button>
                 </div>
               </form>
+
+              {isSelectedTeamOwner && (
+                <div className="mt-6 pt-5 border-t border-gray-200 space-y-4" data-testid="team-owner-danger-zone">
+                  <div className="text-xs font-bold uppercase tracking-wider text-gray-500">
+                    Owner Controls
+                  </div>
+
+                  {otherTeamMembers.length > 0 && (
+                    <div className="space-y-2">
+                      <label htmlFor="transfer-owner-select" className="block text-sm font-medium text-gray-700">
+                        Transfer Ownership
+                      </label>
+                      <div className="flex gap-2">
+                        <select
+                          id="transfer-owner-select"
+                          value={transferTargetUserId}
+                          onChange={(e) => setTransferTargetUserId(e.target.value)}
+                          className="input-field flex-1 text-sm"
+                          data-testid="transfer-owner-select"
+                        >
+                          <option value="">Select new owner...</option>
+                          {otherTeamMembers.map((m) => (
+                            <option key={m.user_id} value={m.user_id}>
+                              {m.user?.full_name || m.full_name || m.username} ({m.role})
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          type="button"
+                          onClick={promptTransferOwnership}
+                          disabled={!transferTargetUserId || actionLoading['transfer-ownership']}
+                          className="btn-secondary text-xs whitespace-nowrap disabled:opacity-50"
+                          data-testid="transfer-ownership-btn"
+                        >
+                          {actionLoading['transfer-ownership'] ? 'Transferring...' : 'Transfer'}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="p-3 bg-red-50 border border-red-200 rounded-xl flex items-center justify-between gap-3">
+                    <div>
+                      <div className="text-sm font-semibold text-red-900">Delete Team</div>
+                      <div className="text-xs text-red-700">Permanently remove this team.</div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={promptDeleteTeam}
+                      disabled={actionLoading['delete-team']}
+                      className="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-lg disabled:opacity-50"
+                      data-testid="delete-team-btn"
+                    >
+                      {actionLoading['delete-team'] ? 'Deleting...' : 'Delete Team'}
+                    </button>
+                  </div>
+                </div>
+              )}
             </motion.div>
           </div>
         )}

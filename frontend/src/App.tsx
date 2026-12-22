@@ -34,6 +34,8 @@ const HelpCenter = lazy(() => import('./pages/HelpCenter'));
 const MyFeedback = lazy(() => import('./pages/MyFeedback'));
 const SupportAdminQueue = lazy(() => import('./pages/SupportAdminQueue'));
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
+const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'));
+const TermsOfService = lazy(() => import('./pages/TermsOfService'));
 
 export function PageLoader() {
   return (
@@ -125,6 +127,8 @@ function AppRoutes() {
       <Route path="/verify-email-change" element={<VerifyEmailChange />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
+      <Route path="/privacy" element={<PrivacyPolicy />} />
+      <Route path="/terms" element={<TermsOfService />} />
 
       <Route
         path="/pulse"

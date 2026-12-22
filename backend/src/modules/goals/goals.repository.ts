@@ -7,6 +7,7 @@ import { query, queryOne, buildSetClause } from '../../db/client';
 // goal_type key from the body before this is ever consulted.
 const GOAL_UPDATABLE_COLUMNS = [
   'title', 'description', 'status', 'progress', 'parent_goal_id', 'target_date', 'completed_at',
+  'owner_id', 'contributors', 'success_criteria',
   // Review-workflow columns -- never taken directly from a request body
   // (excluded from updateGoalSchema, same treatment as completed_at).
   // Only goals.service.ts's submitForReview/approveCompletion/returnGoal
@@ -32,13 +33,17 @@ export class GoalsRepository {
     parent_goal_id?: string;
     target_date?: Date;
     creation_status?: string;
+    owner_id?: string | null;
+    contributors?: string[];
+    success_criteria?: string | null;
   }) {
     const text = `
       INSERT INTO goals (
         title, description, goal_type, status, progress,
-        created_by, team_id, parent_goal_id, target_date, creation_status
+        created_by, team_id, parent_goal_id, target_date, creation_status,
+        owner_id, contributors, success_criteria
       )
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
       RETURNING *
     `;
 
@@ -53,6 +58,9 @@ export class GoalsRepository {
       goalData.parent_goal_id || null,
       goalData.target_date || null,
       goalData.creation_status || null,
+      goalData.owner_id || goalData.created_by,
+      JSON.stringify(Array.isArray(goalData.contributors) ? goalData.contributors : []),
+      goalData.success_criteria || null,
     ];
 
     return queryOne<any>(text, params);
@@ -111,7 +119,11 @@ export class GoalsRepository {
   }
 
   async updateGoal(goalId: string, updates: Record<string, any>) {
-    const built = buildSetClause(GOAL_UPDATABLE_COLUMNS, updates, 2);
+    const toUpdate = { ...updates };
+    if (toUpdate.contributors !== undefined) {
+      toUpdate.contributors = JSON.stringify(Array.isArray(toUpdate.contributors) ? toUpdate.contributors : []);
+    }
+    const built = buildSetClause(GOAL_UPDATABLE_COLUMNS, toUpdate, 2);
     if (!built) {
       return this.getGoal(goalId);
     }

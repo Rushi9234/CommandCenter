@@ -3,6 +3,7 @@ import { chatRepository, ChatMessage, Conversation, ConversationListRow } from '
 import { createRealtimeEvent, realtimeProvider } from '../../realtime/inMemoryRealtimeProvider';
 import { notificationsService } from '../notifications/notifications.service';
 import { usersRepository } from '../users/users.repository';
+import { teamsRepository } from '../teams/teams.repository';
 import { getLogger } from '../../common/logging/loggerFactory';
 import { avatarStorageService } from '../avatars/avatars.storage';
 
@@ -184,7 +185,7 @@ export class ChatService {
     // or affect the message, which is already durably persisted at this
     // point regardless of what happens next.
     await this.publishChatMessageCreated(conversation, directParticipantUserIds);
-    await this.notifyAboutChatMessage(conversation, senderUserId, directParticipantUserIds);
+    await this.notifyAboutChatMessage(conversation, senderUserId, directParticipantUserIds, body);
 
     return response;
   }
@@ -239,27 +240,70 @@ export class ChatService {
   private async notifyAboutChatMessage(
     conversation: Conversation,
     senderUserId: string,
-    directParticipantUserIds: string[] | null
+    directParticipantUserIds: string[] | null,
+    body: string
   ): Promise<void> {
     try {
       const sender = await usersRepository.getUserById(senderUserId);
       const senderName = sender?.full_name || 'a teammate';
+      const mentionTokens = Array.from(body.matchAll(/@([a-zA-Z0-9._-]+)/g)).map((m) => m[1].toLowerCase());
+      const preview = body.length > 100 ? `${body.slice(0, 97)}...` : body;
 
       if (conversation.type === 'direct') {
         // The OTHER authoritative participant only -- the sender is never
         // notified about their own message.
         const recipientUserId = directParticipantUserIds!.find((id) => id !== senderUserId);
         if (recipientUserId) {
+          let isMentioned = false;
+          if (mentionTokens.length > 0) {
+            const recipient = await usersRepository.getUserById(recipientUserId);
+            const username = recipient?.username?.toLowerCase();
+            const compactName = recipient?.full_name?.toLowerCase().replace(/\s+/g, '');
+            isMentioned = Boolean(
+              (username && mentionTokens.includes(username)) ||
+                (compactName && mentionTokens.includes(compactName))
+            );
+          }
+
           await notificationsService.notifyUser({
             recipientUserId,
-            category: 'chat.message_created',
-            preferenceGroup: 'chat_message',
-            title: 'New message',
-            message: `You have a new message from ${senderName}`,
+            category: isMentioned ? 'chat.mention' : 'chat.message_created',
+            preferenceGroup: isMentioned ? 'mention' : 'chat_message',
+            title: isMentioned ? `${senderName} mentioned you` : 'New message',
+            message: isMentioned
+              ? `${senderName} mentioned you: "${preview}"`
+              : `You have a new message from ${senderName}`,
             conversationId: conversation.conversation_id,
           });
         }
       } else {
+        const mentionedUserIds = new Set<string>();
+        if (mentionTokens.length > 0 && conversation.team_id) {
+          const members = await teamsRepository.getTeamMembers(conversation.team_id);
+          for (const member of members) {
+            if (member.user_id === senderUserId) continue;
+            const username = member.username?.toLowerCase();
+            const compactName = member.full_name?.toLowerCase().replace(/\s+/g, '');
+            if (
+              (username && mentionTokens.includes(username)) ||
+              (compactName && mentionTokens.includes(compactName))
+            ) {
+              mentionedUserIds.add(member.user_id);
+            }
+          }
+          for (const recipientUserId of mentionedUserIds) {
+            await notificationsService.notifyUser({
+              recipientUserId,
+              category: 'chat.mention',
+              preferenceGroup: 'mention',
+              title: `${senderName} mentioned you`,
+              message: `${senderName} mentioned you in team chat: "${preview}"`,
+              teamId: conversation.team_id,
+              conversationId: conversation.conversation_id,
+            });
+          }
+        }
+
         // notifyTeamMembersByRole re-derives the CURRENT member list from
         // team_members itself (teamsRepository.getTeamMembers) at call
         // time -- a member removed between the send and this call is

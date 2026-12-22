@@ -1,0 +1,52 @@
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {1.1}{\ignorespaces Project objectives and verification evidence}}{3}{table.1.1}%
+\contentsline {table}{\numberline {1.2}{\ignorespaces In-scope capabilities and deferred backlog boundaries}}{4}{table.1.2}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {2.1}{\ignorespaces Comparison of existing collaboration models against CommandCenter}}{5}{table.2.1}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {3.1}{\ignorespaces Stakeholder categories and core scenarios}}{8}{table.3.1}%
+\contentsline {table}{\numberline {3.2}{\ignorespaces Verified functional requirements specification}}{9}{table.3.2}%
+\contentsline {table}{\numberline {3.3}{\ignorespaces Non-functional requirements and verification methods}}{10}{table.3.3}%
+\contentsline {table}{\numberline {3.4}{\ignorespaces Permissions in principal operating contexts}}{11}{table.3.4}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {4.1}{\ignorespaces Architecture decision records (ADRs) and consequences}}{16}{table.4.1}%
+\contentsline {table}{\numberline {4.2}{\ignorespaces SOLID design principles mapped to CommandCenter implementation}}{20}{table.4.2}%
+\contentsline {table}{\numberline {4.3}{\ignorespaces Verified CommandCenter production and tooling technology stack}}{21}{table.4.3}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {5.1}{\ignorespaces Complete 31-table PostgreSQL schema catalog grouped by domain}}{23}{table.5.1}%
+\contentsline {table}{\numberline {5.2}{\ignorespaces State transitions persisted across tasks, standups, and blockers}}{25}{table.5.2}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {6.1}{\ignorespaces Worked comparison of deterministic leaderboard scoring and attention evaluation}}{32}{table.6.1}%
+\contentsline {table}{\numberline {6.2}{\ignorespaces All 8 allowlisted AI Copilot tools and RBAC access scopes}}{33}{table.6.2}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {7.1}{\ignorespaces Identity, team governance, and project API endpoint contracts}}{36}{table.7.1}%
+\contentsline {table}{\numberline {7.2}{\ignorespaces Tasks, goals, daily work, SOS Hub, and chat API contracts}}{37}{table.7.2}%
+\contentsline {table}{\numberline {7.3}{\ignorespaces Analytics, Attention telemetry, AI Copilot, privacy, and SSE stream contracts}}{37}{table.7.3}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {8.1}{\ignorespaces Implemented security and integrity controls across application layers}}{39}{table.8.1}%
+\contentsline {table}{\numberline {8.2}{\ignorespaces Engineering and operational risk register with active mitigations}}{40}{table.8.2}%
+\contentsline {table}{\numberline {8.3}{\ignorespaces Data purpose, visibility isolation, and responsible handling}}{40}{table.8.3}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {9.1}{\ignorespaces Interface decisions mapped to Shneiderman's Eight Golden Rules}}{45}{table.9.1}%
+\contentsline {table}{\numberline {9.2}{\ignorespaces Mapping Norman's action stages to interface affordances and feedback}}{47}{table.9.2}%
+\contentsline {table}{\numberline {9.3}{\ignorespaces Keystroke-Level Model (KLM) time comparison across common user tasks}}{47}{table.9.3}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {10.1}{\ignorespaces Static checks, test inventory on disk, and recorded CI/audit baselines}}{48}{table.10.1}%
+\contentsline {table}{\numberline {10.2}{\ignorespaces Representative functional test cases and expected system behaviour}}{49}{table.10.2}%
+\contentsline {table}{\numberline {10.3}{\ignorespaces Heuristic inspection findings and architectural remediations}}{49}{table.10.3}%
+\contentsline {table}{\numberline {10.4}{\ignorespaces Task-based usability flows and verified completion criteria}}{50}{table.10.4}%
+\contentsline {table}{\numberline {10.5}{\ignorespaces Recorded concurrency and Neon PostgreSQL load test measurements}}{51}{table.10.5}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {11.1}{\ignorespaces Operational checks and automated runtime maintenance across layers}}{53}{table.11.1}%
+\contentsline {table}{\numberline {11.2}{\ignorespaces Caching and staleness boundaries across application layers}}{53}{table.11.2}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {12.1}{\ignorespaces Decision points and defensive outcomes across the worked case study}}{55}{table.12.1}%
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {A.1}{\ignorespaces Configuration surface grouped by subsystem responsibility}}{59}{table.A.1}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {B.1}{\ignorespaces Development listeners, production routes, and wire protocols}}{60}{table.B.1}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {C.1}{\ignorespaces Group 27 project team register and engineering work distribution}}{61}{table.C.1}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {D.1}{\ignorespaces Source repository locations for demonstrated behaviours}}{62}{table.D.1}%

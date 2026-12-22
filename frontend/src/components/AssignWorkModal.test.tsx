@@ -72,6 +72,7 @@ describe('AssignWorkModal Component', () => {
     );
 
     fireEvent.click(screen.getByText(/Individual Member/));
+    fireEvent.change(screen.getAllByRole('combobox')[0], { target: { value: 'all' } });
 
     const searchInput = screen.getByPlaceholderText('Search by name or username...');
     fireEvent.change(searchInput, { target: { value: 'Raju' } });
@@ -109,6 +110,7 @@ describe('AssignWorkModal Component', () => {
     );
 
     fireEvent.click(screen.getByText(/Individual Member/));
+    fireEvent.change(screen.getAllByRole('combobox')[0], { target: { value: 'all' } });
     fireEvent.change(screen.getByPlaceholderText('Search by name or username...'), { target: { value: 'Raju' } });
 
     await waitFor(() => {

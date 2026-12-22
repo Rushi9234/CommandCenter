@@ -83,6 +83,9 @@ export class GoalsService {
       parent_goal_id: body.parentGoalId,
       target_date: body.targetDate ? new Date(body.targetDate) : undefined,
       creation_status: creationStatus,
+      owner_id: body.ownerId || userId,
+      contributors: Array.isArray(body.contributors) ? body.contributors : [],
+      success_criteria: body.successCriteria || null,
     });
 
     if (creationStatus === 'pending_approval' && body.teamId) {

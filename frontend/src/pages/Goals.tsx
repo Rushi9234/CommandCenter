@@ -9,6 +9,7 @@ import SearchField from '../components/common/SearchField';
 import CompactTeamSelector from '../components/common/CompactTeamSelector';
 import WorkActivityTimeline from '../components/WorkActivityTimeline';
 import GoalDetailView from '../components/GoalDetailView';
+import ContextualQuickGuide from '../components/common/ContextualQuickGuide';
 
 export default function Goals() {
   const [searchParams] = useSearchParams();
@@ -17,6 +18,9 @@ export default function Goals() {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [selectedTimelineGoal, setSelectedTimelineGoal] = useState<any>(null);
   const [selectedDetailGoalId, setSelectedDetailGoalId] = useState<string | null>(null);
+  const [goalPendingDelete, setGoalPendingDelete] = useState<any>(null);
+  const [deletingGoal, setDeletingGoal] = useState(false);
+  const [deleteGoalError, setDeleteGoalError] = useState<string | null>(null);
   const [selectedTeam, setSelectedTeam] = useState<string>('');
   const [teams, setTeams] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -28,7 +32,11 @@ export default function Goals() {
     parentGoalId: '',
     targetDate: '',
     teamId: '',
+    ownerId: '',
+    contributors: [] as string[],
+    successCriteria: '',
   });
+  const [goalTeamMembers, setGoalTeamMembers] = useState<any[]>([]);
 
   useEffect(() => {
     const goalIdParam = searchParams.get('goalId');
@@ -75,12 +83,44 @@ export default function Goals() {
     }
   };
 
+  useEffect(() => {
+    if (!newGoal.teamId || !showCreateModal) {
+      setGoalTeamMembers([]);
+      return;
+    }
+    api.getTeamMembers(newGoal.teamId)
+      .then((res) => setGoalTeamMembers(res?.data?.data || []))
+      .catch(() => setGoalTeamMembers([]));
+  }, [newGoal.teamId, showCreateModal]);
+
   const handleCreateGoal = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await api.createGoal(newGoal);
+      const payload: Record<string, any> = {
+        title: newGoal.title,
+        description: newGoal.description,
+        goalType: newGoal.goalType,
+      };
+      if (newGoal.parentGoalId) payload.parentGoalId = newGoal.parentGoalId;
+      if (newGoal.targetDate) payload.targetDate = newGoal.targetDate;
+      if (newGoal.teamId) payload.teamId = newGoal.teamId;
+      if (newGoal.ownerId) payload.ownerId = newGoal.ownerId;
+      if (newGoal.contributors.length > 0) payload.contributors = newGoal.contributors;
+      if (newGoal.successCriteria.trim()) payload.successCriteria = newGoal.successCriteria.trim();
+
+      await api.createGoal(payload);
       setShowCreateModal(false);
-      setNewGoal({ title: '', description: '', goalType: 'project', parentGoalId: '', targetDate: '', teamId: '' });
+      setNewGoal({
+        title: '',
+        description: '',
+        goalType: 'project',
+        parentGoalId: '',
+        targetDate: '',
+        teamId: '',
+        ownerId: '',
+        contributors: [],
+        successCriteria: '',
+      });
       loadGoals();
     } catch (error: any) {
       alert(error.response?.data?.error || 'Failed to create goal');
@@ -96,11 +136,35 @@ export default function Goals() {
     }
   };
 
+  const handleConfirmDeleteGoal = async () => {
+    if (!goalPendingDelete || deletingGoal) return;
+    setDeletingGoal(true);
+    setDeleteGoalError(null);
+    try {
+      await api.deleteGoal(goalPendingDelete.goal_id);
+      if (selectedDetailGoalId === goalPendingDelete.goal_id) {
+        setSelectedDetailGoalId(null);
+      }
+      setGoalPendingDelete(null);
+      await loadGoals();
+    } catch (error: any) {
+      setDeleteGoalError(error.response?.data?.error || 'Failed to delete goal');
+    } finally {
+      setDeletingGoal(false);
+    }
+  };
+
+  const KNOWN_GOAL_TYPES = ['company', 'department', 'project', 'milestone'];
+
   const filterGoalTree = (goal: any): boolean => {
     const matchesSearch = !searchQuery ||
       goal.title?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       goal.description?.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesType = activeTypeFilter === 'all' || goal.goal_type === activeTypeFilter;
+    const matchesType =
+      activeTypeFilter === 'all' ||
+      (activeTypeFilter === 'other'
+        ? !KNOWN_GOAL_TYPES.includes(goal.goal_type)
+        : goal.goal_type === activeTypeFilter);
     const hasMatchingChild = goal.children && goal.children.some((child: any) => filterGoalTree(child));
     return (matchesSearch && matchesType) || hasMatchingChild;
   };
@@ -147,6 +211,24 @@ export default function Goals() {
               </div>
               {goal.description && (
                 <p className="text-sm text-gray-600 mb-3 line-clamp-2">{goal.description}</p>
+              )}
+
+              {goal.success_criteria && (
+                <div
+                  className="text-xs text-emerald-800 bg-emerald-50/70 border border-emerald-200/80 rounded-lg px-2.5 py-1.5 mb-2.5"
+                  data-testid={`goal-criteria-${goal.goal_id}`}
+                >
+                  <span className="font-semibold">Success Criteria:</span> {goal.success_criteria}
+                </div>
+              )}
+
+              {Array.isArray(goal.contributors) && goal.contributors.length > 0 && (
+                <div
+                  className="text-xs text-indigo-700 font-medium mb-2"
+                  data-testid={`goal-contributors-${goal.goal_id}`}
+                >
+                  👥 {goal.contributors.length} contributor{goal.contributors.length > 1 ? 's' : ''}
+                </div>
               )}
 
               <div className="flex items-center gap-4 text-xs sm:text-sm flex-wrap mt-2">
@@ -209,6 +291,19 @@ export default function Goals() {
                 <option value="blocked">Blocked</option>
                 <option value="completed">Completed</option>
               </select>
+              <button
+                type="button"
+                onClick={() => {
+                  setDeleteGoalError(null);
+                  setGoalPendingDelete(goal);
+                }}
+                data-testid={`goal-delete-btn-${goal.goal_id}`}
+                title="Delete Goal"
+                aria-label={`Delete goal ${goal.title}`}
+                className="text-xs text-rose-600 hover:text-rose-800 font-medium px-2 py-1 rounded border border-rose-200 hover:border-rose-300 bg-rose-50 hover:bg-rose-100 transition-colors"
+              >
+                🗑️ Delete
+              </button>
             </div>
           </div>
         </div>
@@ -229,9 +324,12 @@ export default function Goals() {
           <h1 className="text-3xl font-bold text-gray-900 mb-2">Strategic Goals</h1>
           <p className="text-gray-600">Connect tasks to company objectives</p>
         </div>
-        <button onClick={() => setShowCreateModal(true)} className="btn-primary">
-          + Create Goal
-        </button>
+        <div className="flex items-center gap-2.5">
+          <ContextualQuickGuide pageKey="goals" />
+          <button onClick={() => setShowCreateModal(true)} className="btn-primary">
+            + Create Goal
+          </button>
+        </div>
       </div>
 
       <div className="mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
@@ -253,11 +351,14 @@ export default function Goals() {
 
         <div className="flex flex-wrap items-center gap-1.5 overflow-x-auto pb-1 md:pb-0">
           {[
-            { id: 'all', label: 'All Types', icon: '🎯' },
-            { id: 'company', label: 'Company', icon: '🏢' },
-            { id: 'department', label: 'Department', icon: '🏛️' },
-            { id: 'project', label: 'Project', icon: '📁' },
-            { id: 'milestone', label: 'Milestone', icon: '🎯' },
+            { id: 'all', label: `All Types (${goals.length})`, icon: '🎯' },
+            { id: 'company', label: `Company (${goals.filter((g) => g.goal_type === 'company').length})`, icon: '🏢' },
+            { id: 'department', label: `Department (${goals.filter((g) => g.goal_type === 'department').length})`, icon: '🏛️' },
+            { id: 'project', label: `Project (${goals.filter((g) => g.goal_type === 'project').length})`, icon: '📁' },
+            { id: 'milestone', label: `Milestone (${goals.filter((g) => g.goal_type === 'milestone').length})`, icon: '🎯' },
+            ...(goals.some((g) => !KNOWN_GOAL_TYPES.includes(g.goal_type))
+              ? [{ id: 'other', label: `Other (${goals.filter((g) => !KNOWN_GOAL_TYPES.includes(g.goal_type)).length})`, icon: '✨' }]
+              : []),
           ].map((type) => (
             <button
               key={type.id}
@@ -372,6 +473,71 @@ export default function Goals() {
                 />
               </div>
 
+              <div>
+                <label htmlFor="goal-success-criteria" className="block text-sm font-medium text-gray-700 mb-1">
+                  Success Criteria (Optional)
+                </label>
+                <textarea
+                  id="goal-success-criteria"
+                  value={newGoal.successCriteria}
+                  onChange={(e) => setNewGoal({ ...newGoal, successCriteria: e.target.value })}
+                  placeholder="How will we measure that this goal is achieved?"
+                  className="input-field"
+                  rows={2}
+                />
+              </div>
+
+              {newGoal.teamId && goalTeamMembers.length > 0 && (
+                <div className="space-y-3 border-t border-gray-100 pt-3">
+                  <div>
+                    <label htmlFor="goal-owner-select" className="block text-sm font-medium text-gray-700 mb-1">
+                      Goal Owner (Optional)
+                    </label>
+                    <select
+                      id="goal-owner-select"
+                      value={newGoal.ownerId}
+                      onChange={(e) => setNewGoal({ ...newGoal, ownerId: e.target.value })}
+                      className="input-field"
+                    >
+                      <option value="">Default (Creator)</option>
+                      {goalTeamMembers.map((m) => (
+                        <option key={m.user_id} value={m.user_id}>
+                          {m.user?.full_name || m.full_name || m.username}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <span className="block text-sm font-medium text-gray-700 mb-1">
+                      Contributors ({newGoal.contributors.length})
+                    </span>
+                    <div className="max-h-28 overflow-y-auto border border-gray-200 rounded-lg p-2 space-y-1">
+                      {goalTeamMembers.map((m) => {
+                        const checked = newGoal.contributors.includes(m.user_id);
+                        return (
+                          <label key={m.user_id} className="flex items-center gap-2 text-xs text-gray-700 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() =>
+                                setNewGoal((prev) => ({
+                                  ...prev,
+                                  contributors: checked
+                                    ? prev.contributors.filter((id) => id !== m.user_id)
+                                    : [...prev.contributors, m.user_id],
+                                }))
+                              }
+                            />
+                            <span>{m.user?.full_name || m.full_name || m.username}</span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              )}
+
               <div className="flex gap-3 pt-4">
                 <button type="submit" className="btn-primary flex-1">
                   Create Goal
@@ -407,6 +573,50 @@ export default function Goals() {
           goalId={selectedDetailGoalId}
           onClose={() => setSelectedDetailGoalId(null)}
         />
+      )}
+
+      {/* Delete Goal Confirmation Modal */}
+      {goalPendingDelete && (
+        <div
+          className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-goal-title"
+          data-testid="delete-goal-modal"
+        >
+          <div className="pro-card p-6 w-full max-w-md bg-white rounded-2xl space-y-4">
+            <h2 id="delete-goal-title" className="text-lg font-bold text-gray-900">
+              Delete Goal
+            </h2>
+            <p className="text-sm text-gray-600">
+              Are you sure you want to delete <strong>{goalPendingDelete.title}</strong>? This action cannot be undone.
+            </p>
+            {deleteGoalError && (
+              <div role="alert" className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg p-2.5">
+                {deleteGoalError}
+              </div>
+            )}
+            <div className="flex justify-end gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setGoalPendingDelete(null)}
+                disabled={deletingGoal}
+                className="btn-secondary text-sm"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmDeleteGoal}
+                disabled={deletingGoal}
+                data-testid="confirm-delete-goal-btn"
+                className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold rounded-lg disabled:opacity-50"
+              >
+                {deletingGoal ? 'Deleting...' : 'Delete Goal'}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

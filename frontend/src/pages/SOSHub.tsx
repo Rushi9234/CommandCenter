@@ -6,6 +6,7 @@ import { useRealtime, type RealtimeEvent } from '../hooks/useRealtime';
 import * as api from '../services/api';
 import WorkActivityTimeline from '../components/WorkActivityTimeline';
 import { useToast } from '../hooks/useToast';
+import ContextualQuickGuide from '../components/common/ContextualQuickGuide';
 
 export default function SOSHub() {
   const { user } = useAuth();
@@ -406,9 +407,12 @@ export default function SOSHub() {
               <h1 className="text-2xl font-bold text-gray-900">SOS Hub</h1>
               <p className="text-gray-600 mt-1">Get help with blockers and challenges</p>
             </div>
-            <button onClick={() => setShowCreateModal(true)} className="btn-primary">
-              🆘 Report Blocker
-            </button>
+            <div className="flex items-center gap-2.5">
+              <ContextualQuickGuide pageKey="sos" />
+              <button onClick={() => setShowCreateModal(true)} className="btn-primary">
+                🆘 Report Blocker
+              </button>
+            </div>
           </div>
         </div>
       </div>

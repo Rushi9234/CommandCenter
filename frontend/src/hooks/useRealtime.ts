@@ -48,12 +48,8 @@ export const useRealtime = (onEvent: (event: RealtimeEvent) => void) => {
     listeners.add(listener);
 
     const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-    if (!document.hidden) {
-      if (token) {
-        client.ensureToken(token);
-      } else {
-        client.start();
-      }
+    if (!document.hidden && token) {
+      client.ensureToken(token);
     }
 
     return () => {

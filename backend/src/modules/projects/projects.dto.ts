@@ -29,6 +29,12 @@ export const analyzeProjectSchema = z.object({
 // this product's model while closing the unbounded-array shape.
 const MAX_TASK_REFERENCE_ARRAY_LENGTH = 50;
 
+export const subtaskItemSchema = z.object({
+  id: z.string().min(1).max(100),
+  title: requiredString('Subtask title is required', 1, 200),
+  completed: z.boolean().default(false),
+});
+
 export const createTaskSchema = z.object({
   title: requiredString('Task title is required', 1, 255),
   description: z.string().max(5000).optional(),
@@ -37,6 +43,10 @@ export const createTaskSchema = z.object({
   reviewer: z.string().optional(),
   dependencies: z.array(z.string()).max(MAX_TASK_REFERENCE_ARRAY_LENGTH).optional(),
   priority: z.string().optional(),
+  due_date: optionalDateString(),
+  deadline: optionalDateString(),
+  subtasks: z.array(subtaskItemSchema).max(50).optional(),
+  sort_order: z.number().int().min(0).max(100000).optional(),
   goalId: z.string().uuid().nullable().optional(),
   goal_id: z.string().uuid().nullable().optional(),
 });
@@ -83,6 +93,10 @@ export const updateTaskSchema = z
     dependencies: z.array(z.string().uuid()).max(MAX_TASK_REFERENCE_ARRAY_LENGTH),
     status: z.enum(['todo', 'assigned', 'in_progress', 'review', 'done', 'submitted_for_review', 'changes_requested', 'pending']),
     priority: z.enum(['low', 'medium', 'high']),
+    due_date: optionalDateString(),
+    deadline: optionalDateString(),
+    subtasks: z.array(subtaskItemSchema).max(50),
+    sort_order: z.number().int().min(0).max(100000),
     goal_id: z.string().uuid().nullable(),
     goalId: z.string().uuid().nullable(),
     expected_updated_at: z.string().optional(),

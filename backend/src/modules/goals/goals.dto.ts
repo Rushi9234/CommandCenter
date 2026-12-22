@@ -8,6 +8,9 @@ export const createGoalSchema = z.object({
   parentGoalId: optionalUuid('Invalid UUID'),
   targetDate: optionalDateString(),
   teamId: optionalUuid('Invalid UUID'),
+  ownerId: optionalUuid('Invalid owner UUID'),
+  contributors: z.array(z.string().uuid()).max(50).optional(),
+  successCriteria: optionalString(2000),
 });
 
 // Milestone 35: was z.record(z.any()) -- any body key reached
@@ -39,6 +42,9 @@ export const updateGoalSchema = z
     progress: z.number().int().min(0).max(100),
     parent_goal_id: z.preprocess((val) => (val === '' ? null : val), z.string().uuid().nullable().optional()),
     target_date: optionalDateString(),
+    owner_id: z.string().uuid().nullable().optional(),
+    contributors: z.array(z.string().uuid()).max(50).optional(),
+    success_criteria: optionalString(2000),
   })
   .partial();
 

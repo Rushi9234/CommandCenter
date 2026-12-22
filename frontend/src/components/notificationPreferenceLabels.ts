@@ -12,6 +12,7 @@ export const NOTIFICATION_PREFERENCE_LABELS: Record<string, string> = {
   blocker: 'Blockers & SOS alerts',
   guidance: 'Guidance & leadership recommendations',
   chat_message: 'Chat messages',
+  mention: '@Mentions in chat',
   password_change: 'Password security alerts',
   email_change: 'Email security alerts',
   phone_verification: 'Phone verification alerts',

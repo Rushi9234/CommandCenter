@@ -368,4 +368,16 @@ describe('Pulse — Personal Daily Work History (Milestone 53)', () => {
     await waitFor(() => expect(api.getMyLogs).toHaveBeenCalledWith(30));
     expect(screen.getByText('Add New Log')).toBeInTheDocument();
   });
+
+  it('syncs ?teamId= in URL and clarifies Personal Work Log vs Team Standup + Team Activity Feed', async () => {
+    render(
+      <MemoryRouter initialEntries={['/pulse?teamId=team-a']}>
+        <Pulse />
+      </MemoryRouter>
+    );
+    await waitFor(() => expect(api.getTeamWorkSubmissions).toHaveBeenCalledWith('team-a'));
+    expect(screen.getByText('Personal Work Log')).toBeInTheDocument();
+    expect(screen.getByText('Team Standup')).toBeInTheDocument();
+    expect(screen.getByTestId('team-activity-feed-section')).toBeInTheDocument();
+  });
 });

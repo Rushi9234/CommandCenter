@@ -714,9 +714,9 @@ export default function Profile() {
         <div className="h-32 bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 relative" />
 
         <div className="px-6 pb-6 pt-0 relative">
-          <div className="flex flex-col sm:flex-row items-center sm:items-end gap-5 -mt-16 mb-4">
+          <div className="flex flex-col sm:flex-row items-center sm:items-end gap-5 pt-3 mb-4">
             {/* Avatar with Hover Change Overlay */}
-            <div className="relative group">
+            <div className="relative group -mt-14 shrink-0">
               <div className="w-28 h-28 rounded-full border-4 border-white shadow-md overflow-hidden bg-white">
                 <Avatar
                   src={profile.avatar_url || undefined}

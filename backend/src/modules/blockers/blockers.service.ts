@@ -241,6 +241,19 @@ export class BlockersService {
       // Publish realtime event for blocker resolution. The event carries
       // the teamId so subscribers can update/refetch the blocker list.
       realtimeProvider.publish(createRealtimeEvent('blocker.resolved', { teamId: updated.team_id }));
+    } else if (updated && !resolving && updates.urgency === 'critical') {
+      await notificationsService.notifyTeamMembersByRole(
+        updated.team_id,
+        ['owner', 'admin', 'manager'],
+        {
+          category: 'blocker.escalated',
+          preferenceGroup: 'blocker',
+          title: 'Critical blocker escalated',
+          message: `"${updated.title}" was escalated to critical urgency`,
+          blockerId,
+        },
+        userId
+      );
     }
 
     return updated;

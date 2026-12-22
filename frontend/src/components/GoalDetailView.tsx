@@ -3,6 +3,8 @@ import { motion } from 'framer-motion';
 import * as api from '../services/api';
 import StatusBadge from './common/StatusBadge';
 import WorkActivityTimeline from './WorkActivityTimeline';
+import WorkItemGuidanceHistory from './WorkItemGuidanceHistory';
+import PrivacyVisibilityBadge from './common/PrivacyVisibilityBadge';
 
 export interface GoalDetailViewProps {
   goalId: string;
@@ -386,6 +388,18 @@ export const GoalDetailView: React.FC<GoalDetailViewProps> = ({ goalId, onClose 
                 ))}
               </div>
             )}
+          </div>
+
+          <div className="space-y-3 pt-2 border-t border-slate-100">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-slate-500">Visibility Boundary</span>
+              <PrivacyVisibilityBadge scope={goal.team_id ? 'team' : 'private'} />
+            </div>
+            <WorkItemGuidanceHistory
+              contextType="goal"
+              contextId={goal.goal_id}
+              teamId={goal.team_id}
+            />
           </div>
         </div>
 

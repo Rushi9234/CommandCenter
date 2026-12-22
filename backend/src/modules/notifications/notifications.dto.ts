@@ -30,6 +30,7 @@ export const NOTIFICATION_PREFERENCE_KEYS = [
   // whether from a direct or a team conversation -- one coarse group,
   // like every other preference here, not a per-conversation toggle.
   'chat_message',
+  'mention',
   'guidance',
   'goal_review',
   'support_ticket',

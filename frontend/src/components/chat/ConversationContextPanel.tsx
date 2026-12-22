@@ -198,6 +198,24 @@ export default function ConversationContextPanel({
                 </button>
               </div>
             </div>
+            <div className="mt-2.5 pt-2.5 border-t border-slate-200/70 flex flex-col gap-1.5">
+              <button
+                type="button"
+                onClick={() => navigate('/projects')}
+                className="text-[11px] font-semibold text-slate-700 hover:text-indigo-700 flex items-center justify-between px-2 py-1 rounded-lg hover:bg-white transition-colors cursor-pointer"
+              >
+                <span>View Projects</span>
+                <span aria-hidden="true">→</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/sos')}
+                className="text-[11px] font-semibold text-rose-600 hover:text-rose-700 flex items-center justify-between px-2 py-1 rounded-lg hover:bg-rose-50/70 transition-colors cursor-pointer"
+              >
+                <span>Raise SOS Blocker</span>
+                <span aria-hidden="true">→</span>
+              </button>
+            </div>
           </div>
         )}
 

@@ -3,6 +3,7 @@ import { Router, Request, Response } from 'express';
 import * as authController from '../controllers/authController';
 import * as oauthController from '../controllers/oauthController';
 import { runMaintenanceCleanup } from '../jobs/cleanupRefreshTokens';
+import { projectsService } from '../modules/projects/projects.service';
 import { asyncHandler } from '../common/middleware/asyncHandler';
 import { validate } from '../common/middleware/validate';
 import { getRateLimitProvider } from '../common/rateLimit/rateLimitProviderFactory';
@@ -40,6 +41,9 @@ import analyticsRoutes from '../modules/analytics/analytics.routes';
 import helpRoutes from './help.routes';
 import feedbackRoutes from '../modules/feedback/feedback.routes';
 import adminAnalyticsRoutes from '../modules/admin/adminAnalytics.routes';
+import searchRoutes from '../modules/search/search.routes';
+import livingCommandCenterRoutes from '../modules/livingCommandCenter/livingCommandCenter.routes';
+import connectorsRoutes from '../modules/connectors/connectors.routes';
 
 import { authenticate } from '../middleware/auth';
 
@@ -115,6 +119,9 @@ router.use('/', analyticsRoutes);
 router.use('/help', helpRoutes);
 router.use('/', feedbackRoutes);
 router.use('/', adminAnalyticsRoutes);
+router.use('/', searchRoutes);
+router.use('/', livingCommandCenterRoutes);
+router.use('/', connectorsRoutes);
 
 // BUG-11: Vercel Cron maintenance endpoint (fail-closed if CRON_SECRET is unset)
 router.get(
@@ -133,7 +140,8 @@ router.get(
     }
 
     const summary = await runMaintenanceCleanup();
-    return res.json({ success: true, data: summary });
+    const dueReminders = await projectsService.sendDueDateReminders();
+    return res.json({ success: true, data: { ...summary, dueReminders } });
   })
 );
 

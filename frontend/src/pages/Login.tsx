@@ -58,51 +58,70 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 via-white to-indigo-50 p-4">
+    <div className="min-h-screen flex items-center justify-center bg-[#F4F6FA] p-4 sm:p-6">
       <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.5, ease: "easeOut" }}
-        className="w-full max-w-md"
+        initial={{ opacity: 0, y: 14 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.35, ease: 'easeOut' }}
+        className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 bg-white border border-slate-200/80 rounded-2xl shadow-xl overflow-hidden"
       >
-        <div className="text-center mb-8">
-          <motion.div
-            initial={{ scale: 0, rotate: -180 }}
-            animate={{ scale: 1, rotate: 0 }}
-            transition={{ delay: 0.2, type: "spring", stiffness: 200 }}
-            className="w-16 h-16 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg"
-          >
-            <span className="text-white font-bold text-2xl">CC</span>
-          </motion.div>
-          <motion.h1
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.3 }}
-            className="text-3xl font-bold text-gray-900"
-          >
-            Welcome Back
-          </motion.h1>
-          <motion.p
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.4 }}
-            className="text-gray-600 mt-2"
-          >
-            Sign in to continue to CommandCenter
-          </motion.p>
+        {/* Left Midnight Navy Brand & Illustration Panel (Figma 07 — Auth) */}
+        <div className="hidden lg:flex lg:col-span-6 bg-[#0D1628] text-white p-8 flex-col justify-between relative overflow-hidden">
+          <div className="space-y-4 relative z-10">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-xl flex items-center justify-center shadow-md">
+                <span className="text-white font-bold text-sm">CC</span>
+              </div>
+              <div>
+                <div className="text-sm font-bold text-white leading-tight">CommandCenter</div>
+                <div className="text-[10px] font-semibold tracking-widest uppercase text-slate-400">
+                  Proof-First Execution
+                </div>
+              </div>
+            </div>
+
+            <div className="pt-2">
+              <h2 className="text-2xl font-bold tracking-tight text-white leading-snug">
+                CommandCenter
+              </h2>
+              <p className="text-sm text-slate-300 mt-2 leading-relaxed">
+                Sign in to continue to CommandCenter.
+              </p>
+            </div>
+
+            <div className="rounded-xl overflow-hidden border border-white/10 bg-[#091120] shadow-lg mt-2">
+              <img
+                src="/login-hero.jpg"
+                alt="CommandCenter workspace"
+                className="w-full h-56 object-cover"
+              />
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between pt-6 border-t border-white/10 text-xs text-slate-400 relative z-10">
+            <span>Secure authentication powered by JWT</span>
+          </div>
         </div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.5 }}
-          className="pro-card p-8 shadow-xl"
-        >
+        {/* Right Sign-In Form Panel */}
+        <div className="lg:col-span-6 p-6 sm:p-10 flex flex-col justify-center">
+          <div className="flex items-center gap-2.5 mb-6 lg:hidden">
+            <div className="w-9 h-9 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-xl flex items-center justify-center shadow-sm">
+              <span className="text-white font-bold text-sm">CC</span>
+            </div>
+            <span className="text-base font-bold text-slate-900">CommandCenter</span>
+          </div>
+
+          <div className="mb-6">
+            <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Welcome Back</h1>
+            <p className="text-sm text-slate-500 mt-1">Sign in to continue to CommandCenter</p>
+          </div>
+
           {successMessage && (
             <motion.div
-              initial={{ opacity: 0, x: -20 }}
+              initial={{ opacity: 0, x: -12 }}
               animate={{ opacity: 1, x: 0 }}
-              className="alert alert-success mb-6 text-sm bg-green-50 border border-green-200 text-green-800 p-3 rounded-xl"
+              className="alert alert-success mb-5 text-sm bg-green-50 border border-green-200 text-green-800 p-3 rounded-xl"
             >
               {successMessage}
             </motion.div>
@@ -110,9 +129,9 @@ export default function Login() {
 
           {infoMessage && (
             <motion.div
-              initial={{ opacity: 0, x: -20 }}
+              initial={{ opacity: 0, x: -12 }}
               animate={{ opacity: 1, x: 0 }}
-              className="alert alert-info mb-6 text-sm bg-blue-50 border border-blue-200 text-blue-800 p-3 rounded-xl"
+              className="alert alert-info mb-5 text-sm bg-blue-50 border border-blue-200 text-blue-800 p-3 rounded-xl"
             >
               {infoMessage}
             </motion.div>
@@ -120,9 +139,9 @@ export default function Login() {
 
           {mappedError && (
             <motion.div
-              initial={{ opacity: 0, x: -20 }}
+              initial={{ opacity: 0, x: -12 }}
               animate={{ opacity: 1, x: 0 }}
-              className="alert alert-error mb-6 text-sm flex flex-col gap-2"
+              className="alert alert-error mb-5 text-sm flex flex-col gap-2"
             >
               <span>{mappedError.message}</span>
               {mappedError.isUnverified && (
@@ -136,9 +155,9 @@ export default function Login() {
             </motion.div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-sm font-medium text-gray-700 mb-1.5">
                 Email Address
               </label>
               <input
@@ -153,7 +172,7 @@ export default function Login() {
             </div>
 
             <div>
-              <div className="flex items-center justify-between mb-2">
+              <div className="flex items-center justify-between mb-1.5">
                 <label className="block text-sm font-medium text-gray-700">
                   Password
                 </label>
@@ -236,16 +255,7 @@ export default function Login() {
               </Link>
             </p>
           </div>
-        </motion.div>
-
-        <motion.p
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.7 }}
-          className="text-center text-sm text-gray-500 mt-6"
-        >
-          Secure authentication powered by JWT
-        </motion.p>
+        </div>
       </motion.div>
     </div>
   );

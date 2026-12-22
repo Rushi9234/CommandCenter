@@ -1,0 +1,730 @@
+\documentclass[aspectratio=169,10pt]{beamer}
+
+\usepackage[utf8]{inputenc}
+\usepackage[scaled=0.95]{helvet}
+\usepackage{courier}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{colortbl}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, fit, backgrounds, calc}
+
+% Exact MIT AOE / VendorSphere Editorial Palette
+\definecolor{NavyDark}{HTML}{0F2942}
+\definecolor{TealAccent}{HTML}{006B5E}
+\definecolor{TealLight}{HTML}{E6F3F1}
+\definecolor{SlateBody}{HTML}{334155}
+\definecolor{MutedGray}{HTML}{64748B}
+\definecolor{LineGray}{HTML}{CBD5E1}
+\definecolor{CardBg}{HTML}{F8FAFC}
+\definecolor{WarnAmber}{HTML}{B45309}
+\definecolor{WarnBg}{HTML}{FEF3C7}
+\definecolor{OkGreen}{HTML}{047857}
+\definecolor{OkBg}{HTML}{D1FAE5}
+\definecolor{RiskRed}{HTML}{B91C1C}
+\definecolor{RiskBg}{HTML}{FEE2E2}
+
+\usetheme{default}
+\usecolortheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize items}[circle]
+\setbeamercolor{itemize item}{fg=TealAccent}
+\setbeamercolor{normal text}{fg=SlateBody,bg=white}
+\setbeamercolor{frametitle}{fg=NavyDark}
+
+% Column helpers for clean ragged-right tables without stretched spaces
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+% Clean margin geometry matching 16:9 widescreen (16cm x 9cm)
+\setbeamersize{text margin left=0.85cm, text margin right=0.85cm}
+
+% Suppress default headline/footline; custom slide chrome helpers used per slide
+\setbeamertemplate{headline}{}
+\setbeamertemplate{footline}{}
+
+% Helper macros for VendorSphere Final Jury exact visual grammar
+\newcommand{\SlideChrome}[3]{%
+  \vspace*{0.04cm}%
+  {\fontsize{7.5}{9}\selectfont\bfseries\color{TealAccent}\MakeUppercase{#1}}\par
+  \vspace{0.05cm}%
+  {\fontsize{17.5}{20.5}\selectfont\bfseries\color{NavyDark}#2}\par
+  \vspace{0.14cm}%
+}
+
+\newcommand{\SlideFooter}[1]{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \draw[LineGray,line width=0.5pt]
+      ([xshift=0.85cm,yshift=0.62cm]current page.south west) --
+      ([xshift=-0.85cm,yshift=0.62cm]current page.south east);
+    \node[anchor=east,font=\bfseries\fontsize{8}{10}\selectfont,text=TealAccent]
+      at ([xshift=-0.85cm,yshift=0.35cm]current page.south east) {#1};
+  \end{tikzpicture}%
+}
+
+\newcommand{\EyebrowFooter}[2]{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \draw[LineGray,line width=0.5pt]
+      ([xshift=0.85cm,yshift=0.62cm]current page.south west) --
+      ([xshift=-0.85cm,yshift=0.62cm]current page.south east);
+    \node[anchor=west,font=\fontsize{7.5}{9}\selectfont,text=MutedGray]
+      at ([xshift=0.85cm,yshift=0.35cm]current page.south west) {#1};
+    \node[anchor=east,font=\bfseries\fontsize{8}{10}\selectfont,text=TealAccent]
+      at ([xshift=-0.85cm,yshift=0.35cm]current page.south east) {#2};
+  \end{tikzpicture}%
+}
+
+\begin{document}
+
+% ==============================================================================
+% SLIDE 01: TITLE SLIDE
+% ==============================================================================
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture,overlay]
+    % Top MIT AOE logo centered (flattened RGB white canvas)
+    \node[anchor=north] at ([yshift=-0.40cm]current page.north)
+      {\includegraphics[height=1.08cm]{assets/mit_aoe_logo.png}};
+    % Top-right course label
+    \node[anchor=north east,font=\bfseries\fontsize{8.5}{10}\selectfont,text=TealAccent]
+      at ([xshift=-0.85cm,yshift=-0.62cm]current page.north east)
+      {SYSTEM DESIGN \quad/\quad FINAL JURY};
+    % Department
+    \node[anchor=north,font=\bfseries\fontsize{11}{13}\selectfont,text=NavyDark]
+      at ([yshift=-1.68cm]current page.north)
+      {Department of Computer Engineering};
+    % Main Title
+    \node[anchor=north,font=\bfseries\fontsize{30}{34}\selectfont,text=NavyDark]
+      at ([yshift=-2.52cm]current page.north)
+      {CommandCenter};
+    % Subtitle
+    \node[anchor=north,font=\fontsize{16}{20}\selectfont,text=NavyDark]
+      at ([yshift=-3.68cm]current page.north)
+      {Project Tracking \& Collaboration Dashboard};
+    % Horizontal Teal Accent Line
+    \draw[TealAccent,line width=1.1pt]
+      ([xshift=0.95cm,yshift=-4.75cm]current page.north west) --
+      ([xshift=-0.95cm,yshift=-4.75cm]current page.north east);
+    % Left: Guide block
+    \node[anchor=north west,align=left,font=\fontsize{11}{15}\selectfont,text=NavyDark]
+      at ([xshift=1.10cm,yshift=-5.35cm]current page.north west) {%
+        \textbf{Guide:}\\[0.20cm]
+        \textbf{Ms.\ Pranali P.\ Lokhande}\\
+        {\fontsize{9.2}{12}\selectfont\color{MutedGray}System Design Course Instructor}\\
+        {\fontsize{9.2}{12}\selectfont\color{MutedGray}(Course Code: 2304411T)}%
+      };
+    % Right: 5 Team Members + PRNs (Group 27)
+    \node[anchor=north east,align=left,font=\fontsize{10.5}{14.5}\selectfont,text=NavyDark]
+      at ([xshift=-1.10cm,yshift=-5.20cm]current page.north east) {%
+        \begin{tabular}{@{}l@{\hspace{1.2cm}}r@{}}
+          \textbf{Rahul Atkare} & \color{MutedGray}202301040008 \\
+          \textbf{Akash Bhuyan} & \color{MutedGray}202301040126 \\
+          \textbf{Rushikesh Kedar} & \color{MutedGray}202301040153 \\
+          \textbf{Sujal Khandelwal} & \color{MutedGray}202301040154 \\
+          \textbf{Kaushik Chute} & \color{MutedGray}202301040175 \\
+        \end{tabular}
+      };
+    \node[anchor=south west,font=\fontsize{8}{10}\selectfont,text=MutedGray]
+      at ([xshift=1.45cm,yshift=0.45cm]current page.south west)
+      {Group 27 \quad\textbar\quad Academic Year 2026--2027};
+  \end{tikzpicture}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 02: INDEX
+% ==============================================================================
+\begin{frame}[t,plain]
+  \SlideChrome{COMMANDCENTER}{Index}{}
+  \vspace{0.05cm}
+  \renewcommand{\arraystretch}{1.32}
+  \begin{tabularx}{\textwidth}{@{}L{0.9cm}Y@{}}
+    \textbf{\color{TealAccent}1} & {\normalsize\color{NavyDark}Introduction, problem statement and project objectives} \\
+    \arrayrulecolor{LineGray}\hline
+    \textbf{\color{TealAccent}2} & {\normalsize\color{NavyDark}System architecture, database design and concurrency integrity} \\
+    \hline
+    \textbf{\color{TealAccent}3} & {\normalsize\color{NavyDark}Serverless real-time SSE, AI copilot and RAG tools} \\
+    \hline
+    \textbf{\color{TealAccent}4} & {\normalsize\color{NavyDark}User interface, interaction design and WCAG 2.2 accessibility} \\
+    \hline
+    \textbf{\color{TealAccent}5} & {\normalsize\color{NavyDark}Usability evaluation, security controls and engineering validation} \\
+    \hline
+    \textbf{\color{TealAccent}6} & {\normalsize\color{NavyDark}Project demonstration and product roadmap} \\
+    \hline
+    \textbf{\color{TealAccent}7} & {\normalsize\color{NavyDark}Conclusion, references and questions} \\
+    \hline
+  \end{tabularx}
+  \SlideFooter{02}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 03: PROJECT OVERVIEW / INTRODUCTION
+% ==============================================================================
+\begin{frame}[t,plain]
+  \SlideChrome{PROJECT OVERVIEW}{Introduction}{}
+  \begin{columns}[T]
+    \begin{column}{0.43\textwidth}
+      \vspace{0.05cm}
+      {\fontsize{9.6}{13.2}\selectfont\color{SlateBody}
+      \textbf{\color{NavyDark}CommandCenter} is a unified project tracking and team collaboration platform built without surveillance-style monitoring.\par
+      \vspace{0.18cm}
+      \begin{itemize}\setlength\itemsep{0.14cm}
+        \item \textbf{\color{NavyDark}Teams \& Classrooms:} Two-level hierarchy connecting coordinators, team leaders, and contributors.
+        \item \textbf{\color{NavyDark}Daily Work Transparency:} Private personal logs (\emph{The Pulse}) paired with user-confirmed team daily submissions.
+        \item \textbf{\color{NavyDark}SOS Hub \& AI Copilot:} Historical blocker resolution, explainable attention telemetry, and RBAC-scoped AI tools.
+      \end{itemize}}
+    \end{column}
+    \begin{column}{0.53\textwidth}
+      \begin{center}
+        \fboxsep=1pt\fbox{\includegraphics[width=\linewidth]{assets/03_alice_overview_dashboard.png}}
+      \end{center}
+    \end{column}
+  \end{columns}
+  \EyebrowFooter{Overview Dashboard with Context-Aware AI Work Copilot}{03}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 04: PROBLEM STATEMENT & OBJECTIVES
+% ==============================================================================
+\begin{frame}[t,plain]
+  \SlideChrome{PROJECT GOALS}{Problem Statement \& Engineering Objectives}{}
+  {\fontsize{9.5}{13}\selectfont\color{SlateBody}
+  \emph{How can distributed student and engineering teams track daily execution, unblock technical issues, and give coordinators cohort visibility without fragmented tools or invasive surveillance?}\par}
+  \vspace{0.18cm}
+  \renewcommand{\arraystretch}{1.24}
+  {\fontsize{8.9}{12}\selectfont
+  \begin{tabularx}{\textwidth}{@{}L{5.6cm}Y@{}}
+    \toprule
+    \textbf{\color{NavyDark}Observed Problem} & \textbf{\color{TealAccent}CommandCenter Engineering Objective} \\
+    \midrule
+    Status updates scattered across chat apps, docs, and static boards & Unify \textbf{Daily Work Entries}, \textbf{Kanban Tasks}, and \textbf{Goal Trees} on one PostgreSQL schema (\textbf{31 tables}). \\
+    Silent overwrites when two teammates edit a task simultaneously & Enforce millisecond-precision \textbf{Optimistic Concurrency Control} (\texttt{expected\_updated\_at} $\rightarrow$ HTTP \texttt{409}). \\
+    Serverless deployments drop WebSockets and PgBouncer drops \texttt{LISTEN/NOTIFY} & Build a durable \textbf{PostgreSQL SSE event bus} with \texttt{BIGSERIAL} cursors and \texttt{Last-Event-ID} replay. \\
+    Recurring blockers solved repeatedly in silos; ungrounded AI risks data leaks & Deliver \textbf{SOS Hub Knowledge Match} plus \textbf{8 RBAC-gated AI tools} with PII masking. \\
+    \bottomrule
+  \end{tabularx}}
+  \SlideFooter{04}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 05: SYSTEM ARCHITECTURE
+% ==============================================================================
+\begin{frame}[t,plain]
+  \SlideChrome{SYSTEM ARCHITECTURE}{A modular monolith keeps workspace workflows consistent}{}
+  \begin{columns}[T]
+    \begin{column}{0.65\textwidth}
+      \centering
+      \begin{tikzpicture}[
+        scale=0.68, transform shape,
+        box/.style={draw=NavyDark, line width=0.7pt, rounded corners=2pt, fill=white, align=center, font=\fontsize{8}{10}\selectfont, inner sep=4pt},
+        modbox/.style={draw=TealAccent, line width=0.6pt, rounded corners=2pt, fill=CardBg, align=center, text width=3.05cm, font=\fontsize{7.4}{9.4}\selectfont, inner sep=3.5pt, minimum height=1.22cm},
+        arr/.style={->, >=Latex, NavyDark, line width=0.7pt},
+        biarr/.style={<->, >=Latex, NavyDark, line width=0.7pt}
+      ]
+        % React Client
+        \node[box, text width=9.6cm, minimum height=0.80cm] (fe) at (0, 5.75)
+          {\textbf{React 18 + TypeScript SPA (Vite 5.1, 22 Lazy Routes)}\\
+           Classic Light / New Midnight Themes \textbullet\ Axios Refresh Mutex \textbullet\ SSE Client};
+
+        % Express Boundary
+        \draw[NavyDark, line width=0.9pt] (-5.35, 0.05) rectangle (5.35, 4.70);
+        \node[font=\bfseries\fontsize{8.3}{10}\selectfont, text=NavyDark] at (0, 4.44)
+          {Express Modular Monolith (Node.js 20, TypeScript, 24 Modules, 169 Routes)};
+
+        % Middleware Chain
+        \node[box, text width=9.9cm, minimum height=0.65cm] (mw) at (0, 3.68)
+          {Middleware: \texttt{requestId} $\rightarrow$ \texttt{helmet} $\rightarrow$ \texttt{cors} $\rightarrow$ \texttt{rateLimit}\\
+           $\rightarrow$ \texttt{authenticate (pwv/ecv)} $\rightarrow$ \texttt{RBAC} $\rightarrow$ \texttt{Zod DTOs}};
+
+        % Modules row
+        \node[modbox] (m1) at (-3.45, 2.18) {\textbf{Identity \& Security}\\Auth, Dual OTP, OAuth PKCE\\Users, Privacy, Audit};
+        \node[modbox] (m2) at (0, 2.18) {\textbf{Core Work Execution}\\Teams, Classrooms, Projects\\Tasks (OCC), Goals, Guidance};
+        \node[modbox] (m3) at (3.45, 2.18) {\textbf{Transparency \& AI}\\Pulse Logs, DailyWork, SOS\\Chat V1, Copilot (8 Tools)};
+
+        % Data Access Layer
+        \node[box, text width=9.9cm, minimum height=0.50cm] (repo) at (0, 0.70)
+          {Repositories (\texttt{buildSetClause} Allowlists, Parameterized \texttt{pg} SQL) \& Providers};
+
+        % Bottom Persistence & External
+        \node[box, fill=TealLight, text width=3.15cm, minimum height=0.95cm] (pg) at (-3.45, -0.92)
+          {\textbf{PostgreSQL 16 (Neon)}\\31 Tables, 39 Migrations\\\texttt{realtime\_events} \& \texttt{rate\_limits}};
+        \node[box, text width=2.95cm, minimum height=0.95cm] (ai) at (0, -0.92)
+          {\textbf{LLM Providers}\\Groq (\texttt{qwen3.8-27b})\\Fallback: Gemini 2.5 Flash};
+        \node[box, text width=3.05cm, minimum height=0.95cm] (ext) at (3.45, -0.92)
+          {\textbf{Storage \& Delivery}\\Vercel Blob / DB \texttt{BYTEA}\\Resend / SMTP / Console};
+
+        \draw[biarr] (fe) -- node[right,font=\fontsize{7}{8}\selectfont]{HTTPS / JSON + SSE} (0, 4.70);
+        \draw[arr] (mw.south -| m1) -- (m1.north);
+        \draw[arr] (mw.south) -- (m2.north);
+        \draw[arr] (mw.south -| m3) -- (m3.north);
+        \draw[arr] (m1.south) -- (repo.north -| m1);
+        \draw[arr] (m2.south) -- (repo.north);
+        \draw[arr] (m3.south) -- (repo.north -| m3);
+        \draw[biarr] (repo.south -| pg) -- (pg.north);
+        \draw[biarr] (repo.south) -- (ai.north);
+        \draw[biarr] (repo.south -| ext) -- (ext.north);
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \vspace{0.05cm}
+      {\fontsize{9.2}{12.5}\selectfont
+      \textbf{\color{TealAccent}React SPA}\par
+      Role-aware views for members, team leads, classroom coordinators, and admins.\par\vspace{0.22cm}
+      \textbf{\color{TealAccent}Modular Express API}\par
+      Strict 5-file pattern (\texttt{routes} $\rightarrow$ \texttt{controller} $\rightarrow$ \texttt{service} $\rightarrow$ \texttt{repository} $\rightarrow$ \texttt{dto}) prevents cross-module SQL leaks.\par\vspace{0.22cm}
+      \textbf{\color{TealAccent}PostgreSQL Core}\par
+      Single source of truth for transactional data, optimistic locking, rate limits, and SSE cursors.}
+    \end{column}
+  \end{columns}
+  \SlideFooter{05}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 06: CORE WORKFLOW — DAILY WORK TRANSPARENCY & GOVERNANCE
+% ==============================================================================
+\begin{frame}[t,plain]
+  \SlideChrome{CORE WORKFLOWS}{Daily Work Transparency Without Surveillance}{}
+  {\fontsize{9.4}{12.5}\selectfont\color{SlateBody}
+  CommandCenter separates \textbf{\color{NavyDark}private personal reflection} from \textbf{\color{NavyDark}team-shared progress confirmation}.\par}
+  \vspace{0.12cm}
+  \renewcommand{\arraystretch}{1.12}
+  {\fontsize{8.1}{10.5}\selectfont
+  \begin{tabularx}{\textwidth}{@{}L{2.85cm}L{4.2cm}L{3.5cm}Y@{}}
+    \toprule
+    \textbf{\color{NavyDark}Workflow} & \textbf{\color{NavyDark}Mechanism} & \textbf{\color{NavyDark}Database Guard} & \textbf{\color{TealAccent}Outcome} \\
+    \midrule
+    \textbf{Personal Pulse} (\texttt{daily\_logs}) & Private entries with SHA-256 \texttt{crypto\_signature} & 24-hour edit lock; IST calendar date & Updates live streak without manager snooping \\
+    \textbf{Team Daily Work} (\texttt{daily\_work\_*}) & Log up to 50 micro-entries $\rightarrow$ AI draft $\rightarrow$ Human submit & \texttt{UNIQUE(user\_id, team\_id, work\_date)} & AI assists drafting; human controls final record \\
+    \textbf{Goal Governance} (\texttt{goals}) & Member proposes goal $\rightarrow$ Leader approves; cycle check & \texttt{creation\_status} \& \texttt{wouldCreateCycle()} & $O(n)$ hierarchy rollup with zero infinite loops \\
+    \textbf{Batch \& Review} (\texttt{tasks}) & Coordinator assigns class batch; collaborator submits work & \texttt{tasksExistInProject} \& \texttt{work\_state\_history} & Auditable proof from assignment to approval \\
+    \bottomrule
+  \end{tabularx}}
+  \vspace{0.14cm}
+  \begin{beamercolorbox}[sep=4pt,rounded=true,wd=\textwidth]{block body}
+    {\fontsize{8.4}{11}\selectfont\color{NavyDark}\textbf{Timezone Policy (\texttt{Asia/Kolkata}):} Both Node.js helpers and PostgreSQL pool sessions enforce \texttt{APP\_TIMEZONE} so midnight IST submissions never misalign with UTC dates.}
+  \end{beamercolorbox}
+  \SlideFooter{06}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 07: CONCURRENCY & DATA INTEGRITY
+% ==============================================================================
+\begin{frame}[t,plain]
+  \SlideChrome{CONCURRENCY \& INTEGRITY}{Concurrent Task Updates, Capacity Gates \& Locking}{}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \centering
+      \begin{tikzpicture}[
+        scale=0.65, transform shape,
+        box/.style={draw=NavyDark, line width=0.65pt, rounded corners=2pt, fill=white, align=center, font=\fontsize{8.0}{10}\selectfont, inner sep=4pt},
+        arr/.style={->, >=Latex, NavyDark, line width=0.65pt}
+      ]
+        \node[box, fill=CardBg, text width=6.9cm] (top) at (0, 5.25)
+          {\textbf{Two Editors Read Task T1}\\{\scriptsize Both receive \texttt{updated\_at = 2026-12-14T10:00:00.123Z}}};
+        \node[box, text width=3.0cm] (a) at (-1.95, 3.65)
+          {\textbf{Client A}\\\texttt{PUT /tasks/:id}\\+ \texttt{expected\_updated\_at}};
+        \node[box, text width=3.0cm] (b) at (1.95, 3.65)
+          {\textbf{Client B}\\\texttt{PUT /tasks/:id}\\+ same timestamp};
+        \node[box, text width=6.9cm] (db) at (0, 1.92)
+          {\textbf{PostgreSQL Conditional Update}\\{\scriptsize \texttt{WHERE task\_id = \$1 AND date\_trunc('ms', updated\_at) = \$exp}}};
+        \node[box, fill=OkBg, draw=OkGreen, text width=3.0cm] (w) at (-1.95, 0.25)
+          {\textbf{\color{OkGreen}1st Commit Wins}\\HTTP \texttt{200 OK}\\New timestamp issued};
+        \node[box, fill=RiskBg, draw=RiskRed, text width=3.0cm] (l) at (1.95, 0.25)
+          {\textbf{\color{RiskRed}Stale Write Rejected}\\HTTP \texttt{409 Conflict}\\UI auto-refreshes state};
+        \draw[arr] (top.south -| a) -- (a.north);
+        \draw[arr] (top.south -| b) -- (b.north);
+        \draw[arr] (a.south) -- (db.north -| a);
+        \draw[arr] (b.south) -- (db.north -| b);
+        \draw[arr] (db.south -| w) -- (w.north);
+        \draw[arr] (db.south -| l) -- (l.north);
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      {\fontsize{8.5}{11.3}\selectfont
+      \begin{itemize}\setlength\itemsep{0.08cm}
+        \item \textbf{\color{NavyDark}Optimistic Concurrency Control (OCC):} Tasks and projects prevent silent lost updates via millisecond-truncated timestamp matching in SQL.
+        \item \textbf{\color{NavyDark}Atomic Team Capacity Gate:} \texttt{addTeamMemberIfAuthorized()} combines role hierarchy validation and \texttt{max\_team\_size} checks in one atomic \texttt{INSERT} statement (zero TOCTOU gap).
+        \item \textbf{\color{NavyDark}Partial Unique Indexes:} One pending invite per \texttt{(team, email)} and one pending join request per \texttt{(team, user)} enforced in Postgres.
+        \item \textbf{\color{NavyDark}Chat Serialization:} \texttt{chat.repository.ts} locks conversation rows via \texttt{SELECT ... FOR UPDATE} to preserve monotonic \texttt{BIGSERIAL seq} ordering.
+      \end{itemize}}
+    \end{column}
+  \end{columns}
+  \SlideFooter{07}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 08: SERVERLESS REAL-TIME ARCHITECTURE (SSE + POSTGRES)
+% ==============================================================================
+\begin{frame}[t,plain]
+  \SlideChrome{REAL-TIME INFRASTRUCTURE}{Serverless SSE Event Bus with Replay Recovery}{}
+  \vspace{0.05cm}
+  \begin{center}
+    \begin{tikzpicture}[
+      scale=0.80, transform shape,
+      stepbox/.style={draw=TealAccent, line width=0.8pt, rounded corners=3pt, fill=CardBg, align=center, text width=3.05cm, font=\fontsize{8.0}{10.2}\selectfont, minimum height=1.65cm, inner sep=4.5pt},
+      arr/.style={->, >=Latex, NavyDark, line width=0.8pt}
+    ]
+      \node[stepbox] (s1) at (0,0) {\textbf{\color{TealAccent}1. Domain Commit}\\Service publishes thin ID\\(\texttt{blocker.created},\\\texttt{project.updated})};
+      \node[stepbox] (s2) at (3.85,0) {\textbf{\color{TealAccent}2. Persist Event}\\\texttt{PostgresRealtime}\\Provider inserts row in\\\texttt{realtime\_events} w/ \texttt{seq}};
+      \node[stepbox] (s3) at (7.70,0) {\textbf{\color{TealAccent}3. Cross-Instance Poll}\\Active SSE lambdas poll\\new \texttt{seq} every 1,500 ms;\\prune rows $>$ 10 min};
+      \node[stepbox] (s4) at (11.55,0) {\textbf{\color{TealAccent}4. Client Sync}\\Browser deduplicates IDs,\\sends \texttt{Last-Event-ID} on\\reconnect, refetches state};
+      \draw[arr] (s1) -- (s2);
+      \draw[arr] (s2) -- (s3);
+      \draw[arr] (s3) -- (s4);
+    \end{tikzpicture}
+  \end{center}
+  \vspace{0.28cm}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{\color{NavyDark}Why Not WebSockets / \texttt{LISTEN/NOTIFY}?}\par
+      {\fontsize{9.5}{13.5}\selectfont
+      Vercel Serverless Functions are short-lived and cannot host stateful Socket.IO servers, while Neon's PgBouncer connection pooler drops PostgreSQL \texttt{LISTEN/NOTIFY} subscriptions.}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{\color{TealAccent}Privacy-Preserving Thin Events}\par
+      {\fontsize{9.5}{13.5}\selectfont
+      SSE frames transmit only IDs (\texttt{eventId}, \texttt{teamId}, \texttt{recipientUserId}, \texttt{conversationId})---never private message bodies---forcing clients to fetch authorized state via REST.}
+    \end{column}
+  \end{columns}
+  \SlideFooter{08}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 09: AI COPILOT, RAG & SOS HUB AUTO-RESOLVER
+% ==============================================================================
+\begin{frame}[t,plain]
+  \SlideChrome{AI FEATURES}{AI Copilot, 8 RBAC Tools \& SOS Auto-Resolver}{}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \renewcommand{\arraystretch}{1.12}
+      {\fontsize{7.4}{9.6}\selectfont\sloppy
+      \begin{tabularx}{\linewidth}{@{}L{1.85cm}Y@{}}
+        \toprule
+        \textbf{\color{NavyDark}Component} & \textbf{\color{TealAccent}Implementation} \\
+        \midrule
+        \textbf{Provider Chain} & \texttt{GroqProvider} (\texttt{qwen3.8-27b}) $\rightarrow$ fallback \texttt{GeminiProvider} (\texttt{gemini-2.5-flash}) $\rightarrow$ \texttt{NullProvider}. \\
+        \textbf{PII Guard} & \texttt{maskPII()} strips emails, phones, and IPs; \texttt{ai\_enabled} opt-out enforced per user. \\
+        \textbf{8 Allowlisted Tools} & \texttt{getMyTasks}, \texttt{getMyWorkLogs}, \texttt{getPersonalAttentionItems}, \texttt{getProjectSummary}, \texttt{getTeamSummary}, \texttt{getClassSummary}, \texttt{getClassMemberWork}, \texttt{searchProductHelp}. \\
+        \textbf{Audit Trail} & Token counts, intent, tools called, and latency logged to \texttt{ai\_query\_audit\_logs}. \\
+        \bottomrule
+      \end{tabularx}}
+    \end{column}
+    \begin{column}{0.50\textwidth}
+      \begin{center}
+        \fboxsep=1pt\fbox{\includegraphics[width=\linewidth]{assets/14_ai_blocker_resolver.png}}
+      \end{center}
+    \end{column}
+  \end{columns}
+  \EyebrowFooter{SOS Hub: Groq AI Auto-Resolver \& Historical Workspace Knowledge Match}{09}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 10: INTERFACE DESIGN / SHNEIDERMAN'S RULES
+% ==============================================================================
+\begin{frame}[t,plain]
+  \SlideChrome{INTERFACE DESIGN \quad/\quad SHNEIDERMAN'S RULES}{Work Activity, Visual Consistency \& Error Prevention}{}
+  \begin{columns}[T]
+    \begin{column}{0.43\textwidth}
+      \vspace{0.08cm}
+      {\fontsize{9.6}{13.5}\selectfont
+      \textbf{\color{TealAccent}Informative Feedback}\par
+      Live SSE toasts confirm task/blocker updates; daily streak, impact score, and submission counters update visibly.\par\vspace{0.22cm}
+      \textbf{\color{TealAccent}Consistency}\par
+      Unified sidebar navigation, shared status badges, and persistent \textbf{Classic Light} vs \textbf{New Midnight} themes.\par\vspace{0.22cm}
+      \textbf{\color{TealAccent}Error Prevention}\par
+      Post-submission work entries lock against tampering; \texttt{409} edit conflicts trigger automatic refresh rather than overwriting.}
+    \end{column}
+    \begin{column}{0.53\textwidth}
+      \begin{center}
+        \fboxsep=1pt\fbox{\includegraphics[width=\linewidth]{assets/02_alice_pulse_feed.png}}
+      \end{center}
+    \end{column}
+  \end{columns}
+  \EyebrowFooter{The Pulse \& Daily Work Activity View (Classic Light Theme)}{10}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 11: INTERFACE DESIGN / CLASSROOM COORDINATOR & ATTENTION MATRIX
+% ==============================================================================
+\begin{frame}[t,plain]
+  \SlideChrome{INTERFACE DESIGN \quad/\quad COORDINATOR WORKFLOW}{Classroom Velocity Matrix \& Explainable Attention Signals}{}
+  \begin{columns}[T]
+    \begin{column}{0.38\textwidth}
+      \vspace{0.06cm}
+      {\fontsize{9.4}{13.2}\selectfont
+      \textbf{\color{TealAccent}Deterministic Risk Telemetry}\par
+      8 explicit rules classify squads into \emph{On Track}, \emph{Needs Attention}, or \emph{At Risk} from blockers, stalled tasks ($>5$ days), reopened tasks, and standup gaps.\par\vspace{0.2cm}
+      \textbf{\color{TealAccent}Recognition Over Recall}\par
+      Text labels and reason pills accompany status colors so risk causes are self-explanatory.\par\vspace{0.2cm}
+      \textbf{\color{TealAccent}Coordinator Action}\par
+      One-click \textbf{Assign Work} (batch mode) and \textbf{Export Audit} (CSV / PDF).}
+    \end{column}
+    \begin{column}{0.58\textwidth}
+      \begin{center}
+        \fboxsep=1pt\fbox{\includegraphics[width=\linewidth]{assets/17_classroom_velocity_health_matrix.png}}
+      \end{center}
+    \end{column}
+  \end{columns}
+  \EyebrowFooter{Classroom Multi-Team Velocity \& Health Matrix}{11}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 12: HUMAN-COMPUTER INTERACTION / NORMAN'S ACTION CYCLE
+% ==============================================================================
+\begin{frame}[t,plain]
+  \SlideChrome{HUMAN--COMPUTER INTERACTION}{Norman's Action Cycle in Blocker Reporting \& Resolution}{}
+  \begin{columns}[T]
+    \begin{column}{0.63\textwidth}
+      \centering
+      \begin{tikzpicture}[
+        scale=0.69, transform shape,
+        nbox/.style={draw=NavyDark, line width=0.65pt, fill=white, align=center, text width=4.05cm, font=\fontsize{7.8}{9.8}\selectfont, minimum height=0.86cm, inner sep=4pt},
+        arr/.style={->, >=Latex, NavyDark, line width=0.65pt}
+      ]
+        \node[nbox, text width=5.6cm, fill=CardBg] (s1) at (0, 5.45)
+          {\textbf{1. Form a goal}\\Unblock stalled task and notify team lead};
+
+        \node[nbox] (s2) at (-2.75, 3.30) {\textbf{2. Form an intention}\\Open SOS Hub and report blocker};
+        \node[nbox] (s3) at (-2.75, 1.85) {\textbf{3. Specify the actions}\\Select task, urgency \& prior steps};
+        \node[nbox] (s4) at (-2.75, 0.40) {\textbf{4. Execute the actions}\\Submit blocker \& run AI Resolver};
+
+        \node[nbox] (s7) at (2.75, 3.30) {\textbf{7. Evaluate the result}\\Verify blocker resolved \& unblocked};
+        \node[nbox] (s6) at (2.75, 1.85) {\textbf{6. Interpret the result}\\Review root cause \& past matches};
+        \node[nbox] (s5) at (2.75, 0.40) {\textbf{5. Perceive the feedback}\\SSE toast, AI steps, resolver status};
+
+        \node[nbox, text width=5.0cm, fill=TealLight] (sys) at (0, -1.02)
+          {\textbf{System response}\\Persist blocker, notify leads, record timeline};
+
+        \draw[arr] (s1.west) -| (s2.north);
+        \draw[arr] (s2) -- (s3);
+        \draw[arr] (s3) -- (s4);
+        \draw[arr] (s4.south) |- (sys.west);
+        \draw[arr] (sys.east) -| (s5.south);
+        \draw[arr] (s5) -- (s6);
+        \draw[arr] (s6) -- (s7);
+        \draw[arr] (s7.north) |- (s1.east);
+
+        \node[font=\itshape\fontsize{7.8}{9.5}\selectfont, text=TealAccent, fill=white, inner sep=2pt] at (-2.75, 4.42) {Gulf of execution};
+        \node[font=\itshape\fontsize{7.8}{9.5}\selectfont, text=TealAccent, fill=white, inner sep=2pt] at (2.75, 4.42) {Gulf of evaluation};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.34\textwidth}
+      \vspace{0.1cm}
+      \textbf{\color{TealAccent}Bridging Execution}\par
+      {\fontsize{9.2}{13}\selectfont
+      Contextual \emph{Report Blocker} triggers, pre-populated team selectors, and Spotlight onboarding reduce friction to find the right action.\par}
+      \vspace{0.3cm}
+      \textbf{\color{TealAccent}Bridging Evaluation}\par
+      {\fontsize{9.2}{13}\selectfont
+      Instant SSE toasts, \texttt{Discussion} vs \texttt{AI Auto-Resolver} tabs, and \texttt{work\_state\_history} timeline confirm every state change clearly.}
+    \end{column}
+  \end{columns}
+  \SlideFooter{12}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 13: USABILITY EVALUATION
+% ==============================================================================
+\begin{frame}[t,plain]
+  \SlideChrome{USABILITY EVALUATION}{Usability Inspection, Walkthrough \& Verification}{}
+  \renewcommand{\arraystretch}{1.15}
+  {\fontsize{8.4}{11}\selectfont
+  \begin{tabularx}{\textwidth}{@{}L{2.85cm}L{4.25cm}Y@{}}
+    \toprule
+    \textbf{\color{NavyDark}Method} & \textbf{\color{NavyDark}Evaluation Question} & \textbf{\color{TealAccent}Observed Evidence in CommandCenter} \\
+    \midrule
+    \textbf{Heuristic Inspection} & Does the interface prevent silent state contradictions and cryptic failures? & Fixed cross-origin avatar blocking, malformed JSON \texttt{500} responses, and stale screen states missing SSE refresh. \\
+    \textbf{Cognitive Walkthrough} & Can a coordinator spot an at-risk team and issue guidance in minimal steps? & Velocity Matrix surfaces \emph{At Risk} badges immediately; \emph{Provide Guidance} \& \emph{Export Audit} link directly to context. \\
+    \textbf{Cross-Account Browser Checks} & Does session switching isolate private logs, chat threads, and notifications? & Multi-account Chrome runs verified zero state bleed across Accounts A, B, and D with zero console or network 500s. \\
+    \bottomrule
+  \end{tabularx}}
+  \vspace{0.14cm}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{\color{NavyDark}Responsive Verification (Mobile 390px)}\par
+      {\fontsize{8.9}{12.2}\selectfont
+      Verified Assign Work Batch modal, Audit Exporter, and Classroom cards on mobile viewports with collapsible navigation drawer and ESC dismissal.}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{\color{TealAccent}WCAG 2.2 Accessibility Practices}\par
+      {\fontsize{8.9}{12.2}\selectfont
+      Semantic \texttt{role="status"} loaders, \texttt{aria-label} landmarks, keyboard Escape closing, and high-contrast Classic Light \& New Midnight palettes.}
+    \end{column}
+  \end{columns}
+  \SlideFooter{13}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 14: BEFORE AND AFTER IMPROVEMENTS
+% ==============================================================================
+\begin{frame}[t,plain]
+  \SlideChrome{USABILITY \& ENGINEERING \quad/\quad BEFORE AND AFTER}{Hardening \& Performance Improvements Across Iterations}{}
+  \renewcommand{\arraystretch}{1.20}
+  {\fontsize{8.9}{11.8}\selectfont
+  \begin{tabularx}{\textwidth}{@{}L{2.85cm}L{5.1cm}Y@{}}
+    \toprule
+    \textbf{\color{NavyDark}Area} & \textbf{\color{RiskRed}Before (Initial Build)} & \textbf{\color{OkGreen}After (Hardened Release)} \\
+    \midrule
+    \textbf{JS Bundle Size} & Single monolithic entry bundle (\textbf{2,055 kB}) loading all 22 pages upfront. & Route-level \texttt{React.lazy()} splits 22 pages; entry reduced to \textbf{431 kB} (\textbf{137 kB gzip}, $\approx$79\% drop). \\
+    \textbf{Avatar Delivery} & Helmet CORP blocked cross-origin photos; Vercel serverless hit \texttt{EROFS} disk error. & Explicit \texttt{cross-origin} CORP header + Sharp cropper + PostgreSQL \texttt{BYTEA} fallback table. \\
+    \textbf{Multi-Tab Sync} & Teams, Goals, and Overview required manual refresh to reflect invites or edits. & Live SSE subscriptions + \texttt{Last-Event-ID} replay + OCC \texttt{409} conflict auto-refresh. \\
+    \textbf{Error \& DB Safety} & Malformed JSON returned HTTP \texttt{500}; Neon PgBouncer dropped \texttt{statement\_timeout}. & Centralized \texttt{errorHandler} returns \texttt{400}/\texttt{404}/\texttt{409}; pool enforces \texttt{SET statement\_timeout = 30000}. \\
+    \bottomrule
+  \end{tabularx}}
+  \SlideFooter{14}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 15: SECURITY & ACCESSIBILITY ARCHITECTURE
+% ==============================================================================
+\begin{frame}[t,plain]
+  \SlideChrome{SECURITY ARCHITECTURE}{Five-Layer Defense-in-Depth \& Privacy Controls}{}
+  \renewcommand{\arraystretch}{1.20}
+  {\fontsize{8.9}{11.8}\selectfont
+  \begin{tabularx}{\textwidth}{@{}L{3.35cm}Y@{}}
+    \toprule
+    \textbf{\color{NavyDark}Security Layer} & \textbf{\color{TealAccent}Implemented Controls in Codebase} \\
+    \midrule
+    \textbf{1. Transport \& Edge} & \texttt{helmet} headers, strict CORS origin \texttt{Set}, stacked IP (100/15m) + IP:email (10/15m) limits in \texttt{PostgresRateLimitStore}. \\
+    \textbf{2. Identity \& Sessions} & \texttt{bcrypt} cost 12 with timing-safe dummy hash, rotating \texttt{httpOnly} refresh cookies, CSRF protection, OAuth 2.0 PKCE + HMAC \texttt{state}, \texttt{pwv}/\texttt{ecv} invalidation. \\
+    \textbf{3. RBAC \& Isolation} & \texttt{requireTeamRole}, \texttt{requireTeamMembership}, \texttt{requireAccess}, \texttt{requireConversationParticipant}; private team projects default \texttt{is\_public = false}. \\
+    \textbf{4. Validation \& Uploads} & Strict Zod DTOs, \texttt{buildSetClause} allowlists, parameterized SQL, magic-byte JPG/PNG/WebP upload verification (rejects SVG XSS). \\
+    \textbf{5. Privacy \& Audit} & GDPR \texttt{exportUserData()} \& transactional \texttt{DELETE\_MY\_DATA} erasure, \texttt{security\_audit\_logs}, \texttt{ai\_query\_audit\_logs}, PII masking. \\
+    \bottomrule
+  \end{tabularx}}
+  \SlideFooter{15}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 16: ENGINEERING VALIDATION & PERFORMANCE RESULTS
+% ==============================================================================
+\begin{frame}[t,plain]
+  \SlideChrome{ENGINEERING VALIDATION}{Static Checks, Automated Suites \& Load Capacity}{}
+  \begin{columns}[T]
+    \begin{column}{0.37\textwidth}
+      \vspace{0.1cm}
+      {\fontsize{34}{38}\selectfont\bfseries\color{TealAccent}133\par}
+      {\fontsize{11}{13.5}\selectfont\bfseries\color{NavyDark}automated test files\\on disk (86 BE + 47 FE)\par}
+      \vspace{0.3cm}
+      {\fontsize{9.0}{12.5}\selectfont\color{SlateBody}
+      \textbf{\color{NavyDark}Verified Live Today:}\\
+      \texttt{npx tsc --noEmit}: \textbf{0 errors} (Backend \& Frontend)\par\vspace{0.14cm}
+      \textbf{\color{NavyDark}Recorded CI/Audit Baseline:}\\
+      Frontend Vitest: \textbf{47/47 files (489 tests)}\\
+      Base JS entry: \textbf{431 kB} (\textbf{137 kB gzip})}
+    \end{column}
+    \begin{column}{0.61\textwidth}
+      \renewcommand{\arraystretch}{1.24}
+      {\fontsize{8.1}{10.8}\selectfont
+      \begin{tabularx}{\linewidth}{@{}L{3.35cm}cY@{}}
+        \toprule
+        \textbf{\color{NavyDark}Benchmark (Neon US-East-1)} & \textbf{\color{NavyDark}Load} & \textbf{\color{TealAccent}Result} \\
+        \midrule
+        Concurrent Project Creation & 20 & \textbf{0\% err}, 493.8 ms p95 \\
+        Concurrent Team Creation & 20 & \textbf{0\% err}, 1,100 ms p95 \\
+        Notifications \& SOS Hub & 50 VUs & \textbf{0\% err}, 1,480 ms p95 \\
+        Direct Chat (\texttt{FOR UPDATE}) & 10 & \textbf{0\% err}; serializes @25+ \\
+        \bottomrule
+      \end{tabularx}}
+      \vspace{0.25cm}
+      {\fontsize{8.6}{11.8}\selectfont\color{MutedGray}
+      \textbf{Scale-to-500 Path:} Colocating API compute in AWS \texttt{us-east-1} eliminates the $\approx$250--300 ms cross-region India-to-Neon SQL round-trip bottleneck.}
+    \end{column}
+  \end{columns}
+  \SlideFooter{16}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 17: PROJECT DEMONSTRATION & ROADMAP
+% ==============================================================================
+\begin{frame}[t,plain]
+  \SlideChrome{DEMONSTRATION \& ROADMAP}{Live Jury Walkthrough \& Future Evolution}{}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \textbf{\color{NavyDark}Live Demonstration Sequence}\par\vspace{0.12cm}
+      {\fontsize{8.9}{12.5}\selectfont
+      \begin{tabularx}{\linewidth}{@{}L{0.55cm}Y@{}}
+        \textbf{\color{TealAccent}01} & \textbf{Auth \& Copilot:} Sign in, inspect Overview \& ask AI Copilot \emph{``What needs my attention?''} \\
+        \textbf{\color{TealAccent}02} & \textbf{Cohort View:} Open Classroom Velocity Matrix, inspect \emph{At Risk} team \& Export Audit. \\
+        \textbf{\color{TealAccent}03} & \textbf{Tasks \& Pulse:} Assign batch task, show OCC \texttt{409} protection \& submit Daily Work summary. \\
+        \textbf{\color{TealAccent}04} & \textbf{SOS \& Chat:} Run Groq AI Auto-Resolver on a blocker, show SSE toast \& Workspace Chat. \\
+      \end{tabularx}}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \begin{center}
+        \fboxsep=1pt\fbox{\includegraphics[width=0.96\linewidth]{assets/18_audit_report_export.png}}
+      \end{center}
+    \end{column}
+  \end{columns}
+  \vspace{0.16cm}
+  \begin{beamercolorbox}[sep=4.5pt,rounded=true,wd=\textwidth]{block body}
+    {\fontsize{8.5}{11.5}\selectfont\color{NavyDark}\textbf{Deferred / Next Phase:} Live SMS gateway (MSG91 DLT pending), TOTP 2FA (\texttt{PRIV-05}), relational \texttt{task\_contributors}/\texttt{task\_dependencies} join tables (\texttt{DATA-04}), and GitHub/Google Calendar/Discord connectors.}
+  \end{beamercolorbox}
+  \SlideFooter{17}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 18: KEY FINDINGS / CONCLUSION
+% ==============================================================================
+\begin{frame}[t,plain]
+  \SlideChrome{KEY FINDINGS}{Conclusion}{}
+  {\fontsize{10.5}{14.2}\selectfont\color{NavyDark}\textbf{CommandCenter bridges daily student/team execution with privacy-respecting engineering visibility.}\par}
+  \vspace{0.25cm}
+  \renewcommand{\arraystretch}{1.32}
+  {\fontsize{9.2}{12.5}\selectfont
+  \begin{tabularx}{\textwidth}{@{}L{3.85cm}Y@{}}
+    \toprule
+    \textbf{\color{NavyDark}Perspective} & \textbf{\color{TealAccent}Key Engineering Takeaway} \\
+    \midrule
+    \textbf{For Teams \& Members} & Daily work logging, Kanban review flows, Workspace Chat, and \texttt{409} OCC prevent lost edits while keeping personal \emph{Pulse} reflections private. \\
+    \textbf{For Coordinators \& Leads} & Hierarchical classrooms, deterministic 8-signal Attention telemetry, Mentor Guidance, and Audit exports eliminate manual status chasing. \\
+    \textbf{For Security \& Scale} & 24 modular backend domains, 5-layer RBAC/auth hardening, PII-masked AI tools, and PostgreSQL-backed SSE keep serverless deployments consistent. \\
+    \bottomrule
+  \end{tabularx}}
+  \SlideFooter{18}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 19: REFERENCES
+% ==============================================================================
+\begin{frame}[t,plain]
+  \SlideChrome{PROJECT AND ACADEMIC SOURCES}{References}{}
+  {\fontsize{9}{12.8}\selectfont\color{SlateBody}
+  \begin{enumerate}\setlength\itemsep{0.15cm}
+    \item[\textbf{\color{TealAccent}[1]}] \textbf{CommandCenter Project Repository} --- Full-stack source code, 39 SQL migrations, and architecture audit records. \texttt{https://github.com/Rushi9234/CommandCenter}
+    \item[\textbf{\color{TealAccent}[2]}] \textbf{M.\ Kleppmann}, \emph{Designing Data-Intensive Applications}. O'Reilly Media, 2017.
+    \item[\textbf{\color{TealAccent}[3]}] \textbf{E.\ Evans}, \emph{Domain-Driven Design: Tackling Complexity in the Heart of Software}. Addison-Wesley, 2003.
+    \item[\textbf{\color{TealAccent}[4]}] \textbf{B.\ Shneiderman et al.}, \emph{Designing the User Interface}, 6th ed. Pearson, 2016.
+    \item[\textbf{\color{TealAccent}[5]}] \textbf{D.\ A.\ Norman}, \emph{The Design of Everyday Things}, revised ed. Basic Books, 2013.
+    \item[\textbf{\color{TealAccent}[6]}] \textbf{J.\ Nielsen}, ``Enhancing the Explanatory Power of Usability Heuristics,'' \emph{Proc.\ CHI '94}, pp.\ 152--158, 1994.
+    \item[\textbf{\color{TealAccent}[7]}] \textbf{W3C}, \emph{Web Content Accessibility Guidelines (WCAG) 2.2}. W3C Recommendation, 2023.
+    \item[\textbf{\color{TealAccent}[8]}] \textbf{OWASP Foundation}, \emph{OWASP Top 10 \& Application Security Verification Standard (ASVS)}.
+  \end{enumerate}}
+  \SlideFooter{19}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 20: THANK YOU
+% ==============================================================================
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=center,font=\bfseries\fontsize{36}{40}\selectfont,text=NavyDark]
+      at ([yshift=0.35cm]current page.center) {Thank You};
+    \node[anchor=center,font=\fontsize{12}{16}\selectfont,text=TealAccent]
+      at ([yshift=-0.75cm]current page.center) {Questions \& Live System Demonstration};
+    \draw[LineGray,line width=0.5pt]
+      ([xshift=0.85cm,yshift=0.62cm]current page.south west) --
+      ([xshift=-0.85cm,yshift=0.62cm]current page.south east);
+    \node[anchor=west,font=\fontsize{7.8}{10}\selectfont,text=MutedGray]
+      at ([xshift=0.85cm,yshift=0.35cm]current page.south west)
+      {Dept.\ of Computer Engineering \quad/\quad MIT Academy of Engineering, Alandi, Pune};
+    \node[anchor=east,font=\bfseries\fontsize{8}{10}\selectfont,text=TealAccent]
+      at ([xshift=-0.85cm,yshift=0.35cm]current page.south east)
+      {CommandCenter \quad\textbar\quad Group 27};
+  \end{tikzpicture}
+\end{frame}
+
+\end{document}

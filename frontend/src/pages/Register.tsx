@@ -75,51 +75,65 @@ export default function Register() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-50 via-white to-blue-50 p-4">
+    <div className="min-h-screen flex items-center justify-center bg-[#F4F6FA] p-4 sm:p-6">
       <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.5, ease: "easeOut" }}
-        className="w-full max-w-md"
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.35, ease: 'easeOut' }}
+        className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 bg-white border border-slate-200/80 rounded-2xl shadow-xl overflow-hidden"
       >
-        <div className="text-center mb-8">
-          <motion.div
-            initial={{ scale: 0, rotate: 180 }}
-            animate={{ scale: 1, rotate: 0 }}
-            transition={{ delay: 0.2, type: "spring", stiffness: 200 }}
-            className="w-16 h-16 bg-gradient-to-br from-indigo-600 to-blue-600 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg"
-          >
-            <span className="text-white font-bold text-2xl">CC</span>
-          </motion.div>
-          <motion.h1
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.3 }}
-            className="text-3xl font-bold text-gray-900"
-          >
-            Create Account
-          </motion.h1>
-          <motion.p
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.4 }}
-            className="text-gray-600 mt-2"
-          >
-            Join CommandCenter to boost your productivity
-          </motion.p>
+        {/* Left Midnight Navy Brand Panel */}
+        <div className="hidden lg:flex lg:col-span-6 bg-[#0D1628] text-white p-7 flex-col justify-between">
+          <div className="space-y-3">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 bg-gradient-to-br from-indigo-600 to-blue-600 rounded-xl flex items-center justify-center shadow-md">
+                <span className="text-white font-bold text-sm">CC</span>
+              </div>
+              <div className="text-sm font-bold text-white">CommandCenter</div>
+            </div>
+
+            <div className="pt-1">
+              <h2 className="text-xl font-bold tracking-tight text-white">CommandCenter</h2>
+              <p className="text-sm text-slate-300 mt-1">
+                Join CommandCenter to boost your productivity
+              </p>
+            </div>
+
+            <div className="rounded-xl overflow-hidden border border-white/10 bg-[#091120] shadow-lg mt-2">
+              <img
+                src="/login-hero.jpg"
+                alt="CommandCenter workspace"
+                className="w-full h-52 object-cover"
+              />
+            </div>
+          </div>
+
+          <div className="pt-4 border-t border-white/10 text-xs text-slate-400">
+            By creating an account, you agree to our Terms of Service
+          </div>
         </div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.5 }}
-          className="pro-card p-8 shadow-xl"
-        >
+        {/* Right Compact Registration Form (fits 100vh without scrolling) */}
+        <div className="lg:col-span-6 p-6 sm:p-8 flex flex-col justify-center">
+          <div className="flex items-center gap-2.5 mb-4 lg:hidden">
+            <div className="w-8 h-8 bg-gradient-to-br from-indigo-600 to-blue-600 rounded-lg flex items-center justify-center shadow-sm">
+              <span className="text-white font-bold text-xs">CC</span>
+            </div>
+            <span className="text-base font-bold text-slate-900">CommandCenter</span>
+          </div>
+
+          <div className="mb-4">
+            <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Create Account</h1>
+            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+              Join CommandCenter to boost your productivity
+            </p>
+          </div>
+
           {mappedError && (
             <motion.div
-              initial={{ opacity: 0, x: -20 }}
+              initial={{ opacity: 0, x: -12 }}
               animate={{ opacity: 1, x: 0 }}
-              className="alert alert-error mb-6 text-sm flex flex-col gap-2"
+              className="alert alert-error mb-4 text-xs sm:text-sm flex flex-col gap-1.5"
             >
               <span>{mappedError.message}</span>
               {mappedError.isDuplicateEmail && (
@@ -135,59 +149,61 @@ export default function Register() {
             </motion.div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Full Name
-              </label>
-              <input
-                type="text"
-                value={formData.fullName}
-                onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
-                className="input-field"
-                placeholder="John Doe"
-                required
-                autoFocus
-              />
+          <form onSubmit={handleSubmit} className="space-y-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 mb-1">
+                  Full Name
+                </label>
+                <input
+                  type="text"
+                  value={formData.fullName}
+                  onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
+                  className="input-field py-2 text-sm"
+                  placeholder="John Doe"
+                  required
+                  autoFocus
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 mb-1">
+                  Username
+                </label>
+                <input
+                  type="text"
+                  value={formData.username}
+                  onChange={(e) => setFormData({ ...formData, username: e.target.value })}
+                  className="input-field py-2 text-sm"
+                  placeholder="johndoe"
+                  required
+                />
+              </div>
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Username
-              </label>
-              <input
-                type="text"
-                value={formData.username}
-                onChange={(e) => setFormData({ ...formData, username: e.target.value })}
-                className="input-field"
-                placeholder="johndoe"
-                required
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-xs font-semibold text-gray-700 mb-1">
                 Email Address
               </label>
               <input
                 type="email"
                 value={formData.email}
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                className="input-field"
+                className="input-field py-2 text-sm"
                 placeholder="you@company.com"
                 required
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-xs font-semibold text-gray-700 mb-1">
                 Password
               </label>
               <input
                 type="password"
                 value={formData.password}
                 onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                className="input-field"
+                className="input-field py-2 text-sm"
                 placeholder="Minimum 6 characters"
                 required
                 minLength={6}
@@ -197,7 +213,7 @@ export default function Register() {
             <button
               type="submit"
               disabled={loading}
-              className="btn-primary w-full mt-6 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="btn-primary w-full mt-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {loading ? (
                 <span className="flex items-center justify-center gap-2">
@@ -210,7 +226,7 @@ export default function Register() {
             </button>
           </form>
 
-          <div className="mt-6 text-center">
+          <div className="mt-4 text-center">
             <p className="text-sm text-gray-600">
               Already have an account?{' '}
               <Link
@@ -221,16 +237,7 @@ export default function Register() {
               </Link>
             </p>
           </div>
-        </motion.div>
-
-        <motion.p
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.7 }}
-          className="text-center text-sm text-gray-500 mt-6"
-        >
-          By creating an account, you agree to our Terms of Service
-        </motion.p>
+        </div>
       </motion.div>
     </div>
   );

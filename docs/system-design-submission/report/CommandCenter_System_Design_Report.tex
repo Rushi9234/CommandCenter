@@ -1,0 +1,2446 @@
+\documentclass[12pt,a4paper,oneside]{report}
+
+% ==============================================================================
+% PACKAGES
+% ==============================================================================
+\usepackage[utf8]{inputenc}
+\usepackage{mathptmx}
+\usepackage[scaled=0.92]{helvet}
+\usepackage{courier}
+\usepackage[a4paper, left=25mm, right=22mm, top=25mm, bottom=24mm, headheight=24pt]{geometry}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{colortbl}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{setspace}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{tcolorbox}
+\usepackage{appendix}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, shapes.multipart, arrows.meta, positioning, fit, backgrounds, calc}
+\usepackage[colorlinks=true, linkcolor=NavyDark, citecolor=TealAccent, urlcolor=TealAccent, bookmarks=true]{hyperref}
+
+% ==============================================================================
+% EDITABLE METADATA (GROUP 27 TEAM MEMBERS & FACULTY)
+% ==============================================================================
+\newcommand{\ProjectShortTitle}{CommandCenter}
+\newcommand{\ProjectFullTitle}{CommandCenter: Project Tracking \& Collaboration Dashboard}
+\newcommand{\CourseNameCode}{System Design (2304411T)}
+\newcommand{\DepartmentName}{Department of Computer Engineering}
+\newcommand{\InstituteName}{MIT Academy of Engineering}
+\newcommand{\InstitutePlace}{Alandi (D), Pune -- 412 105, Maharashtra, India}
+\newcommand{\AcademicYear}{2026--2027}
+\newcommand{\GroupNumber}{Group 27}
+
+\newcommand{\GuideName}{Ms.\ Pranali P.\ Lokhande}
+\newcommand{\GuideTitle}{System Design Course Instructor}
+\newcommand{\HodName}{Dr.\ Pramod D.\ Ganjewar}
+\newcommand{\HodTitle}{Head, Department of Computer Engineering}
+
+\newcommand{\MemberOneName}{Rahul Atkare}
+\newcommand{\MemberOnePRN}{202301040008}
+\newcommand{\MemberTwoName}{Akash Bhuyan}
+\newcommand{\MemberTwoPRN}{202301040126}
+\newcommand{\MemberThreeName}{Rushikesh Kedar}
+\newcommand{\MemberThreePRN}{202301040153}
+\newcommand{\MemberFourName}{Sujal Khandelwal}
+\newcommand{\MemberFourPRN}{202301040154}
+\newcommand{\MemberFiveName}{Kaushik Chute}
+\newcommand{\MemberFivePRN}{202301040175}
+
+% ==============================================================================
+% EDITORIAL COLOR PALETTE & TYPOGRAPHY
+% ==============================================================================
+\definecolor{NavyDark}{HTML}{0F2942}
+\definecolor{TealAccent}{HTML}{006B5E}
+\definecolor{TealLight}{HTML}{E6F3F1}
+\definecolor{SlateBody}{HTML}{1E293B}
+\definecolor{MutedGray}{HTML}{64748B}
+\definecolor{LineGray}{HTML}{CBD5E1}
+\definecolor{CardBg}{HTML}{F8FAFC}
+\definecolor{OkGreen}{HTML}{047857}
+\definecolor{OkBg}{HTML}{D1FAE5}
+\definecolor{WarnAmber}{HTML}{B45309}
+\definecolor{WarnBg}{HTML}{FEF3C7}
+\definecolor{RiskRed}{HTML}{B91C1C}
+\definecolor{RiskBg}{HTML}{FEE2E2}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\onehalfspacing
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{2.5em}
+\setlist[itemize]{leftmargin=18pt, itemsep=3pt, topsep=3pt}
+\setlist[enumerate]{leftmargin=20pt, itemsep=3pt, topsep=3pt}
+
+% Listings style for SQL / TypeScript excerpts
+\lstset{
+  backgroundcolor=\color{CardBg},
+  basicstyle=\ttfamily\footnotesize\color{NavyDark},
+  keywordstyle=\bfseries\color{TealAccent},
+  commentstyle=\itshape\color{MutedGray},
+  stringstyle=\color{OkGreen},
+  frame=single,
+  rulecolor=\color{LineGray},
+  breaklines=true,
+  breakatwhitespace=true,
+  showstringspaces=false,
+  aboveskip=8pt,
+  belowskip=8pt,
+  xleftmargin=4pt,
+  xrightmargin=4pt
+}
+
+% Chapter & section formatting matching MIT AOE style
+\titleformat{\chapter}[display]
+  {\normalfont\bfseries\color{NavyDark}}
+  {\fontsize{12}{14}\selectfont\bfseries\color{TealAccent}\MakeUppercase{\chaptertitlename} \thechapter}
+  {4pt}
+  {\fontsize{19}{23}\selectfont\MakeUppercase}
+  [\vspace{4pt}{\color{TealAccent}\titlerule[1.2pt]}]
+
+\titlespacing*{\chapter}{0pt}{-10pt}{16pt}
+\titleformat{\section}{\fontsize{13.5}{16}\selectfont\bfseries\color{NavyDark}}{\thesection}{0.7em}{}
+\titleformat{\subsection}{\fontsize{11.5}{14}\selectfont\bfseries\color{TealAccent}}{\thesubsection}{0.7em}{}
+
+% Running headers and footers for main matter
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\fontsize{8.5}{10}\selectfont\color{MutedGray}\ProjectShortTitle\ --- System Design Report}
+\fancyhead[R]{\fontsize{8.5}{10}\selectfont\color{NavyDark}\nouppercase{\leftmark}}
+\fancyfoot[L]{\fontsize{8.5}{10}\selectfont\color{MutedGray}\InstituteName, Alandi (D), Pune}
+\fancyfoot[R]{\fontsize{8.5}{10}\selectfont\bfseries\color{TealAccent}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{LineGray}\leaders\hrule height \headrulewidth\hfill}}
+\renewcommand{\footrule}{\hbox to\headwidth{\color{LineGray}\leaders\hrule height \footrulewidth\hfill}}
+
+\fancypagestyle{plain}{
+  \fancyhf{}
+  \fancyfoot[L]{\fontsize{8.5}{10}\selectfont\color{MutedGray}\InstituteName, Alandi (D), Pune}
+  \fancyfoot[R]{\fontsize{8.5}{10}\selectfont\bfseries\color{TealAccent}\thepage}
+  \renewcommand{\headrulewidth}{0pt}
+  \renewcommand{\footrulewidth}{0.4pt}
+  \renewcommand{\footrule}{\hbox to\headwidth{\color{LineGray}\leaders\hrule height \footrulewidth\hfill}}
+}
+
+% Double border helper for Title Page & Certificate
+\newcommand{\DrawDoublePageBorder}{%
+  \begin{tikzpicture}[remember picture, overlay]
+    \draw[NavyDark, line width=1.6pt]
+      ([xshift=12mm, yshift=-12mm]current page.north west)
+      rectangle
+      ([xshift=-12mm, yshift=12mm]current page.south east);
+    \draw[TealAccent, line width=0.7pt]
+      ([xshift=14.2mm, yshift=-14.2mm]current page.north west)
+      rectangle
+      ([xshift=-14.2mm, yshift=14.2mm]current page.south east);
+  \end{tikzpicture}%
+}
+
+% Highlight box helper
+\newenvironment{insightbox}[1]{%
+  \begin{tcolorbox}[colback=CardBg, colframe=TealAccent, boxrule=0.7pt, arc=2pt, title={\textbf{#1}}, fonttitle=\small\bfseries, coltitle=white, colbacktitle=NavyDark, left=8pt, right=8pt, top=6pt, bottom=6pt]%
+  \small
+}{%
+  \end{tcolorbox}%
+}
+
+\begin{document}
+
+% ==============================================================================
+% COVER / TITLE PAGE
+% ==============================================================================
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+  \thispagestyle{empty}
+  \DrawDoublePageBorder
+  \begin{center}
+    \vspace*{4mm}
+    \includegraphics[height=20mm]{assets/mit_aoe_logo.png}\\[6mm]
+
+    {\fontsize{16}{20}\selectfont\bfseries\color{NavyDark}\MakeUppercase{\InstituteName}}\\[2mm]
+    {\fontsize{11}{14}\selectfont\color{SlateBody}\InstitutePlace}\\[2mm]
+    {\fontsize{13}{16}\selectfont\bfseries\color{TealAccent}\DepartmentName}\\[8mm]
+
+    {\fontsize{11.5}{14}\selectfont\itshape\color{MutedGray}A Project Report on}\\[4mm]
+
+    \begin{tcolorbox}[colback=CardBg, colframe=NavyDark, boxrule=1.2pt, arc=3pt, width=0.92\textwidth, left=10pt, right=10pt, top=10pt, bottom=10pt]
+      \begin{center}
+        {\fontsize{22}{26}\selectfont\bfseries\color{NavyDark}\ProjectShortTitle}\\[3mm]
+        {\fontsize{14}{18}\selectfont\bfseries\color{TealAccent}Project Tracking \& Collaboration Dashboard}
+      \end{center}
+    \end{tcolorbox}
+
+    \vspace{5mm}
+    {\fontsize{11}{15}\selectfont\color{SlateBody}
+    Submitted in partial fulfilment of the requirements of the course\\
+    \textbf{\color{NavyDark}\CourseNameCode}\\
+    Final Year B.Tech (Computer Engineering) --- Final Jury-Based Evaluation}\\[7mm]
+
+    {\fontsize{11}{14}\selectfont\bfseries\color{TealAccent}Submitted by (\GroupNumber)}\\[3mm]
+    {\fontsize{10.5}{14}\selectfont
+    \begin{tabular}{@{}p{5.5cm}r@{}}
+      \toprule
+      \textbf{\color{NavyDark}Student Name} & \textbf{\color{NavyDark}PRN} \\
+      \midrule
+      \MemberOneName & \MemberOnePRN \\
+      \MemberTwoName & \MemberTwoPRN \\
+      \MemberThreeName & \MemberThreePRN \\
+      \MemberFourName & \MemberFourPRN \\
+      \MemberFiveName & \MemberFivePRN \\
+      \bottomrule
+    \end{tabular}}\\[9mm]
+
+    {\fontsize{11}{14}\selectfont\color{MutedGray}Under the guidance of}\\[2mm]
+    {\fontsize{12.5}{16}\selectfont\bfseries\color{NavyDark}\GuideName}\\
+    {\fontsize{10.5}{13}\selectfont\color{SlateBody}\GuideTitle}\\[10mm]
+
+    {\fontsize{11.5}{14}\selectfont\bfseries\color{TealAccent}Academic Year \AcademicYear}
+  \end{center}
+\end{titlepage}
+
+% ==============================================================================
+% FRONT MATTER (ROMAN NUMERALS)
+% ==============================================================================
+\hypersetup{pageanchor=true}
+\pagenumbering{roman}
+
+% ------------------------------------------------------------------------------
+% CERTIFICATE
+% ------------------------------------------------------------------------------
+\newpage
+\thispagestyle{empty}
+\DrawDoublePageBorder
+\begin{center}
+  \vspace*{3mm}
+  \includegraphics[height=16mm]{assets/mit_aoe_logo.png}\\[4mm]
+  {\fontsize{14}{17}\selectfont\bfseries\color{NavyDark}\MakeUppercase{\InstituteName}}\\
+  {\fontsize{10}{13}\selectfont\color{MutedGray}Alandi (D), Pune -- 412 105}\\
+  {\fontsize{12}{15}\selectfont\bfseries\color{TealAccent}\DepartmentName}\\[7mm]
+  {\fontsize{18}{22}\selectfont\bfseries\color{NavyDark}\underline{CERTIFICATE}}\\[6mm]
+\end{center}
+
+{\fontsize{11}{17}\selectfont\color{SlateBody}
+This is to certify that the following students of \textbf{Final Year B.Tech}, \DepartmentName:}
+
+\begin{center}
+  {\fontsize{10.5}{14}\selectfont
+  \begin{tabular}{@{}p{5.5cm}r@{}}
+    \toprule
+    \textbf{\color{NavyDark}Name of Student} & \textbf{\color{NavyDark}PRN} \\
+    \midrule
+    \MemberOneName & \MemberOnePRN \\
+    \MemberTwoName & \MemberTwoPRN \\
+    \MemberThreeName & \MemberThreePRN \\
+    \MemberFourName & \MemberFourPRN \\
+    \MemberFiveName & \MemberFivePRN \\
+    \bottomrule
+  \end{tabular}}
+\end{center}
+
+{\fontsize{11}{17}\selectfont\color{SlateBody}
+have successfully completed the project work entitled \textbf{``\ProjectFullTitle''} as part of the course \textbf{\CourseNameCode} and have submitted this report in partial fulfilment of the course requirements during the academic year \textbf{\AcademicYear}. The work embodied in this report is a record of their own effort, carried out under supervision.}
+
+\vspace{14mm}
+
+\begin{center}
+  \begin{tabular}{@{}p{6.8cm}@{\hspace{1.2cm}}p{6.8cm}@{}}
+    \textbf{\GuideName} & \textbf{Jury Examiner} \\
+    \small\color{MutedGray}\GuideTitle & \small\color{MutedGray}External / Internal Examiner \\[16mm]
+    \textbf{\HodName} & \textbf{Jury Examiner} \\
+    \small\color{MutedGray}\HodTitle & \small\color{MutedGray}External / Internal Examiner
+  \end{tabular}
+\end{center}
+
+\vfill
+{\fontsize{10.5}{14}\selectfont
+\textbf{Date:} \underline{\hspace{4.2cm}} \hfill \textbf{Place:} Alandi (D), Pune}
+\vspace*{6mm}
+
+% ------------------------------------------------------------------------------
+% DECLARATION
+% ------------------------------------------------------------------------------
+\newpage
+\setcounter{page}{2}
+\chapter*{DECLARATION}
+\addcontentsline{toc}{chapter}{Declaration}
+
+We hereby declare that the project report entitled \textbf{``\ProjectFullTitle''} is a record of our original work carried out as part of the course \textbf{\CourseNameCode}, \DepartmentName, \InstituteName, Alandi (D), Pune.
+
+To the best of our knowledge, this report has not been submitted, in whole or in part, to any other institution or for any other course or degree. Wherever the ideas, code patterns, frameworks, figures, or published literature of other authors have been referenced, they have been duly acknowledged in the References chapter.
+
+\vspace{8mm}
+\begin{table}[H]
+  \centering
+  \renewcommand{\arraystretch}{1.65}
+  \begin{tabularx}{\textwidth}{@{}p{5.4cm}p{3.8cm}X@{}}
+    \toprule
+    \textbf{\color{NavyDark}Student Name} & \textbf{\color{NavyDark}PRN} & \textbf{\color{NavyDark}Signature} \\
+    \midrule
+    \MemberOneName & \MemberOnePRN & \underline{\hspace{4.5cm}} \\
+    \MemberTwoName & \MemberTwoPRN & \underline{\hspace{4.5cm}} \\
+    \MemberThreeName & \MemberThreePRN & \underline{\hspace{4.5cm}} \\
+    \MemberFourName & \MemberFourPRN & \underline{\hspace{4.5cm}} \\
+    \MemberFiveName & \MemberFivePRN & \underline{\hspace{4.5cm}} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\vfill
+\textbf{Date:} \underline{\hspace{4.5cm}} \hfill \textbf{Place:} Alandi (D), Pune
+
+% ------------------------------------------------------------------------------
+% ACKNOWLEDGEMENT
+% ------------------------------------------------------------------------------
+\newpage
+\chapter*{ACKNOWLEDGEMENT}
+\addcontentsline{toc}{chapter}{Acknowledgement}
+
+We express our sincere gratitude to \textbf{\GuideName}, our System Design course instructor, for her continuous guidance, constructive feedback, and academic mentorship throughout the design, engineering, and evaluation of \textbf{\ProjectShortTitle}. The System Design course encouraged us to look beyond feature completion and systematically connect distributed software architecture, concurrency guarantees, and security boundaries with everyday usability on the screen.
+
+We extend our gratitude to \textbf{\HodName}, Head of the \DepartmentName, and to the faculty members at \InstituteName, Alandi (D), Pune, for providing the computing infrastructure, evaluation rubric, and collaborative engineering environment that enabled this project.
+
+We also thank everyone who participated in the heuristic reviews, cognitive walkthroughs, and multi-account session verification sessions. Testing real workflows across distinct roles---student contributor, team leader, classroom coordinator, and system administrator---revealed edge cases such as cross-origin avatar blocking, stale edit conflicts, and mobile navigation traps that directly shaped the hardened release.
+
+Finally, we acknowledge the maintainers of the open-source ecosystem powering CommandCenter, including React, Vite, Express, Node.js, PostgreSQL, Zod, Tailwind CSS, Framer Motion, Vitest, Jest, and the Groq and Gemini API tooling that enabled rapid local and cloud iteration.
+
+\vspace{10mm}
+\textbf{Project Team (\GroupNumber):}\\
+\MemberOneName\ (\MemberOnePRN)\\
+\MemberTwoName\ (\MemberTwoPRN)\\
+\MemberThreeName\ (\MemberThreePRN)\\
+\MemberFourName\ (\MemberFourPRN)\\
+\MemberFiveName\ (\MemberFivePRN)
+
+% ------------------------------------------------------------------------------
+% ABSTRACT
+% ------------------------------------------------------------------------------
+\newpage
+\chapter*{ABSTRACT}
+\addcontentsline{toc}{chapter}{Abstract}
+\sloppy
+
+Distributed academic cohorts and student engineering teams routinely suffer from fragmented collaboration tools: Kanban boards drift out of sync with messaging apps, daily progress updates require intrusive manual status chasing, concurrent task updates silently overwrite teammate work, and recurring technical blockers are resolved repeatedly in silos. Existing enterprise trackers often introduce heavy workflow ceremony or rely on surveillance-oriented activity scoring that undermines team trust.
+
+\textbf{CommandCenter} addresses this design problem through an anti-surveillance, full-stack collaboration and project-tracking platform built with \textbf{React 18}, \textbf{TypeScript}, \textbf{Express 4.18}, and \textbf{PostgreSQL 16} (31 relational tables across 39 SQL migrations). The backend is structured as a disciplined 24-module monolith exposing 169 API route handlers across authentication, dual-channel OTP, OAuth 2.0 PKCE, two-level classroom-to-team governance, goal cycle validation, Optimistic Concurrency Control (OCC) via millisecond-truncated timestamps, atomic SQL team capacity gates, immutable 24-hour-locked personal reflection logs (\emph{The Pulse}), user-confirmed daily team standups, and the \emph{SOS Hub} for blocker triage.
+
+To maintain real-time responsiveness on stateless serverless runtimes where WebSockets and PostgreSQL \texttt{LISTEN/NOTIFY} connections fail under connection pooling, CommandCenter implements a durable PostgreSQL-backed Server-Sent Events (SSE) bus (\texttt{PostgresRealtimeProvider}) with monotonic \texttt{BIGSERIAL} sequence polling, \texttt{Last-Event-ID} replay, and privacy-preserving thin event frames. An RBAC-gated AI Copilot powered by Groq (\texttt{qwen/qwen3.8-27b}) with Gemini (\texttt{gemini-2.5-flash}) fallback operates exclusively through 8 allowlisted tools and regex PII masking, alongside keyword-matched SOS Auto-Resolution. Static type checks (\texttt{npx tsc --noEmit}) pass with 0 errors across frontend and backend, while recorded repository baselines verify 47/47 Vitest suites (489 frontend tests), an 86-file Jest suite, 79\% base JS bundle reduction (2,055 kB to 431 kB raw / 137 kB gzip), and zero-error concurrency up to 50 virtual users in Neon load tests.
+
+\vspace{6mm}
+\textbf{Keywords:} Project Tracking, Classroom Hierarchy, Anti-Surveillance Telemetry, Optimistic Concurrency Control, Serverless SSE, RBAC AI Copilot, PostgreSQL, Human--Computer Interaction.
+
+% ------------------------------------------------------------------------------
+% TABLES OF CONTENTS, FIGURES, TABLES
+% ------------------------------------------------------------------------------
+\newpage
+\tableofcontents
+
+\newpage
+\listoffigures
+\addcontentsline{toc}{chapter}{List of Figures}
+
+\newpage
+\listoftables
+\addcontentsline{toc}{chapter}{List of Tables}
+
+% ------------------------------------------------------------------------------
+% LIST OF ABBREVIATIONS
+% ------------------------------------------------------------------------------
+\newpage
+\chapter*{LIST OF ABBREVIATIONS}
+\addcontentsline{toc}{chapter}{List of Abbreviations}
+
+\begin{table}[H]
+  \centering
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabularx}{\textwidth}{@{}p{2.6cm}X@{\hspace{0.8cm}}p{2.6cm}X@{}}
+    \toprule
+    \textbf{\color{NavyDark}Term} & \textbf{\color{NavyDark}Expansion} & \textbf{\color{NavyDark}Term} & \textbf{\color{NavyDark}Expansion} \\
+    \midrule
+    AI & Artificial Intelligence & NFR & Non-Functional Requirement \\
+    API & Application Programming Interface & OCC & Optimistic Concurrency Control \\
+    ASVS & Application Security Verification Standard & OTP & One-Time Password \\
+    BYTEA & Binary Byte Array (PostgreSQL) & OWASP & Open Web Application Security Project \\
+    CI & Continuous Integration & PII & Personally Identifiable Information \\
+    CORP & Cross-Origin Resource Policy & PKCE & Proof Key for Code Exchange \\
+    CORS & Cross-Origin Resource Sharing & PWV & Password Version Claim \\
+    CSRF & Cross-Site Request Forgery & RAG & Retrieval-Augmented Generation \\
+    DTO & Data Transfer Object & RBAC & Role-Based Access Control \\
+    ECV & Email Verification Version Claim & REST & Representational State Transfer \\
+    ER & Entity--Relationship & SDLC & Software Development Life Cycle \\
+    GDPR & General Data Protection Regulation & SPA & Single-Page Application \\
+    GOMS & Goals, Operators, Methods, Selection & SQL & Structured Query Language \\
+    HCI & Human--Computer Interaction & SSE & Server-Sent Events \\
+    HMAC & Hash-Based Message Authentication Code & TOCTOU & Time-of-Check to Time-of-Use \\
+    HTTP & Hypertext Transfer Protocol & UI / UX & User Interface / User Experience \\
+    IST & Indian Standard Time (\texttt{Asia/Kolkata}) & UML & Unified Modeling Language \\
+    JWT & JSON Web Token & WCAG & Web Content Accessibility Guidelines \\
+    KLM & Keystroke-Level Model & XSS & Cross-Site Scripting \\
+    LLM & Large Language Model & Zod & TypeScript Schema Validation Library \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+% ==============================================================================
+% MAIN BODY (ARABIC NUMERALS)
+% ==============================================================================
+\clearpage
+\pagenumbering{arabic}
+
+% ==============================================================================
+% CHAPTER 1: INTRODUCTION
+% ==============================================================================
+\chapter{Introduction}
+
+\section{Background}
+Coordinating multi-person software engineering projects---both within undergraduate capstone cohorts and distributed product teams---requires synchronising daily individual effort, structured project backlogs, milestone goals, and rapid troubleshooting of technical blockers. In academic environments such as Final Year B.Tech and T.Y. System Design courses, faculty coordinators oversee multiple independent squads simultaneously, while team leaders delegate granular tasks and individual contributors balance parallel coursework.
+
+Conventional workflows scatter this operational state across incompatible channels: spreadsheets hold task deadlines, chat platforms carry unindexed troubleshooting threads, manual standup messages disappear inside group channels, and static dashboards lag behind real edits. Conversely, heavyweight commercial project trackers impose steep setup overhead or introduce intrusive surveillance metrics (keystroke tracking, continuous screenshot capture, or uncontextualised leaderboards) that erode contributor autonomy and psychological safety. CommandCenter is designed from first principles to bridge this operational gap: it connects structured multi-team project governance, anti-surveillance daily reflection, deterministic cohort risk telemetry, real-time blocker triage, and privacy-scoped AI assistance within one auditable web architecture.
+
+\section{Problem Statement}
+\emph{``How can distributed student cohorts and engineering teams coordinate project deliverables, log verifiable daily work, resolve technical blockers rapidly, and give coordinators early cohort risk visibility---without fragmented tools, lost concurrent updates, serverless real-time dropouts, or invasive workplace surveillance?''}
+
+Addressing this problem statement simultaneously requires solving four concrete engineering challenges observed in real deployments:
+\begin{enumerate}
+  \item \textbf{State Fragmentation:} Decoupling daily reflection logs from Kanban tasks and organizational goal trees leads to stale status reports and manual chasing.
+  \item \textbf{Concurrency Hazards:} Without conditional database writes, simultaneous task edits, parallel team member invites over capacity limits, and concurrent chat writes corrupt shared state.
+  \item \textbf{Serverless Real-Time Durability:} Stateless Vercel serverless functions terminate long-lived WebSocket servers, while managed Neon PgBouncer transaction poolers break native PostgreSQL \texttt{LISTEN/NOTIFY} channels.
+  \item \textbf{Safe, Grounded AI Assistance:} Exposing workspace databases directly to Large Language Models (LLMs) risks leaking cross-team data or Personal Identifiable Information (PII) unless mediated by strict RBAC tool gates.
+\end{enumerate}
+
+\section{Motivation}
+The motivation for building CommandCenter stems directly from recurring friction experienced in college engineering teams and multi-squad hackathons:
+\begin{itemize}
+  \item \textbf{Respecting Contributor Privacy:} Students and developers need a private space to note daily struggles and technical learnings (\emph{The Pulse}) without fearing premature managerial scrutiny, while still publishing clean, user-confirmed team work summaries.
+  \item \textbf{Eliminating Repeated Blocker Debugging:} Teams in the same workspace repeatedly hit identical environment issues (e.g., CORS misconfiguration, PgBouncer pool timeouts, Vite proxy errors). Capturing resolved blockers in a searchable workspace SOS Hub turns one person's debugging effort into institutional memory.
+  \item \textbf{Explainable Coordinator Signals:} Instead of opaque velocity heuristics, faculty guides need transparent, deterministic diagnostics explaining \emph{why} a sub-team is marked \emph{At Risk} (such as two open blockers or three days without standup logs) so guidance is timely and fair.
+\end{itemize}
+
+\section{Objectives}
+Table~\ref{tab:objectives} maps each core engineering objective of CommandCenter to its concrete architectural implementation and observable verification evidence.
+
+\begin{table}[H]
+  \centering
+  \caption{Project objectives and verification evidence}
+  \label{tab:objectives}
+  \renewcommand{\arraystretch}{1.22}
+  {\small
+  \begin{tabularx}{\textwidth}{@{}L{0.9cm}L{3.9cm}L{5.3cm}Y@{}}
+    \toprule
+    \textbf{ID} & \textbf{Objective} & \textbf{Implemented Design} & \textbf{Verification Evidence} \\
+    \midrule
+    \textbf{O1} & Unified Two-Level Workspace & Parent classrooms + sub-teams, goals with DAG cycle detection, projects, and Kanban tasks across 31 PostgreSQL tables. & Schema across 39 migrations; \texttt{wouldCreateCycle()} unit validation. \\
+    \textbf{O2} & Anti-Surveillance Daily Work Transparency & Private cryptographically signed \texttt{daily\_logs} paired with user-approved \texttt{daily\_work\_submissions}. & Cross-account checks verify private logs remain isolated to author. \\
+    \textbf{O3} & Safe Concurrency \& Capacity Gates & Millisecond OCC (\texttt{409 Conflict}), atomic \texttt{addTeamMemberIfAuthorized()}, and \texttt{FOR UPDATE} chat locking. & Neon load tests: 0\% error across 20 concurrent creations and 50 VUs. \\
+    \textbf{O4} & Serverless Real-Time Synchronisation & PostgreSQL-backed SSE bus (\texttt{realtime\_events}) with thin ID frames and \texttt{Last-Event-ID} replay. & Multi-tab E2E verification shows live toast updates and zero missed events. \\
+    \textbf{O5} & Privacy-Scoped AI Copilot \& SOS Hub & Groq (\texttt{qwen3.8-27b}) / Gemini fallback across 8 RBAC tools, PII masking, and historical blocker matching. & Audit trail in \texttt{ai\_query\_audit\_logs} and verified AI auto-resolver screenshots. \\
+    \bottomrule
+  \end{tabularx}}
+\end{table}
+
+\section{Scope of the Project}
+To maintain disciplined delivery quality within the academic System Design timeline, clear scope boundaries distinguish completed production capabilities from explicitly deferred next-phase items (Table~\ref{tab:scope}).
+
+\begin{table}[H]
+  \centering
+  \caption{In-scope capabilities and deferred backlog boundaries}
+  \label{tab:scope}
+  \renewcommand{\arraystretch}{1.2}
+  {\small
+  \begin{tabularx}{\textwidth}{@{}L{4.2cm}L{6.0cm}Y@{}}
+    \toprule
+    \textbf{Functional Domain} & \textbf{Delivered In-Scope (Current Codebase)} & \textbf{Deferred / Future Phase} \\
+    \midrule
+    Authentication \& Identity & Email/password (\texttt{bcrypt}), rotating refresh cookies, OAuth 2.0 PKCE, console Phone OTP simulation, email reset/verify. & Live carrier SMS gateway (MSG91 DLT registration pending); TOTP 2FA (\texttt{PRIV-05}). \\
+    Team, Class \& Task Governance & Two-level classrooms, atomic invite/join gates, batch task assignment, task review history, OCC edits, goal approval \& rollup. & Relational \texttt{task\_contributors} and \texttt{task\_dependencies} join tables (\texttt{DATA-04}). \\
+    Daily Work, SOS \& Chat & Private Pulse (\texttt{daily\_logs}), 50-entry AI-assisted standup drafts, SOS Hub discussions \& Groq resolver, workspace DMs & Rich threading in Chat V1; Slack, Discord, GitHub, and Google Calendar webhooks. \\
+    Analytics, AI \& Privacy & Deterministic 8-rule Attention engine, CSV/PDF audit export, 8 RBAC AI tools, RAG Help Center, GDPR export \& erasure. & Scheduled automated digest cron emails; multi-tenant enterprise SSO SAML. \\
+    \bottomrule
+  \end{tabularx}}
+\end{table}
+
+\section{Organisation of the Report}
+The remainder of this report follows an engineering-first progression across twelve additional chapters and four appendices. Chapter~2 reviews existing collaboration models and technology trade-offs. Chapter~3 formalises stakeholders, functional/non-functional requirements, RBAC permissions, and UML behavioural diagrams (Use Case, Activity, and Sequence). Chapter~4 details the modular monolith backend, SPA frontend, SOLID principles, and structural UML diagrams (Component, Class, State, Object). Chapter~5 presents the 31-table PostgreSQL database schema, indexing, and concurrency mechanisms. Chapter~6 describes core module implementation alongside captured UI screens. Chapters~7 and~8 provide the REST API specification, five-layer security architecture, Risk Register, and GDPR design. Chapters~9 and~10 connect UX decisions to Shneiderman's Golden Rules, WCAG 2.2 accessibility, Norman's Action Cycle, GOMS/KLM timing, functional tests, hardening iterations, and Neon load benchmarks. Chapters~11 through~13 conclude with Vercel/Neon deployment topology, a complete end-to-end engineering case study, and future work, followed by References and Appendices~A--D.
+
+% ==============================================================================
+% CHAPTER 2: LITERATURE SURVEY AND EXISTING SYSTEMS
+% ==============================================================================
+\chapter{Literature Survey and Existing Systems}
+
+\section{Project Tracking and Collaboration Models}
+Existing software coordination tools divide broadly into four categories: heavyweight enterprise issue trackers (Jira, Azure DevOps), minimalist Kanban cards (Trello), engineering code-centric trackers (GitHub Projects, Linear), and asynchronous messaging tools (Slack, Discord). While enterprise platforms provide rich sprint reporting, they overwhelm five-student project squads with dozens of mandatory workflow fields and permission screens. Conversely, lightweight Kanban boards and chat channels preserve agility but lack structured hierarchy across multi-team classrooms, enforceable daily work logs, historical blocker matching, and deterministic early-warning indicators for faculty guides.
+
+Simultaneously, remote work monitoring suites attempt to gauge student or employee engagement via idle mouse detectors, periodic screenshots, or active-window timers. Literature on sociotechnical systems demonstrates that opaque surveillance metrics degrade trust, incentivise metric gaming, and obscure genuine technical impediments that require mentorship rather than policing.
+
+\begin{table}[H]
+  \centering
+  \caption{Comparison of existing collaboration models against CommandCenter}
+  \label{tab:literature_comp}
+  \renewcommand{\arraystretch}{1.22}
+  {\small
+  \begin{tabularx}{\textwidth}{@{}L{2.8cm}L{2.4cm}L{2.8cm}L{2.8cm}Y@{}}
+    \toprule
+    \textbf{Capability} & \textbf{Jira / Linear} & \textbf{Trello + WhatsApp} & \textbf{GitHub Projects} & \textbf{CommandCenter} \\
+    \midrule
+    Two-Level Classroom Cohort Matrix & No native class-to-subteam rollup & Manual spreadsheets & Repo-level only & Native parent classroom + health matrix \\
+    Anti-Surveillance Daily Work Flow & Absent (comment updates only) & Unstructured chat messages & Commit-only visibility & Private Pulse + user-approved standups \\
+    Concurrency Write Guard (OCC) & Optimistic/lock API & Last-write-wins overwrites & Last-write-wins descriptions & Millisecond SQL timestamp OCC (\texttt{409}) \\
+    Blocker Institutional Memory & Static issue comments & Buried in chat history & Separate Discussions tab & SOS Hub + AI Auto-Resolver + keyword match \\
+    Privacy-Scoped AI Copilot & Paid external plugins & None & PR code-centric & 8 allowlisted RBAC tools + PII masker \\
+    \bottomrule
+  \end{tabularx}}
+\end{table}
+
+\section{Technology Review}
+Modern cloud-native web applications increasingly target serverless compute paired with managed PostgreSQL (such as Vercel Serverless Functions + Neon Postgres). Designing real-time capabilities on this topology reveals a critical constraint studied by Kleppmann~\cite{kleppmann2017} and documented in serverless PostgreSQL operations:
+\begin{itemize}
+  \item \textbf{WebSocket Incompatibility with Short-Lived Functions:} Stateful Socket.IO servers rely on persistent in-memory room registries and sticky TCP handshakes that fail across ephemeral auto-scaling serverless workers unless external Redis Pub/Sub brokers are provisioned.
+  \item \textbf{PgBouncer Session Multiplexing Constraints:} Managed Postgres transaction poolers multiplex backend connections, making session-level \texttt{LISTEN/NOTIFY} unreliable across idle timeouts. A thin event-log table (\texttt{realtime\_events}) queried via monotonic \texttt{BIGSERIAL} sequence cursors over standard HTTP Server-Sent Events (SSE) provides native reconnect replay via \texttt{Last-Event-ID} without provisioning stateful Redis clusters.
+  \item \textbf{Strict Schema Boundaries vs ORM Magic:} Heavy runtime ORMs can obscure SQL join costs and invite N+1 regressions. Structured parameterized \texttt{pg} repositories paired with explicit \texttt{Zod} DTO validation and column allowlists (\texttt{buildSetClause}) preserve query transparency, atomic multi-condition SQL updates, and zero-overhead serverless cold starts.
+\end{itemize}
+
+\section{Human Factors in Collaborative Telemetry}
+Design theory in Human--Computer Interaction establishes that software tools shape social behaviour through visibility and feedback loops. Applying Shneiderman's Golden Rules~\cite{shneiderman2016} ensures state transitions remain predictable, while Norman's Seven Stages of Action~\cite{norman2013} highlights the cost of wide \emph{Gulfs of Execution} (difficulty finding where to report a blocker or log work) and \emph{Gulfs of Evaluation} (uncertainty whether an edit saved or another user modified the card simultaneously). Additionally, Nielsen's usability heuristics~\cite{nielsen1994} emphasize explicit error recovery---for instance, informing a user clearly upon an HTTP \texttt{409 Conflict} and refreshing server state rather than silently discarding work---and W3C WCAG~2.2 standards~\cite{wcag22} require keyboard navigation and non-color-only status encoding.
+
+\section{Research Gap and Design Response}
+The surveyed landscape exhibits a clear three-part gap for academic and agile engineering groups: (1) existing trackers either ignore private contributor reflection or introduce punitive monitoring, (2) serverless web deployments struggle to provide consistent real-time UI sync without added stateful infrastructure, and (3) AI assistants integrated into project tools rarely enforce backend tool-level authorization and PII scrubbing. CommandCenter responds directly by combining an \textbf{anti-surveillance split data model} (\texttt{daily\_logs} vs \texttt{daily\_work\_submissions}), a \textbf{PostgreSQL-backed SSE outbox}, \textbf{SQL millisecond OCC + atomic capacity gates}, and a \textbf{strictly allowlisted 8-tool AI Copilot} inspected through both functional engineering tests and HCI usability evaluations.
+
+% ==============================================================================
+% CHAPTER 3: REQUIREMENT ANALYSIS AND UML BEHAVIORAL MODELS
+% ==============================================================================
+\chapter{Requirement Analysis and UML Behavioral Models}
+
+\section{Stakeholders, Personas, and Responsibility Overview}
+CommandCenter serves four primary human roles plus two infrastructure actors, summarized across scenarios and accountability boundaries in Table~\ref{tab:stakeholders}.
+
+\begin{table}[H]
+  \centering
+  \caption{Stakeholder categories and core scenarios}
+  \label{tab:stakeholders}
+  \renewcommand{\arraystretch}{1.2}
+  {\small
+  \begin{tabularx}{\textwidth}{@{}L{3.2cm}L{3.5cm}Y@{}}
+    \toprule
+    \textbf{Stakeholder / Role} & \textbf{Representative Persona} & \textbf{Primary Goals in CommandCenter} \\
+    \midrule
+    \textbf{Classroom Coordinator} & Faculty Guide / Prof.\ Alice & Monitor cohort velocity across all sub-teams, inspect deterministic risk reasons, batch-assign work, publish guidance, export CSV/PDF audits. \\
+    \textbf{Team Leader} & Student Lead / Bob & Create teams/projects, review member join requests and goal proposals, review submitted task deliverables, resolve SOS blockers. \\
+    \textbf{Contributor / Member} & Developer / Carol & Maintain private Pulse reflections, log team daily work entries, advance assigned Kanban tasks, chat with team, report SOS blockers. \\
+    \textbf{System Administrator} & Platform Ops & Inspect cross-platform health in Admin Analytics dashboard, triage Feedback \& Support Queue items, audit security logs. \\
+    \textbf{External Providers} & Groq, Gemini, Neon, Vercel Blob & Process LLM inference on PII-masked prompts, persist 31 transactional tables, store cropped user avatars. \\
+    \bottomrule
+  \end{tabularx}}
+\end{table}
+
+\section{Functional Requirements}
+Table~\ref{tab:fr} enumerates the core functional requirements (\textbf{FR-01} to \textbf{FR-12}) verified against implemented API routes and backend modules.
+
+\begin{table}[H]
+  \centering
+  \caption{Verified functional requirements specification}
+  \label{tab:fr}
+  \renewcommand{\arraystretch}{1.18}
+  {\footnotesize
+  \begin{tabularx}{\textwidth}{@{}L{1.2cm}L{3.3cm}Y@{}}
+    \toprule
+    \textbf{ID} & \textbf{Requirement Title} & \textbf{Verified System Behaviour} \\
+    \midrule
+    \textbf{FR-01} & Multi-Channel Auth \& OAuth & Register/login with email+password (\texttt{bcrypt} cost 12), rotating \texttt{httpOnly} refresh tokens, CSRF checks, Google \& Microsoft OAuth PKCE, OTP verification. \\
+    \textbf{FR-02} & Two-Level Classrooms & Coordinators create parent classroom teams and nested sub-teams; aggregate cohort KPIs without exposing private member logs. \\
+    \textbf{FR-03} & Invite \& Join Governance & Enforces capacity (\texttt{max\_team\_size}) and partial unique indexes across pending team invitations and join requests. \\
+    \textbf{FR-04} & Projects, Tasks \& Batching & Full CRUD with private team default (\texttt{is\_public=false}), collaborator assignment, batch class distribution, and deliverable review status. \\
+    \textbf{FR-05} & Goal Tree \& Cycle Guard & Hierarchical goal creation/approval flow (\texttt{creation\_status}) with \texttt{wouldCreateCycle()} preventing circular parents. \\
+    \textbf{FR-06} & Personal Pulse Logs & Author-only \texttt{daily\_logs} hashed with SHA-256 \texttt{crypto\_signature}, IST date normalization, and 24-hour immutability lock. \\
+    \textbf{FR-07} & Team Daily Work Standup & Up to 50 micro-entries/day per team; optional Groq AI draft; explicit human submission locked via \texttt{UNIQUE(user, team, date)}. \\
+    \textbf{FR-08} & SOS Hub \& Knowledge Match & Blocker creation, workspace ticket keyword matching, comment threads, AI Auto-Resolver steps, and resolution state audit. \\
+    \textbf{FR-09} & Team \& Direct Chat & Persistent team channels and DM conversations serialized cleanly using \texttt{SELECT ... FOR UPDATE} sequences. \\
+    \textbf{FR-10} & Deterministic Attention & Evaluates 8 explicit heuristics to label squads \emph{On Track}, \emph{Needs Attention}, or \emph{At Risk} with explainable reasons. \\
+    \textbf{FR-11} & RBAC AI Copilot \& RAG & Conversational sidebar (\texttt{ai\_conversation\_sessions}) restricted to 8 allowlisted tools with PII masking and Help Center RAG search. \\
+    \textbf{FR-12} & GDPR Privacy \& Exports & Self-service \texttt{exportUserData()} JSON archive, \texttt{DELETE\_MY\_DATA} erasure, CSV/PDF cohort audit reports, and Support Queue. \\
+    \bottomrule
+  \end{tabularx}}
+\end{table}
+
+\section{Non-Functional Requirements}
+Table~\ref{tab:nfr} documents the quality attributes (\textbf{NFR-01} to \textbf{NFR-08}) governing CommandCenter's runtime reliability, responsiveness, security, and maintainability.
+
+\begin{table}[H]
+  \centering
+  \caption{Non-functional requirements and verification methods}
+  \label{tab:nfr}
+  \renewcommand{\arraystretch}{1.18}
+  {\footnotesize
+  \begin{tabularx}{\textwidth}{@{}L{1.3cm}L{2.8cm}L{4.8cm}Y@{}}
+    \toprule
+    \textbf{ID} & \textbf{Quality Attribute} & \textbf{Target Threshold} & \textbf{Verification Method} \\
+    \midrule
+    \textbf{NFR-01} & Concurrency Integrity & Zero silent lost updates on concurrent task/project writes or over-capacity joins. & Conditional SQL \texttt{updated\_at} OCC tests + atomic capacity INSERT. \\
+    \textbf{NFR-02} & Real-Time Delivery & Cross-instance event propagation within 1.5--3.0 s; replay via \texttt{Last-Event-ID}. & Multi-tab SSE functional tests + \texttt{realtime\_events} cursor inspection. \\
+    \textbf{NFR-03} & Bundle Performance & Initial JS entry bundle $<$ 500 kB raw via route-level lazy chunking. & Vite production bundle measurement (431 kB / 137 kB gzip). \\
+    \textbf{NFR-04} & Security \& Auth & \texttt{bcrypt} cost 12, \texttt{helmet}, CSRF, stacked Postgres rate limits, strict Zod DTOs. & Backend Jest security suite + magic-byte SVG rejection tests. \\
+    \textbf{NFR-05} & Data Privacy & Zero PII exposure in LLM prompts; private logs unreachable by peers/leads. & \texttt{maskPII()} unit checks + cross-account Chrome session tests. \\
+    \textbf{NFR-06} & DB Resilience & 30 s statement timeout enforced cleanly across Neon PgBouncer connections. & Pool connect hook + timeout verification in \texttt{database.ts}. \\
+    \textbf{NFR-07} & Accessibility & Keyboard ESC modal close, \texttt{role="status"} live regions, 390px mobile layout. & Mobile viewport Playwright/Chrome checks + contrast review. \\
+    \textbf{NFR-08} & Maintainability & Strict TypeScript compilation and modular 5-file backend isolation. & \texttt{npx tsc --noEmit} (0 errors live) + CI workflow checks. \\
+    \bottomrule
+  \end{tabularx}}
+\end{table}
+
+\section{Role Capability Matrix}
+Access control is enforced consistently across React routes and Express middleware guards (\texttt{authenticate}, \texttt{requireTeamMembership}, \texttt{requireTeamRole}, \texttt{requireAccess}, \texttt{requireConversationParticipant}). Table~\ref{tab:rbac} summarizes key role capabilities.
+
+\begin{table}[H]
+  \centering
+  \caption{Permissions in principal operating contexts}
+  \label{tab:rbac}
+  \renewcommand{\arraystretch}{1.18}
+  {\footnotesize
+  \begin{tabularx}{\textwidth}{@{}L{4.8cm}cccc@{}}
+    \toprule
+    \textbf{Operation / Endpoint Scope} & \textbf{Member} & \textbf{Team Leader} & \textbf{Coordinator} & \textbf{System Admin} \\
+    \midrule
+    Read/Write Own Private Pulse (\texttt{daily\_logs}) & Own Only & Own Only & Own Only & Excluded \\
+    Log Micro-Entries \& Submit Team Daily Work & Yes & Yes & Yes & N/A \\
+    Create Tasks / Update Assigned Task Status & Yes (Assigned) & Yes & Yes (Batch) & View \\
+    Propose Goal vs Approve Team Goal & Propose & Approve/Edit & Cohort View & View \\
+    Manage Team Invites / Approve Join Requests & No & Yes & Yes & Override \\
+    Report SOS Blocker \& Invoke AI Auto-Resolver & Yes & Yes & Yes & View \\
+    Access Classroom Velocity Matrix \& Export Audit & No & Team Only & Full Cohort & Global \\
+    Execute AI Copilot \texttt{getClassSummary} Tool & Denied & Denied & Authorized & Authorized \\
+    Manage Admin Analytics \& Support Queue & Own Reports & Own Reports & Own Reports & Full Queue \\
+    \bottomrule
+  \end{tabularx}}
+\end{table}
+
+\section{System Context and UML Use Case Model}
+Figure~\ref{fig:context} depicts the top-level CommandCenter system context boundary, illustrating interactions between human actors and external infrastructure services. Figure~\ref{fig:usecase} formalises the UML Use Case diagram across the four primary user roles and core use-case boundaries.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+    node distance=1.4cm,
+    actor/.style={draw=NavyDark, fill=CardBg, rounded corners=3pt, line width=0.8pt, align=center, text width=3.1cm, font=\small, inner sep=6pt},
+    core/.style={draw=TealAccent, fill=TealLight, rounded corners=5pt, line width=1.4pt, align=center, text width=4.8cm, font=\normalsize\bfseries\color{NavyDark}, minimum height=2.6cm, inner sep=8pt},
+    ext/.style={draw=MutedGray, dashed, fill=white, rounded corners=3pt, line width=0.8pt, align=center, text width=3.1cm, font=\small, inner sep=6pt},
+    arr/.style={<->, >=Latex, NavyDark, line width=0.8pt}
+  ]
+    \node[core] (sys) {CommandCenter\\Platform\\{\footnotesize\normalfont React 18 SPA + Express API\\24 Domain Modules (169 Routes)}};
+
+    \node[actor, above left=0.8cm and 1.8cm of sys] (coord) {\textbf{Coordinator}\\Classrooms, Velocity,\\Batch Assign, Audits};
+    \node[actor, left=2.0cm of sys] (lead) {\textbf{Team Leader}\\Projects, Approving Goals,\\Team Invites, Triage};
+    \node[actor, below left=0.8cm and 1.8cm of sys] (mem) {\textbf{Team Member}\\Pulse, Standups, Kanban,\\SOS Hub, Workspace Chat};
+    \node[actor, below=1.1cm of sys] (adm) {\textbf{Administrator}\\System Metrics, Support\\Queue, Security Audit};
+
+    \node[ext, above right=0.8cm and 1.8cm of sys] (db) {\textbf{Neon PostgreSQL 16}\\31 Tables, SSE Events,\\Rate Limits, \texttt{BYTEA}};
+    \node[ext, right=2.0cm of sys] (llm) {\textbf{AI Inference}\\Groq (\texttt{qwen3.8-27b})\\Fallback: Gemini 2.5};
+    \node[ext, below right=0.8cm and 1.8cm of sys] (blob) {\textbf{Storage \& Mail}\\Vercel Blob Avatars\\Resend / SMTP / OTP};
+
+    \draw[arr] (coord) -- (sys);
+    \draw[arr] (lead) -- (sys);
+    \draw[arr] (mem) -- (sys);
+    \draw[arr] (adm) -- (sys);
+    \draw[arr] (sys) -- (db);
+    \draw[arr] (sys) -- (llm);
+    \draw[arr] (sys) -- (blob);
+  \end{tikzpicture}
+  \caption{CommandCenter system participants and external service boundaries}
+  \label{fig:context}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+    scale=0.84, transform shape,
+    uc/.style={draw=TealAccent, fill=white, ellipse, align=center, font=\scriptsize\color{NavyDark}, minimum width=4.6cm, minimum height=0.78cm, line width=0.7pt},
+    act/.style={draw=NavyDark, fill=CardBg, rounded corners=2pt, align=center, text width=2.3cm, font=\footnotesize\bfseries\color{NavyDark}, inner sep=5pt},
+    line/.style={draw=NavyDark, line width=0.6pt},
+    inc/.style={->, >=Latex, dashed, MutedGray, line width=0.65pt}
+  ]
+    % System boundary
+    \draw[NavyDark, line width=1pt, rounded corners=4pt] (-3.2, -5.6) rectangle (6.8, 4.9);
+    \node[font=\bfseries\small\color{NavyDark}] at (1.8, 4.55) {CommandCenter Use Case Boundary};
+
+    % Actors
+    \node[act] (mem) at (-6.0, 2.5) {Team Member};
+    \node[act] (lead) at (-6.0, -0.8) {Team Leader};
+    \node[act] (coord) at (-6.0, -3.9) {Classroom Coordinator};
+    \node[act] (adm) at (8.7, -1.8) {Admin \&\\AI Guard};
+
+    % Use cases neatly stacked vertically without actor crossings
+    \node[uc] (u1) at (-0.2, 3.6) {Authenticate (JWT / PKCE / OTP)};
+    \node[uc] (u2) at (-0.2, 2.4) {Log Private Pulse \& Daily Work};
+    \node[uc] (u3) at (-0.2, 1.2) {Manage Kanban Tasks (OCC 409)};
+    \node[uc] (u4) at (-0.2, -0.1) {Report \& Resolve SOS Blockers};
+    \node[uc, minimum width=3.5cm] (u5) at (4.5, 1.15) {Query AI Copilot\\(8 RBAC Tools)};
+    \node[uc] (u6) at (-0.2, -1.5) {Manage Invites \& Goal Approvals};
+    \node[uc] (u7) at (-0.2, -3.0) {Inspect Velocity \& Batch Assign};
+    \node[uc] (u8) at (-0.2, -4.5) {Export Audit Reports \& GDPR Data};
+
+    % Associations
+    \draw[line] (mem.east) -- (u1.west);
+    \draw[line] (mem.east) -- (u2.west);
+    \draw[line] (mem.east) -- (u3.west);
+    \draw[line] (mem.east) -- (u4.west);
+    \draw[line] (mem.south east) -- (u8.north west);
+
+    \draw[line] (lead.east) -- (u3.south west);
+    \draw[line] (lead.east) -- (u4.west);
+    \draw[line] (lead.east) -- (u6.west);
+    \draw[line] (lead.north east) .. controls (1.2, -0.8) and (2.2, 0.3) .. (u5.south west);
+
+    \draw[line] (coord.east) -- (u6.south west);
+    \draw[line] (coord.east) -- (u7.west);
+    \draw[line] (coord.east) -- (u8.west);
+
+    \draw[line] (adm.north west) -- (u5.south east);
+    \draw[line] (adm.south west) -- (u8.east);
+
+    \draw[inc] (u4.north east) -- node[below right, font=\scriptsize, fill=white, inner sep=1pt]{$\ll$include$\gg$} (u5.south west);
+    \draw[inc] (u2.east) -- node[above, font=\scriptsize, fill=white, inner sep=1pt]{$\ll$extend$\gg$} (u5.north west);
+  \end{tikzpicture}
+  \caption{UML Use Case diagram capturing primary actors and workspace goals}
+  \label{fig:usecase}
+\end{figure}
+
+\section{Principal Use Cases and Behavioral UML Diagrams}
+To capture dynamic behaviour before examining structural code modules, Figures~\ref{fig:activity} and~\ref{fig:sequence} present the UML Activity diagram for end-to-end daily work and blocker resolution and the UML Sequence diagram for Optimistic Concurrency Control (OCC) and SSE multi-tab propagation.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+    scale=0.84, transform shape,
+    act/.style={draw=NavyDark, fill=CardBg, rounded corners=8pt, align=center, text width=4.0cm, font=\scriptsize, inner sep=5pt, line width=0.7pt},
+    dec/.style={draw=TealAccent, fill=TealLight, diamond, aspect=2.1, align=center, font=\scriptsize\bfseries\color{NavyDark}, inner sep=2pt, line width=0.8pt},
+    start/.style={circle, fill=NavyDark, minimum size=4mm, inner sep=0pt},
+    stop/.style={circle, draw=NavyDark, double, fill=TealAccent, minimum size=4.5mm, inner sep=0pt},
+    arr/.style={->, >=Latex, NavyDark, line width=0.75pt}
+  ]
+    \node[start] (st) at (0, 0) {};
+    \node[act] (a1) at (0, -1.1) {Sign in \& load assigned Kanban tasks + IST calendar};
+    \node[act] (a2) at (0, -2.35) {Log private reflection in \emph{The Pulse} (\texttt{daily\_logs})};
+    \node[dec] (d1) at (0, -3.8) {Encountered\\technical blocker?};
+
+    \node[act] (b1) at (4.6, -3.8) {Open SOS Hub \& create blocker ticket};
+    \node[act] (b2) at (4.6, -5.2) {Run Groq AI Auto-Resolver \& keyword match};
+    \node[act] (b3) at (4.6, -6.6) {Mark blocker resolved \& emit SSE toast};
+
+    \node[act] (w1) at (-4.6, -3.8) {Advance task state via OCC (\texttt{updated\_at})};
+    \node[act] (w2) at (-4.6, -5.4) {Add micro-entries ($<$ 50) \& optional AI draft};
+
+    \node[act] (mrg) at (0, -7.8) {Confirm \& submit daily work record (\texttt{daily\_work})};
+    \node[act] (fin) at (0, -9.1) {Update coordinator Attention Telemetry \& leaderboard};
+    \node[stop] (ed) at (0, -10.2) {};
+
+    \draw[arr] (st) -- (a1);
+    \draw[arr] (a1) -- (a2);
+    \draw[arr] (a2) -- (d1);
+    \draw[arr] (d1) -- node[above, font=\scriptsize\bfseries\color{RiskRed}]{Yes} (b1);
+    \draw[arr] (b1) -- (b2);
+    \draw[arr] (b2) -- (b3);
+    \draw[arr] (b3.south) |- (mrg.east);
+    \draw[arr] (d1) -- node[above, font=\scriptsize\bfseries\color{OkGreen}]{No} (w1);
+    \draw[arr] (w1) -- (w2);
+    \draw[arr] (w2.south) |- (mrg.west);
+    \draw[arr] (mrg) -- (fin);
+    \draw[arr] (fin) -- (ed);
+  \end{tikzpicture}
+  \caption{UML Activity diagram: Daily work execution and SOS blocker resolution workflow}
+  \label{fig:activity}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+    scale=0.83, transform shape,
+    hdr/.style={draw=NavyDark, fill=TealLight, rounded corners=2pt, align=center, text width=2.85cm, font=\scriptsize\bfseries\color{NavyDark}, inner sep=5pt, line width=0.8pt},
+    msg/.style={->, >=Latex, NavyDark, line width=0.75pt},
+    ret/.style={->, >=Latex, dashed, TealAccent, line width=0.75pt}
+  ]
+    \node[hdr] (ca) at (0, 0) {Client A\\(React SPA)};
+    \node[hdr] (cb) at (3.8, 0) {Client B\\(Teammate)};
+    \node[hdr] (api) at (7.6, 0) {Express API\\(\texttt{tasks.service})};
+    \node[hdr] (pg) at (11.4, 0) {PostgreSQL 16\\(\texttt{tasks / events})};
+
+    \draw[MutedGray, dashed] (0,-0.65) -- (0,-7.5);
+    \draw[MutedGray, dashed] (3.8,-0.65) -- (3.8,-7.5);
+    \draw[MutedGray, dashed] (7.6,-0.65) -- (7.6,-7.5);
+    \draw[MutedGray, dashed] (11.4,-0.65) -- (11.4,-7.5);
+
+    \draw[msg] (0,-1.15) -- node[above, font=\scriptsize, fill=white, inner sep=1.5pt]{1. GET task T1 ($\text{updated\_at}=t_0$)} (7.6,-1.15);
+    \draw[msg] (3.8,-1.80) -- node[above, font=\scriptsize, fill=white, inner sep=1.5pt]{2. GET task T1 ($t_0$)} (7.6,-1.80);
+
+    \draw[msg] (0,-2.55) -- node[above, font=\scriptsize, fill=white, inner sep=1.5pt]{3. PUT status=DONE, expected=$t_0$} (7.6,-2.55);
+    \draw[msg] (7.6,-3.15) -- node[above, font=\scriptsize, fill=white, inner sep=1.5pt]{4. \texttt{date\_trunc('ms')}=$t_0$} (11.4,-3.15);
+    \draw[ret] (11.4,-3.75) -- node[above, font=\scriptsize, fill=white, inner sep=1.5pt]{5. 1 row updated ($t_1$)} (7.6,-3.75);
+    \draw[msg] (7.6,-4.35) -- node[above, font=\scriptsize, fill=white, inner sep=1.5pt]{6. Insert \texttt{realtime\_events}} (11.4,-4.35);
+    \draw[ret] (7.6,-4.95) -- node[above, font=\scriptsize\color{OkGreen}, fill=white, inner sep=1.5pt]{7. HTTP 200 OK ($t_1$)} (0,-4.95);
+
+    \draw[msg] (3.8,-5.60) -- node[above, font=\scriptsize, fill=white, inner sep=1.5pt]{8. Stale PUT, expected=$t_0$} (7.6,-5.60);
+    \draw[msg] (7.6,-6.15) -- node[above, font=\scriptsize, fill=white, inner sep=1.5pt]{9. Matches 0 rows} (11.4,-6.15);
+    \draw[ret] (7.6,-6.75) -- node[above, font=\scriptsize\color{RiskRed}, fill=white, inner sep=1.5pt]{10. HTTP 409 Conflict + refresh} (3.8,-6.75);
+    \draw[ret] (11.4,-7.30) -- node[above, font=\scriptsize, fill=white, inner sep=1.5pt]{11. SSE delivers \texttt{project.updated}} (3.8,-7.30);
+  \end{tikzpicture}
+  \caption{UML Sequence diagram: Concurrent task update protected by OCC and SSE broadcast}
+  \label{fig:sequence}
+\end{figure}
+
+\section{Assumptions and Constraints}
+\begin{itemize}
+  \item \textbf{Single Academic Timezone Baseline:} Team daily standup cutoffs and Pulse streaks assume an explicit configured timezone (\texttt{APP\_TIMEZONE=Asia/Kolkata}) synchronised identically across Node.js date utilities and PostgreSQL pool sessions.
+  \item \textbf{Serverless Compute Boundaries:} Backend deployment targets Vercel Serverless Functions; therefore, any in-memory singleton cache or Socket.IO process state cannot be relied upon across HTTP requests. Persistent database storage underpins rate limiters (\texttt{rate\_limits}) and live events (\texttt{realtime\_events}).
+  \item \textbf{LLM Availability:} AI features gracefully degrade when external API quotas are exhausted via an explicit provider chain (\texttt{GroqProvider} $\rightarrow$ \texttt{GeminiProvider} $\rightarrow$ \texttt{NullProvider}) without breaking deterministic core workflows.
+\end{itemize}
+
+% ==============================================================================
+% CHAPTER 4: SYSTEM ARCHITECTURE AND DESIGN
+% ==============================================================================
+\chapter{System Architecture and Design}
+
+\section{Architectural Overview}
+CommandCenter is architected as a strictly modular full-stack web application optimised for stateless cloud execution and relational ACID integrity. Rather than splitting early engineering scope across separate HTTP microservices that duplicate RBAC policies and distribute joins across network boundaries, the API runs as a disciplined \textbf{24-module Express monolith} written in strict TypeScript (\texttt{npx tsc --noEmit} passing with zero errors). Figure~\ref{fig:arch_layers} presents the four-tier topology connecting the React 18 SPA client, Express API middleware and domain services, parameterized PostgreSQL repositories, and external providers.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+    scale=0.80, transform shape,
+    box/.style={draw=NavyDark, line width=0.75pt, rounded corners=2pt, fill=white, align=center, font=\footnotesize, inner sep=5pt},
+    modbox/.style={draw=TealAccent, line width=0.65pt, rounded corners=2pt, fill=CardBg, align=center, text width=3.8cm, font=\scriptsize, inner sep=4pt, minimum height=1.55cm},
+    arr/.style={->, >=Latex, NavyDark, line width=0.75pt},
+    biarr/.style={<->, >=Latex, NavyDark, line width=0.75pt}
+  ]
+    % React SPA
+    \node[box, text width=12.4cm, minimum height=0.95cm] (fe) at (0, 6.75)
+      {\textbf{React 18.2 + TypeScript SPA (Vite 5.1, 22 Lazy-Loaded Pages)}\\
+       Classic Light / New Midnight Themes \textbullet\ Axios Refresh Mutex (\texttt{api.ts}) \textbullet\ EventSource SSE Client (\texttt{realtime.ts})};
+
+    % API Boundary
+    \draw[NavyDark, line width=1pt, rounded corners=3pt] (-6.8, -0.25) rectangle (6.8, 5.55);
+    \node[font=\bfseries\small\color{NavyDark}] at (0, 5.24)
+      {Express 4.18 Modular Monolith (Node.js 20, 24 Domain Modules, 169 Routes)};
+
+    % Middleware
+    \node[box, text width=12.4cm, minimum height=0.72cm] (mw) at (0, 4.35)
+      {\textbf{Middleware:} \texttt{requestId} $\rightarrow$ \texttt{helmet (CORP)} $\rightarrow$ \texttt{cors} $\rightarrow$ \texttt{PostgresRateLimitStore}\\
+       $\rightarrow$ \texttt{authenticate (JWT + pwv/ecv)} $\rightarrow$ \texttt{RBAC} $\rightarrow$ \texttt{Zod DTO Validation}};
+
+    % Domains
+    \node[modbox, minimum height=1.85cm] (d1) at (-4.35, 2.28)
+      {\textbf{Identity \& Security}\\
+       \texttt{auth}, \texttt{avatars}, \texttt{users}\\
+       \texttt{privacy}, \texttt{securityAudit}\\
+       \texttt{admin}};
+    \node[modbox, minimum height=1.85cm] (d2) at (0, 2.28)
+      {\textbf{Core Work Execution}\\
+       \texttt{teams}, \texttt{projects}, \texttt{goals}\\
+       \texttt{guidance}, \texttt{analytics}\\
+       \texttt{attention}, \texttt{leaderboard}\\
+       \texttt{contextDashboard}};
+    \node[modbox, minimum height=1.85cm] (d3) at (4.35, 2.28)
+      {\textbf{Transparency, Chat \& AI}\\
+       \texttt{logs}, \texttt{pulse}, \texttt{dailyWork}\\
+       \texttt{worklog}, \texttt{workStateHistory}\\
+       \texttt{blockers}, \texttt{chat}, \texttt{ai}\\
+       \texttt{notifications}, \texttt{feedback}};
+
+    % Repositories
+    \node[box, text width=12.4cm, minimum height=0.58cm] (repo) at (0, 0.35)
+      {\textbf{Data Access \& Adapter Layer:} \texttt{buildSetClause} Allowlists \textbullet\ Parameterized \texttt{pg 8.20} SQL \textbullet\ Provider Factories};
+
+    % Persistence & External
+    \node[box, fill=TealLight, text width=4.0cm, minimum height=1.15cm] (pg) at (-4.4, -1.55)
+      {\textbf{PostgreSQL 16 (Neon)}\\
+       31 Tables, 39 Migrations\\
+       \texttt{realtime\_events} \& \texttt{rate\_limits}};
+    \node[box, text width=3.8cm, minimum height=1.15cm] (ai) at (0, -1.55)
+      {\textbf{AI Provider Chain}\\
+       Groq (\texttt{qwen/qwen3.8-27b})\\
+       Fallback: Gemini 2.5 Flash};
+    \node[box, text width=4.0cm, minimum height=1.15cm] (ext) at (4.4, -1.55)
+      {\textbf{Media \& Delivery}\\
+       Vercel Blob / PG \texttt{BYTEA}\\
+       Resend / SMTP / Console SMS};
+
+    \draw[biarr] (fe) -- node[right, font=\scriptsize, fill=white, inner sep=1.5pt]{HTTPS JSON + \texttt{GET /api/realtime/events}} (0, 5.55);
+    \draw[arr] (mw.south -| d1) -- (d1.north);
+    \draw[arr] (mw.south) -- (d2.north);
+    \draw[arr] (mw.south -| d3) -- (d3.north);
+    \draw[arr] (d1.south) -- (repo.north -| d1);
+    \draw[arr] (d2.south) -- (repo.north);
+    \draw[arr] (d3.south) -- (repo.north -| d3);
+    \draw[biarr] (repo.south -| pg) -- (pg.north);
+    \draw[biarr] (repo.south) -- (ai.north);
+    \draw[biarr] (repo.south -| ext) -- (ext.north);
+  \end{tikzpicture}
+  \caption{CommandCenter application layers and module boundaries}
+  \label{fig:arch_layers}
+\end{figure}
+
+\section{Architectural Principles and Trade-offs}
+Every foundational boundary in CommandCenter reflects a deliberate trade-off between simplicity, serverless compatibility, and transactional safety, recorded in Table~\ref{tab:adr}.
+
+\begin{table}[H]
+  \centering
+  \caption{Architecture decision records (ADRs) and consequences}
+  \label{tab:adr}
+  \renewcommand{\arraystretch}{1.2}
+  {\footnotesize
+  \begin{tabularx}{\textwidth}{@{}L{1.4cm}L{3.5cm}L{4.5cm}Y@{}}
+    \toprule
+    \textbf{ADR} & \textbf{Chosen Design} & \textbf{Rejected Alternative} & \textbf{Observed Engineering Consequence} \\
+    \midrule
+    \textbf{ADR-01} & Express modular monolith (24 folders) & Microservices over HTTP/gRPC & Zero network hop for RBAC joins; atomic cross-table transactions in PostgreSQL. \\
+    \textbf{ADR-02} & Raw parameterized \texttt{pg} SQL + Zod DTOs & Heavy runtime ORM (Prisma / Drizzle runtime) & Millisecond \texttt{date\_trunc} OCC and atomic conditional \texttt{INSERT} without ORM overhead. \\
+    \textbf{ADR-03} & PostgreSQL SSE outbox (\texttt{realtime\_events}) & Socket.IO + external Redis cluster & Zero sticky sessions needed on Vercel; built-in \texttt{Last-Event-ID} recovery (trades 1.5 s poll cadence). \\
+    \textbf{ADR-04} & Millisecond timestamp OCC (\texttt{409 Conflict}) & Pessimistic row locks on task forms & No held locks across idle browser tabs; stale edits surface explicit refresh notice. \\
+    \textbf{ADR-05} & Provider Factory (Groq $\rightarrow$ Gemini $\rightarrow$ Null) & Hardcoded single vendor SDK calls & Seamless fallback during rate spikes; core workspace functions offline when keys absent. \\
+    \textbf{ADR-06} & Dual-storage avatars (Vercel Blob / PG \texttt{BYTEA}) & Local disk \texttt{uploads/} folder & Eliminates read-only \texttt{EROFS} filesystem failures on serverless Vercel containers. \\
+    \bottomrule
+  \end{tabularx}}
+\end{table}
+
+\section{Backend Modular Structure}
+Inside \texttt{backend/src/modules/}, capabilities are partitioned cleanly into \textbf{24 domain directories}: \texttt{admin}, \texttt{ai}, \texttt{analytics}, \texttt{attention}, \texttt{auth}, \texttt{avatars}, \texttt{blockers}, \texttt{chat}, \texttt{contextDashboard}, \texttt{dailyWork}, \texttt{feedback}, \texttt{goals}, \texttt{guidance}, \texttt{leaderboard}, \texttt{logs}, \texttt{notifications}, \texttt{privacy}, \texttt{projects}, \texttt{pulse}, \texttt{securityAudit}, \texttt{teams}, \texttt{users}, \texttt{worklog}, and \texttt{workStateHistory} (complemented by \texttt{realtime/}, \texttt{controllers/oauthController.ts}, and \texttt{routes/help.routes.ts} wiring \textbf{169 route handlers}). Each module follows a strict 5-layer separation:
+\begin{enumerate}
+  \item \texttt{*.routes.ts}: Attaches middleware (\texttt{authenticate}, rate limits, role checks) and HTTP verbs.
+  \item \texttt{*.dto.ts}: Parses request params/body/query through Zod schemas, rejecting unexpected fields.
+  \item \texttt{*.controller.ts}: Unwraps verified request state and writes uniform JSON envelopes.
+  \item \texttt{*.service.ts}: Enforces business invariants, computes deterministic scores, invokes providers, and emits realtime domain events.
+  \item \texttt{*.repository.ts}: Executes parameterized SQL against the shared PostgreSQL pool (\texttt{backend/src/config/database.ts}).
+\end{enumerate}
+
+\section{High-Level Design and UML Component Model}
+Figure~\ref{fig:hld_pipeline} depicts the HTTP request execution flow through security boundaries, background async hooks, and relational persistence, while Figure~\ref{fig:uml_component} renders the UML Component Diagram uniting frontend, backend, AI, and storage subsystems.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+    scale=0.86, transform shape,
+    blk/.style={draw=NavyDark, fill=white, rounded corners=2pt, align=center, text width=2.7cm, font=\scriptsize, inner sep=5pt, line width=0.7pt},
+    arr/.style={->, >=Latex, NavyDark, line width=0.7pt}
+  ]
+    \node[blk, fill=CardBg] (r1) at (0,0) {\textbf{1. Edge Guard}\\Correlation ID,\\Helmet CORP,\\Strict CORS};
+    \node[blk] (r2) at (3.25,0) {\textbf{2. Rate Limit \& Auth}\\Postgres Rate Store,\\JWT Verify + DB\\\texttt{pwv}/\texttt{ecv} Check};
+    \node[blk] (r3) at (6.5,0) {\textbf{3. RBAC \& Zod}\\Team Membership,\\Role Hierarchy,\\Schema Validation};
+    \node[blk, fill=TealLight] (r4) at (9.75,0) {\textbf{4. Service \& SQL}\\Domain Logic,\\OCC \texttt{WHERE} Guard,\\Pool Transaction};
+    \node[blk, fill=CardBg] (r5) at (13.0,0) {\textbf{5. Post-Commit}\\Write \texttt{realtime\_events},\\Audit Logs,\\JSON Response};
+
+    \draw[arr] (r1) -- (r2);
+    \draw[arr] (r2) -- (r3);
+    \draw[arr] (r3) -- (r4);
+    \draw[arr] (r4) -- (r5);
+  \end{tikzpicture}
+  \caption{Request handling, authorization verification, persistence, and post-commit outbox flow}
+  \label{fig:hld_pipeline}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+    scale=0.86, transform shape,
+    comp/.style={draw=NavyDark, fill=CardBg, rounded corners=2pt, align=center, text width=3.5cm, font=\scriptsize, inner sep=6pt, line width=0.8pt},
+    arr/.style={->, >=Latex, NavyDark, line width=0.7pt},
+    dep/.style={->, >=Latex, dashed, MutedGray, line width=0.7pt}
+  ]
+    \node[comp] (ui) at (0, 3.2) {$\ll$component$\gg$\\\textbf{React SPA Client}\\Pages, Contexts, \texttt{ApiClient}, SSE Listener};
+    \node[comp] (api) at (5.2, 3.2) {$\ll$component$\gg$\\\textbf{API Gateway \& Auth}\\Helmet, CORS, JWT, OAuth PKCE, Zod};
+    \node[comp] (work) at (10.5, 3.2) {$\ll$component$\gg$\\\textbf{Work \& Governance}\\Teams, Projects, Tasks OCC, Goals, Attention};
+
+    \node[comp] (trans) at (0, 0) {$\ll$component$\gg$\\\textbf{Transparency \& Chat}\\Pulse Logs, DailyWork, SOS Hub, Chat \texttt{FOR UPDATE}};
+    \node[comp] (ai) at (5.2, 0) {$\ll$component$\gg$\\\textbf{AI Copilot \& RAG}\\PII Masker, 8 Tools, Groq/Gemini Factory};
+    \node[comp, fill=TealLight] (pg) at (10.5, 0) {$\ll$component$\gg$\\\textbf{PostgreSQL Core}\\31 Tables, \texttt{BYTEA} Avatars, SSE Outbox};
+
+    \draw[arr] (ui) -- node[above, font=\scriptsize]{REST} (api);
+    \draw[arr] (api) -- (work);
+    \draw[arr] (api) -- (trans);
+    \draw[arr] (api) -- (ai);
+    \draw[dep] (work) -- (pg);
+    \draw[dep] (trans) -- (pg);
+    \draw[dep] (ai) -- (work);
+    \draw[dep] (pg) .. controls (6.5, -1.8) and (1.5, -1.8) .. node[below, font=\scriptsize]{SSE Replay Stream (\texttt{/api/realtime/events})} (ui.south);
+  \end{tikzpicture}
+  \caption{UML Component diagram illustrating subsystem dependencies and interfaces}
+  \label{fig:uml_component}
+\end{figure}
+
+\section{Low-Level Design and UML Class, State, and Object Models}
+Figure~\ref{fig:uml_class} details the UML Class Diagram for core CommandCenter entities, preserving verified database attributes and lifecycle methods. Figure~\ref{fig:uml_state} traces valid state transitions for Tasks and Daily Work submissions alongside terminal/irreversible guards, while Figure~\ref{fig:uml_object} shows an instantiated runtime Object Diagram for Group 27's active sprint.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+    scale=0.82, transform shape,
+    cls/.style={draw=NavyDark, fill=white, rectangle split, rectangle split parts=3, align=left, font=\scriptsize, text width=4.3cm, line width=0.75pt},
+    assoc/.style={->, >=Latex, NavyDark, line width=0.7pt}
+  ]
+    \node[cls] (user) at (-5.2, 3.6) {
+      \centering\textbf{User}
+      \nodepart{second}
+      +user\_id: UUID (PK)\\
+      +email: string (Unique)\\
+      +role: USER $|$ ADMIN\\
+      +pwv: int, ecv: int\\
+      +ai\_enabled: boolean
+      \nodepart{third}
+      +exportUserData()\\
+      +rotateRefreshToken()
+    };
+
+    \node[cls] (team) at (0, 3.6) {
+      \centering\textbf{Team (Class / Subteam)}
+      \nodepart{second}
+      +team\_id: UUID (PK)\\
+      +parent\_team\_id: UUID\\
+      +team\_type: enum\\
+      +max\_team\_size: int
+      \nodepart{third}
+      +addTeamMemberIfAuthorized()\\
+      +evaluateAttentionSignals()
+    };
+
+    \node[cls] (proj) at (5.2, 3.6) {
+      \centering\textbf{Project}
+      \nodepart{second}
+      +project\_id: UUID (PK)\\
+      +team\_id: UUID (FK)\\
+      +is\_public: boolean (false)\\
+      +updated\_at: timestamptz
+      \nodepart{third}
+      +createProject()\\
+      +updateWithOCC()
+    };
+
+    \node[cls] (task) at (5.2, -0.6) {
+      \centering\textbf{Task}
+      \nodepart{second}
+      +task\_id: UUID (PK)\\
+      +project\_id: UUID (FK)\\
+      +status: todo $|$ progress $|$ done\\
+      +review\_status: enum\\
+      +reopen\_count: int\\
+      +updated\_at: timestamptz
+      \nodepart{third}
+      +updateTaskOCC(expTs)\\
+      +submitWork() / reviewWork()
+    };
+
+    \node[cls] (daily) at (-5.2, -0.6) {
+      \centering\textbf{DailyWorkSubmission}
+      \nodepart{second}
+      +id: UUID (PK)\\
+      +user\_id, team\_id: UUID\\
+      +work\_date: date (IST)\\
+      +status: draft $|$ submitted
+      \nodepart{third}
+      +addMicroEntry(limit 50)\\
+      +generateAiDraft() / submit()
+    };
+
+    \node[cls] (sos) at (0, -0.6) {
+      \centering\textbf{Blocker (SOS Hub)}
+      \nodepart{second}
+      +blocker\_id: UUID (PK)\\
+      +team\_id: UUID (FK)\\
+      +severity: low..critical\\
+      +status: open $|$ resolved
+      \nodepart{third}
+      +matchPastBlockers()\\
+      +runAiAutoResolver()
+    };
+
+    \draw[assoc] (user.east) -- node[above, font=\scriptsize, fill=white, inner sep=1pt]{M:N} (team.west);
+    \draw[assoc] (team.east) -- node[above, font=\scriptsize, fill=white, inner sep=1pt]{1:N} (proj.west);
+    \draw[assoc] (proj.south) -- node[right, font=\scriptsize, fill=white, inner sep=1pt]{1:N} (task.north);
+    \draw[assoc] (user.south) -- node[left, font=\scriptsize, fill=white, inner sep=1pt]{1:N} (daily.north);
+    \draw[assoc] (team.south) -- node[right, font=\scriptsize, fill=white, inner sep=1pt]{1:N} (sos.north);
+    \draw[assoc] (task.west) -- node[above, font=\scriptsize, fill=white, inner sep=1pt]{blocked by} (sos.east);
+  \end{tikzpicture}
+  \caption{UML Class diagram of core domain entities, key attributes, and domain methods}
+  \label{fig:uml_class}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+    scale=0.82, transform shape,
+    st/.style={draw=NavyDark, fill=CardBg, rounded corners=6pt, align=center, text width=2.45cm, font=\scriptsize\bfseries\color{NavyDark}, minimum height=0.85cm, line width=0.75pt},
+    term/.style={draw=TealAccent, fill=TealLight, rounded corners=6pt, align=center, text width=2.45cm, font=\scriptsize\bfseries\color{NavyDark}, minimum height=0.85cm, line width=0.9pt},
+    warn/.style={draw=RiskRed, fill=RiskBg, rounded corners=6pt, align=center, text width=2.45cm, font=\scriptsize\bfseries\color{RiskRed}, minimum height=0.85cm, line width=0.75pt},
+    arr/.style={->, >=Latex, NavyDark, line width=0.75pt}
+  ]
+    \node[font=\bfseries\small\color{TealAccent}] at (5.5, 1.35) {Task Lifecycle \& Deliverable Review State Machine};
+    \node[st] (t1) at (0, 0.3) {TODO};
+    \node[st] (t2) at (3.6, 0.3) {IN PROGRESS};
+    \node[st] (t3) at (7.4, 0.3) {SUBMITTED\\(Pending Review)};
+    \node[term] (t4) at (11.2, 0.3) {APPROVED /\\DONE};
+    \node[warn] (t5) at (7.4, -1.55) {CHANGES REQUESTED\\(Reopened)};
+
+    \draw[arr] (t1) -- node[above, font=\scriptsize, fill=white, inner sep=1pt]{Start} (t2);
+    \draw[arr] (t2) -- node[above, font=\scriptsize, fill=white, inner sep=1pt]{Submit} (t3);
+    \draw[arr] (t3) -- node[above, font=\scriptsize, fill=white, inner sep=1pt]{Approve} (t4);
+    \draw[arr] (t3) -- node[right, font=\scriptsize]{Reject} (t5);
+    \draw[arr] (t5.west) -| node[below left, font=\scriptsize]{Rework (\texttt{reopen\_count++})} (t2.south);
+
+    \draw[LineGray, dashed] (-1.4, -2.5) -- (12.6, -2.5);
+    \node[font=\bfseries\small\color{TealAccent}] at (5.5, -2.95) {Daily Work Standup Submission State Machine};
+    \node[st] (d1) at (1.2, -3.95) {DRAFT\\($\le$ 50 Entries)};
+    \node[st] (d2) at (5.6, -3.95) {AI SUMMARY\\GENERATED};
+    \node[term] (d3) at (10.0, -3.95) {SUBMITTED\\(Locked Today)};
+
+    \draw[arr] (d1) -- node[above, font=\scriptsize, fill=white, inner sep=1pt]{AI Draft} (d2);
+    \draw[arr] (d2) -- node[above, font=\scriptsize, fill=white, inner sep=1pt]{Submit} (d3);
+    \draw[arr] (d1.south) .. controls (3.8, -4.9) and (7.4, -4.9) .. node[below, font=\scriptsize]{Direct Manual Submit (\texttt{UNIQUE(user, team, IST date)})} (d3.south);
+  \end{tikzpicture}
+  \caption{UML State diagram governing task review, reopen tracking, and standup submission}
+  \label{fig:uml_state}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+    scale=0.80, transform shape,
+    obj/.style={draw=NavyDark, fill=CardBg, rounded corners=2pt, align=left, font=\scriptsize, text width=3.95cm, inner sep=5pt, line width=0.75pt},
+    link/.style={draw=NavyDark, line width=0.7pt}
+  ]
+    \node[obj] (o1) at (-5.4, 2.3) {\textbf{c1 : Team (CLASSROOM)}\\name = ``System Design 2026''\\coordinator = ``Prof.\ Pranali''\\health\_status = AT\_RISK};
+    \node[obj] (o2) at (0, 2.3) {\textbf{t27 : Team (SUB\_TEAM)}\\name = ``Group 27 Squad''\\max\_team\_size = 5\\parent\_team = c1};
+    \node[obj] (o3) at (5.4, 2.3) {\textbf{p1 : Project}\\title = ``CommandCenter Core''\\is\_public = false\\progress = 50\%};
+
+    \node[obj] (o4) at (-5.4, -0.8) {\textbf{u3 : User}\\name = ``Rushikesh Kedar''\\prn = ``202301040153''\\role\_in\_t27 = MEMBER};
+    \node[obj] (o5) at (0, -0.8) {\textbf{tk1 : Task}\\title = ``Harden SSE bus''\\status = IN\_PROGRESS\\updated\_at = ``10:00:00.123Z''};
+    \node[obj, fill=RiskBg, draw=RiskRed] (o6) at (5.4, -0.8) {\textbf{b1 : Blocker}\\title = ``PgBouncer timeout''\\severity = HIGH, status = OPEN};
+
+    \draw[link] (o1) -- node[above, font=\scriptsize, fill=white, inner sep=1pt]{parent} (o2);
+    \draw[link] (o2) -- node[above, font=\scriptsize, fill=white, inner sep=1pt]{owns} (o3);
+    \draw[link] (o4) -- node[above, font=\scriptsize, fill=white, inner sep=1pt, sloped]{member of} (o2);
+    \draw[link] (o3) -- node[above, font=\scriptsize, fill=white, inner sep=1pt, sloped]{contains} (o5);
+    \draw[link] (o5) -- node[above, font=\scriptsize, fill=white, inner sep=1pt]{blocked} (o6);
+  \end{tikzpicture}
+  \caption{UML Object diagram: Runtime workspace snapshot during Group 27 sprint execution}
+  \label{fig:uml_object}
+\end{figure}
+
+\section{Design Patterns Applied}
+\begin{itemize}
+  \item \textbf{Repository Pattern with Column Allowlists:} Repositories encapsulate raw SQL while \texttt{buildSetClause} rejects unknown patch keys before string interpolation, guaranteeing strict column-name safety alongside parameterized \texttt{\$1, \$2} values.
+  \item \textbf{Strategy \& Provider Factory:} \texttt{aiProviderFactory.ts} and \texttt{PostgresRealtimeProvider} / email adapters decouple domain services from Groq, Gemini, SMTP, or Resend transport APIs.
+  \item \textbf{Chain of Responsibility Middleware:} Requests pass through ordered validation layers (correlation ID, security headers, CORS origin check, rate limits, JWT auth, RBAC, Zod parser) before reaching controller code.
+  \item \textbf{Refresh Mutex Interceptor (Frontend):} \texttt{frontend/src/services/api.ts} coalesces simultaneous 401 token-expiry failures behind one single-flight \texttt{/auth/refresh} Promise so multi-panel dashboards never race refresh token rotation.
+  \item \textbf{Thin-Event Outbox:} Services record minimal JSON metadata (\texttt{eventId}, \texttt{teamId}, \texttt{taskId}) into \texttt{realtime\_events}, forcing receivers to re-fetch authorized REST payloads rather than leaking sensitive strings over SSE.
+\end{itemize}
+
+\section{Frontend Architecture}
+The frontend (\texttt{frontend/src/}) uses \textbf{React 18.2}, \textbf{TypeScript}, \textbf{Vite 5.1}, \textbf{Tailwind CSS 3.4}, \textbf{ApexCharts 8.9}, and \textbf{Framer Motion 11.0}. Key design highlights:
+\begin{itemize}
+  \item \textbf{Route-Level Lazy Code Splitting:} All \textbf{22 page routes} in \texttt{App.tsx} load asynchronously via \texttt{React.lazy()} and \texttt{Suspense}, shrinking the base initial JavaScript bundle from \textbf{2,055 kB} down to \textbf{431 kB raw (137 kB gzip)}.
+  \item \textbf{Dual Theme System:} \texttt{UIThemeContext.tsx} manages \textbf{Classic Light} and \textbf{New Midnight} tokens consistently across sidebars, Kanban cards, charts, and modals without runtime flicker.
+  \item \textbf{Live Multi-Tab SSE Store:} \texttt{services/realtime.ts} maintains an authenticated \texttt{EventSource} stream, deduplicating burst event IDs and emitting toast feedback immediately upon blocker, team, or task changes.
+\end{itemize}
+
+\section{SOLID Principles in CommandCenter}
+Table~\ref{tab:solid} maps each SOLID software design principle to concrete modules in the repository.
+
+\begin{table}[H]
+  \centering
+  \caption{SOLID design principles mapped to CommandCenter implementation}
+  \label{tab:solid}
+  \renewcommand{\arraystretch}{1.18}
+  {\small
+  \begin{tabularx}{\textwidth}{@{}L{3.6cm}L{3.8cm}Y@{}}
+    \toprule
+    \textbf{Principle} & \textbf{Applied Mechanism} & \textbf{Verified Repository Module} \\
+    \midrule
+    \textbf{Single Responsibility (SRP)} & Separate HTTP parsing, business rules, and SQL queries across 5 files. & \texttt{routes / dto / controller / service / repository} across 24 domains. \\
+    \textbf{Open/Closed (OCP)} & Add new LLM vendors or AI tools without editing core chat orchestrator. & \texttt{aiToolRegistry.ts} (8 tools) \& \texttt{aiProviderFactory.ts}. \\
+    \textbf{Liskov Substitution (LSP)} & Swap \texttt{GroqProvider}, \texttt{GeminiProvider}, or \texttt{NullProvider} transparently. & Unified \texttt{IAIProvider} interface in \texttt{modules/ai/providers/}. \\
+    \textbf{Interface Segregation (ISP)} & Role-narrow middleware guards prevent bloating single user permissions. & \texttt{requireTeamRole}, \texttt{requireAccess}, \texttt{requireConversationParticipant}. \\
+    \textbf{Dependency Inversion (DIP)} & Services depend on abstract realtime/mailer contracts rather than vendors. & \texttt{realtimeProvider} \& email transport abstractions. \\
+    \bottomrule
+  \end{tabularx}}
+\end{table}
+
+\section{Technology Stack}
+Table~\ref{tab:techstack} documents exact dependency versions verified directly from \texttt{backend/package.json}, \texttt{frontend/package.json}, and repository infrastructure configs.
+
+\begin{table}[H]
+  \centering
+  \caption{Verified CommandCenter production and tooling technology stack}
+  \label{tab:techstack}
+  \renewcommand{\arraystretch}{1.16}
+  {\small
+  \begin{tabularx}{\textwidth}{@{}L{3.5cm}L{4.8cm}Y@{}}
+    \toprule
+    \textbf{Layer} & \textbf{Technology \& Version} & \textbf{Role in CommandCenter} \\
+    \midrule
+    \textbf{Frontend Core} & React \texttt{18.2.0}, Vite \texttt{5.1.0}, TypeScript & 22 lazy-loaded SPA routes, Strict TypeScript types. \\
+    \textbf{UI \& Visualisation} & Tailwind CSS \texttt{3.4.1}, Framer Motion \texttt{11.0.5}, ApexCharts \texttt{8.9.1} & Responsive themes (\emph{Classic Light} / \emph{New Midnight}), analytics charts. \\
+    \textbf{Backend Runtime} & Node.js 20, Express \texttt{4.18.2}, TypeScript & Modular HTTP API across 24 modules and 169 endpoints. \\
+    \textbf{Validation \& Security} & Zod \texttt{4.4.3}, bcrypt \texttt{6.0.0}, Helmet, JWT & Schema validation, cost-12 password hashing, CORP/CSRF guards. \\
+    \textbf{Database \& Migrations} & PostgreSQL 16 (Neon), \texttt{pg 8.20.0}, \texttt{node-pg-migrate 9.0.0} & 31 relational tables, 39 SQL migrations, OCC, SSE event queue. \\
+    \textbf{AI \& Media} & Groq (\texttt{qwen/qwen3.8-27b}), Gemini 2.5 Flash, Sharp \texttt{0.33.1}, \texttt{@vercel/blob 0.23.4} & 8-tool RBAC Copilot, SOS Auto-Resolver, safe avatar cropping \& storage. \\
+    \textbf{Testing \& CI} & Jest (86 files), Vitest (47 files), GitHub Actions & Unit, integration, Supertest security checks, TypeScript static builds. \\
+    \bottomrule
+  \end{tabularx}}
+\end{table}
+
+\section{Event-Driven Serverless SSE Communication}
+Traditional real-time chat or Kanban boards fail when deployed to Vercel serverless lambdas over Neon's PgBouncer pooler. CommandCenter solves this cleanly via Figure~\ref{fig:sse_bus}: domain commits write thin event descriptors into \texttt{realtime\_events} using a monotonic \texttt{BIGSERIAL seq}; connected SSE response streams poll every \textbf{1,500 ms} for rows where \texttt{seq} exceeds the client's cursor; clients auto-recover dropped streams via standard HTTP \texttt{Last-Event-ID} headers; and records older than 10 minutes are pruned automatically.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+    scale=0.88, transform shape,
+    sbox/.style={draw=TealAccent, fill=CardBg, rounded corners=3pt, align=center, text width=3.1cm, font=\scriptsize, minimum height=1.6cm, inner sep=5pt, line width=0.8pt},
+    arr/.style={->, >=Latex, NavyDark, line width=0.8pt}
+  ]
+    \node[sbox] (s1) at (0,0) {\textbf{\color{TealAccent}1. Domain Commit}\\Service commits SQL update \& emits thin ID (\texttt{blocker.created})};
+    \node[sbox] (s2) at (3.85,0) {\textbf{\color{TealAccent}2. Outbox Persist}\\\texttt{PostgresRealtimeProvider} inserts row with monotonic \texttt{BIGSERIAL seq}};
+    \node[sbox] (s3) at (7.7,0) {\textbf{\color{TealAccent}3. Lambda Poll}\\SSE endpoint polls new \texttt{seq} every 1,500 ms; prunes rows $>$ 10 min};
+    \node[sbox] (s4) at (11.55,0) {\textbf{\color{TealAccent}4. Client Resync}\\Browser deduplicates IDs, sends \texttt{Last-Event-ID} on reconnect, fetches REST state};
+    \draw[arr] (s1) -- (s2);
+    \draw[arr] (s2) -- (s3);
+    \draw[arr] (s3) -- (s4);
+  \end{tikzpicture}
+  \caption{Outbox event persistence, 1,500 ms polling, and \texttt{Last-Event-ID} browser recovery}
+  \label{fig:sse_bus}
+\end{figure}
+
+% ==============================================================================
+% CHAPTER 5: DATABASE DESIGN
+% ==============================================================================
+\chapter{Database Design}
+
+\section{Entity Relationships}
+CommandCenter relies on \textbf{PostgreSQL 16} managed across \textbf{39 sequential SQL migrations} creating \textbf{31 normalised tables}. Figure~\ref{fig:erd} illustrates key entity relationships across users, parent/sub-team classrooms, projects, tasks, goals, daily work logs, SOS blockers, chat conversations, and real-time events.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+    scale=0.82, transform shape,
+    ent/.style={draw=NavyDark, fill=white, rounded corners=2pt, align=left, font=\scriptsize, text width=3.3cm, inner sep=4pt, line width=0.75pt},
+    rel/.style={->, >=Latex, TealAccent, line width=0.7pt}
+  ]
+    \node[ent, fill=CardBg] (u) at (-5.2, 3.0) {\textbf{users}\\PK \texttt{user\_id}\\email, role, pwv, ecv\\ai\_enabled};
+    \node[ent] (tm) at (-1.1, 3.0) {\textbf{team\_members}\\PK \texttt{id}\\FK \texttt{user\_id, team\_id}\\role (COORD/LEAD/MEM)};
+    \node[ent, fill=TealLight] (t) at (3.2, 3.0) {\textbf{teams}\\PK \texttt{team\_id}\\FK \texttt{parent\_team\_id}\\team\_type, max\_size};
+
+    \node[ent] (p) at (3.2, 0.4) {\textbf{projects}\\PK \texttt{project\_id}\\FK \texttt{team\_id}\\is\_public, updated\_at};
+    \node[ent] (tk) at (3.2, -2.2) {\textbf{tasks}\\PK \texttt{task\_id}\\FK \texttt{project\_id, assignee}\\status, review\_status\\reopen\_count, updated\_at};
+    \node[ent] (g) at (7.3, 0.4) {\textbf{goals}\\PK \texttt{goal\_id}\\FK \texttt{team\_id, parent\_id}\\creation\_status, progress};
+
+    \node[ent] (dl) at (-5.2, 0.4) {\textbf{daily\_logs} (Pulse)\\PK \texttt{log\_id}\\FK \texttt{user\_id}\\crypto\_signature (SHA256)};
+    \node[ent] (dw) at (-5.2, -2.2) {\textbf{daily\_work\_submissions}\\PK \texttt{id}\\UNIQUE(user, team, date)\\status, summary};
+    \node[ent] (bl) at (-1.1, -2.2) {\textbf{blockers} (SOS)\\PK \texttt{blocker\_id}\\FK \texttt{team\_id, reporter}\\severity, status};
+
+    \node[ent] (re) at (-1.1, 0.4) {\textbf{realtime\_events}\\PK \texttt{seq (BIGSERIAL)}\\event\_id, event\_type\\team\_id, recipient\_id};
+
+    \draw[rel] (u) -- (tm);
+    \draw[rel] (t) -- (tm);
+    \draw[rel] (t) -- (p);
+    \draw[rel] (p) -- (tk);
+    \draw[rel] (t) -- (g);
+    \draw[rel] (u) -- (dl);
+    \draw[rel] (u.west) .. controls (-7.3, 1.5) and (-7.3, -1.5) .. (dw.west);
+    \draw[rel] (t) -- (bl);
+    \draw[rel] (tk) -- (bl);
+    \draw[rel] (t.south west) -- (re.north east);
+  \end{tikzpicture}
+  \caption{Core Entity--Relationship (ER) structure across CommandCenter domains}
+  \label{fig:erd}
+\end{figure}
+
+\section{Complete 31-Table Catalog and Data Dictionary}
+Table~\ref{tab:all_tables} catalogs every single table verified in \texttt{database/schema.sql} and the repository's 39 migration files, grouped by functional domain.
+
+\begin{table}[H]
+  \centering
+  \caption{Complete 31-table PostgreSQL schema catalog grouped by domain}
+  \label{tab:all_tables}
+  \renewcommand{\arraystretch}{1.18}
+  {\footnotesize
+  \begin{tabularx}{\textwidth}{@{}L{3.1cm}L{1.1cm}L{5.6cm}Y@{}}
+    \toprule
+    \textbf{Domain} & \textbf{Count} & \textbf{Verified Table Names} & \textbf{Core Invariants \& Responsibility} \\
+    \midrule
+    \textbf{Identity, Auth \& Security} & 5 & \texttt{users}, \texttt{refresh\_tokens}, \texttt{user\_avatars}, \texttt{rate\_limits}, \texttt{security\_audit\_logs} & Stores \texttt{pwv}/\texttt{ecv} invalidation counters, rotating hashed refresh tokens, \texttt{BYTEA} fallback avatars, and distributed rate buckets. \\
+    \textbf{Teams, Classrooms \& Membership} & 4 & \texttt{teams}, \texttt{team\_members}, \texttt{team\_invites}, \texttt{join\_requests} & Supports parent classroom + sub-team tree (\texttt{parent\_team\_id}), capacity gates, and partial unique pending invites/joins. \\
+    \textbf{Work, Projects, Tasks \& Goals} & 5 & \texttt{projects}, \texttt{project\_collaborators}, \texttt{tasks}, \texttt{goals}, \texttt{work\_state\_history} & Tracks private projects (\texttt{is\_public=false}), OCC timestamps, hierarchical DAG goals, and immutable work state history. \\
+    \textbf{Daily Work \& Reflection} & 3 & \texttt{daily\_logs}, \texttt{daily\_work\_entries}, \texttt{daily\_work\_submissions} & Separates author-private signed Pulse logs from team-visible daily work entries and final locked IST submissions. \\
+    \textbf{Collaboration, SOS \& Guidance} & 6 & \texttt{blockers}, \texttt{messages}, \texttt{conversations}, \texttt{conversation\_participants}, \texttt{chat\_messages}, \texttt{guidance\_items} & Persists SOS tickets, workspace chat with \texttt{FOR UPDATE} serialization, and coordinator guidance notes. \\
+    \textbf{AI, Support, Alerts \& Realtime} & 8 & \texttt{ai\_conversation\_sessions}, \texttt{ai\_query\_audit\_logs}, \texttt{notifications}, \texttt{realtime\_events}, \texttt{feedback\_reports}, \texttt{feedback\_messages}, \texttt{feedback\_attachments}, \texttt{feedback\_audit\_logs} & Powers persistent AI sidebar chats, full LLM audit trails, SSE replay cursors, and multi-stage admin Support Queue workflows. \\
+    \bottomrule
+  \end{tabularx}}
+\end{table}
+
+\section{Keys, Partial Unique Indexes, and Performance Indexing}
+PostgreSQL partial unique indexes eliminate race-condition duplicates directly in storage without requiring fragile application-level distributed locks:
+\begin{itemize}
+  \item \textbf{Unique Team Standup Per IST Day:} \texttt{UNIQUE (user\_id, team\_id, work\_date)} on \texttt{daily\_work\_submissions} ensures repeated clicks or concurrent submits cannot create duplicate daily reports for the same date.
+  \item \textbf{Single Pending Invite / Join Request:} Partial unique indexes guarantee at most one \texttt{pending} invitation per \texttt{(team\_id, email)} and one \texttt{pending} join request per \texttt{(team\_id, user\_id)}, preventing invite spam under double-submission.
+  \item \textbf{Composite Indexes for Hot Paths:} Composite indexes on \texttt{(team\_id, status)}, \texttt{(project\_id, updated\_at)}, \texttt{(recipient\_user\_id, is\_read)}, and \texttt{realtime\_events(seq)} keep dashboard and SSE polling latency low even under high load.
+\end{itemize}
+
+\section{Concurrency, Optimistic Locking, and Capacity Integrity}
+Figure~\ref{fig:occ_capacity} and Listing~\ref{lst:occ_sql} illustrate the two flagship atomic SQL mechanisms that protect CommandCenter against race conditions: millisecond OCC on task edits and single-statement team capacity enforcement.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+    scale=0.86, transform shape,
+    box/.style={draw=NavyDark, fill=white, rounded corners=2pt, align=center, font=\scriptsize, inner sep=4.5pt, line width=0.7pt},
+    arr/.style={->, >=Latex, NavyDark, line width=0.7pt}
+  ]
+    \node[box, fill=CardBg, text width=8.2cm] (top) at (0, 4.35) {\textbf{Concurrent Request Race Condition (Edit Task or Accept Team Member)}\\Two clients read identical stale state simultaneously and fire parallel writes};
+    \node[box, text width=3.6cm] (a) at (-2.4, 2.35) {\textbf{Request 1 Arrives}\\Passes SQL \texttt{WHERE} guard\\(\texttt{date\_trunc('ms')} / count $<$ max)};
+    \node[box, text width=3.6cm] (b) at (2.4, 2.35) {\textbf{Request 2 Arrives}\\Fails conditional \texttt{WHERE}\\(timestamp changed / seat full)};
+    \node[box, fill=OkBg, draw=OkGreen, text width=3.6cm] (w) at (-2.4, 0.30) {\textbf{\color{OkGreen}Commit Succeeds}\\Returns HTTP \texttt{200 OK}\\Emits new timestamp / member};
+    \node[box, fill=RiskBg, draw=RiskRed, text width=3.6cm] (l) at (2.4, 0.30) {\textbf{\color{RiskRed}Zero-Row Abort}\\Returns HTTP \texttt{409 Conflict}\\Preserves prior state intact};
+
+    \draw[arr] (top.south -| a) -- (a.north);
+    \draw[arr] (top.south -| b) -- (b.north);
+    \draw[arr] (a) -- (w);
+    \draw[arr] (b) -- (l);
+  \end{tikzpicture}
+  \caption{Database-level conditional serialization rejecting stale concurrent edits cleanly}
+  \label{fig:occ_capacity}
+\end{figure}
+
+\begin{lstlisting}[language=SQL, caption={Verified OCC timestamp update and atomic team capacity SQL patterns}, label={lst:occ_sql}]
+-- 1. Optimistic Concurrency Control in tasks.repository.ts
+UPDATE tasks
+SET status = $2, title = $3, updated_at = NOW()
+WHERE task_id = $1
+  AND date_trunc('milliseconds', updated_at) = date_trunc('milliseconds', $4::timestamptz)
+RETURNING *;
+-- Returns 0 rows on stale timestamp -> service throws 409 Conflict
+
+-- 2. Atomic Role Hierarchy + max_team_size Gate in teams repository
+INSERT INTO team_members (team_id, user_id, role)
+SELECT $1, $2, $3
+FROM teams t
+WHERE t.team_id = $1
+  AND (SELECT COUNT(*) FROM team_members tm WHERE tm.team_id = $1) < t.max_team_size
+RETURNING *;
+\end{lstlisting}
+
+\section{Data Life Cycle, Timezone Consistency, and Governance}
+Because PostgreSQL timestamps default to UTC while academic teams collaborate on Indian Standard Time (\texttt{IST = UTC+05:30}), evening commits between \texttt{18:30 UTC} and \texttt{23:59 UTC} would drift onto the wrong calendar date if Node.js and PostgreSQL disagreed. CommandCenter resolves this consistently in two places: (1) backend date helpers convert dates via \texttt{APP\_TIMEZONE} (\texttt{Asia/Kolkata}), and (2) every acquired pool client sets PostgreSQL timezone and enforces \texttt{SET statement\_timeout = 30000} inside the pool connection handler so Neon PgBouncer cannot drop timeout protections.
+
+\section{State Audit Trail and Work History}
+Every consequential work transition writes an explicit immutable row into \texttt{work\_state\_history} (covering task submission, deliverable review acceptance/rejection, and reopen increments), summarized in Table~\ref{tab:lifecycle}.
+
+\begin{table}[H]
+  \centering
+  \caption{State transitions persisted across tasks, standups, and blockers}
+  \label{tab:lifecycle}
+  \renewcommand{\arraystretch}{1.18}
+  {\footnotesize
+  \begin{tabularx}{\textwidth}{@{}L{3.0cm}L{4.0cm}L{3.5cm}Y@{}}
+    \toprule
+    \textbf{Entity} & \textbf{Transition Trigger} & \textbf{Persisted State} & \textbf{Downstream Consumer} \\
+    \midrule
+    \textbf{Personal Pulse} (\texttt{daily\_logs}) & Author logs reflection within IST day & Hashed SHA-256 signature; locked after 24h & Updates personal streak \& impact score on Overview. \\
+    \textbf{Daily Standup} (\texttt{daily\_work\_*}) & Author submits drafted entries & \texttt{status = submitted}, unique per day & Unlocks coordinator Attention standup metric. \\
+    \textbf{Kanban Task} (\texttt{tasks}) & Leader rejects submitted work & \texttt{review\_status = CHANGES\_REQUESTED}, \texttt{reopen\_count++} & Triggers SSE toast + risk telemetry increment. \\
+    \textbf{SOS Blocker} (\texttt{blockers}) & Team lead resolves open ticket & \texttt{status = resolved}, \texttt{resolution\_notes} & Joins workspace historical Knowledge Match corpus. \\
+    \bottomrule
+  \end{tabularx}}
+\end{table}
+
+% ==============================================================================
+% CHAPTER 6: IMPLEMENTATION
+% ==============================================================================
+\chapter{Implementation}
+
+\section{Authentication, Dual-Channel OTP, and OAuth 2.0 PKCE}
+Identity flows live in \texttt{modules/auth/}, \texttt{controllers/oauthController.ts}, and \texttt{modules/users/}. Passwords are hashed using \texttt{bcrypt} at cost factor 12; login executes a dummy hash check on unknown emails to equalize response latency and prevent account enumeration. JWT access tokens include embedded version counters \texttt{pwv} (password version) and \texttt{ecv} (email verification version) matched against PostgreSQL rows on authenticated requests, ensuring instant global session revocation after password reset. Refresh tokens rotate inside \texttt{httpOnly} cookies verified alongside double-submit CSRF protections. Google and Microsoft sign-in implement OAuth 2.0 / OIDC with PKCE code verifiers and HMAC-signed \texttt{state} cookies, while dual-channel email/phone OTP supports Resend/SMTP delivery plus console SMS simulation until MSG91 DLT registration completes.
+
+\section{Teams, Two-Level Classroom Hierarchy, and Project Isolation}
+CommandCenter supports two composable organizational scopes: standalone squads and \textbf{two-level classrooms} linking a faculty-led parent classroom to student sub-teams (\texttt{parent\_team\_id}). Private team projects default to \texttt{is\_public = false}, blocking cross-team discovery even by authenticated users outside the team or parent classroom coordinator scope. Figure~\ref{fig:subteam_dash} shows the Sub-Team dashboard with member visibility, while Figures~\ref{fig:projects_board} and~\ref{fig:goals_tree} present project Kanban boards and approval-gated hierarchical goals.
+
+\begin{figure}[H]
+  \centering
+  \fboxsep=1.5pt\fbox{\includegraphics[width=0.90\textwidth]{assets/05_subteam_alpha_dashboard.png}}
+  \caption{Sub-team workspace view showing sprint completion, members, and team-scoped projects}
+  \label{fig:subteam_dash}
+\end{figure}
+
+\section{Task Kanban, Batch Coordinator Assignment, and Goal Cycle Detection}
+Coordinators can push standardised milestone deliverables across every sub-team simultaneously using the batch \emph{Assign Work} modal. Every goal creation supports member proposals verified by team leads (\texttt{creation\_status}), while parent re-parenting executes \texttt{wouldCreateCycle()} depth-first traversal in memory before updating \texttt{goals.parent\_goal\_id}, eliminating cyclic DAG corruption.
+
+\begin{figure}[H]
+  \centering
+  \fboxsep=1.5pt\fbox{\includegraphics[width=0.88\textwidth]{assets/06_projects_view.png}}
+  \caption{Projects directory and task execution view enforcing team-private isolation}
+  \label{fig:projects_board}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \fboxsep=1.5pt\fbox{\includegraphics[width=0.88\textwidth]{assets/07_goals_hierarchy.png}}
+  \caption{Hierarchical Goal Tree with cycle detection, progress rollup, and approval status}
+  \label{fig:goals_tree}
+\end{figure}
+
+\section{Personal Pulse and Team Daily Work Transparency}
+To protect contributor privacy while eliminating manual status meetings, CommandCenter intentionally splits daily reflection into two distinct tables and UI panes seen on the \emph{Work Activity} page (Figure~\ref{fig:pulse_view}):
+\begin{itemize}
+  \item \textbf{The Pulse (\texttt{daily\_logs}):} Encrypted/signed personal diary where contributors record private notes, hours, and focus tags. Records lock automatically 24 hours after the IST calendar day closes and are strictly inaccessible to team leads or coordinators.
+  \item \textbf{Daily Work (\texttt{daily\_work\_entries} $\rightarrow$ \texttt{daily\_work\_submissions}):} Contributors capture up to 50 lightweight micro-entries across their shift, optionally ask Groq AI to draft a cohesive standup paragraph, edit it freely, and click \emph{Submit} once ready for team visibility.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \fboxsep=1.5pt\fbox{\includegraphics[width=0.90\textwidth]{assets/02_alice_pulse_feed.png}}
+  \caption{Work Activity Hub separating private Pulse entries from team Daily Work submissions}
+  \label{fig:pulse_view}
+\end{figure}
+
+\section{SOS Hub, Keyword Knowledge Match, and Discussion Threads}
+When a developer hits a blocking error, they open the \emph{SOS Hub} and submit structured context: severity, blocker category, affected tasks, and \emph{Attempted Solutions}. CommandCenter queries prior solved workspace blockers via keyword overlap (\emph{Knowledge Match}) alongside threaded team discussions (Figure~\ref{fig:sos_discuss}), preventing teams across the same cohort from re-debugging identical library or proxy issues.
+
+\begin{figure}[H]
+  \centering
+  \fboxsep=1.5pt\fbox{\includegraphics[width=0.88\textwidth]{assets/22_soshub_discussion_tab.png}}
+  \caption{SOS Hub Discussion tab pairing teammate guidance with workspace blocker context}
+  \label{fig:sos_discuss}
+\end{figure}
+
+\section{Workspace Chat Serialization and Direct Messaging}
+Workspace channels and 1-on-1 direct conversations (\texttt{conversations}, \texttt{chat\_messages}) synchronize messages cleanly across serverless invocations. Inside \texttt{chat.repository.ts}, appending a new message wraps the target conversation row in \texttt{SELECT ... FOR UPDATE} before allocating the monotonic sequence number and publishing an authorized thin \texttt{chat.message} SSE frame to verified participants (\texttt{requireConversationParticipant}). Figure~\ref{fig:chat_ui} depicts the responsive workspace messaging interface.
+
+\begin{figure}[H]
+  \centering
+  \fboxsep=1.5pt\fbox{\includegraphics[width=0.88\textwidth]{assets/chat_workspace.png}}
+  \caption{Workspace and direct chat interface backed by PostgreSQL \texttt{FOR UPDATE} serialization}
+  \label{fig:chat_ui}
+\end{figure}
+
+\section{Analytics, Leaderboard Scoring, and Explainable Attention Telemetry}
+Rather than hiding opaque rankings inside machine-learning black boxes, both the Leaderboard (\texttt{leaderboard.service.ts}) and Classroom Velocity Matrix (\texttt{attention.service.ts}) run deterministic, unit-testable formulas:
+\begin{itemize}
+  \item \textbf{Leaderboard Impact Score Formula (with \texttt{peerHelpPoints = 0} active):}
+  \[\begin{aligned}
+    \text{workPoints} &= \min(\text{completedTasks} \times 5 + \text{avgLogQuality},\; 50), \\
+    \text{consistencyPoints} &= \min(\text{streak\_count} \times 2,\; 30), \\
+    \text{impactScore} &= \text{round}(\text{workPoints} + \text{consistencyPoints} + \text{peerHelpPoints}).
+  \end{aligned}\]
+  \item \textbf{Explainable Attention Engine (8 Rules):} Evaluates open SOS blockers, overdue tasks, stalled work ($> 5$ days without progress), high task reopen counts, missing daily standups, overdue high-priority goals, and low completion rates to label each sub-team \emph{On Track}, \emph{Needs Attention}, or \emph{At Risk} with explicit human-readable reason strings (Figure~\ref{fig:velocity_matrix}). Table~\ref{tab:leaderboard_worked} demonstrates a worked calculation comparing two contributors alongside team attention output.
+\end{itemize}
+
+\begin{table}[H]
+  \centering
+  \caption{Worked comparison of deterministic leaderboard scoring and attention evaluation}
+  \label{tab:leaderboard_worked}
+  \renewcommand{\arraystretch}{1.18}
+  {\small
+  \begin{tabularx}{\textwidth}{@{}L{4.0cm}c c Y@{}}
+    \toprule
+    \textbf{Metric / Input Signal} & \textbf{Member A} & \textbf{Member B} & \textbf{Applied Deterministic Rule} \\
+    \midrule
+    Completed Tasks & 8 & 4 & Base task contribution = $\text{completedTasks} \times 5$ (40 vs 20) \\
+    Average Log Quality Score & 8 & 7 & \texttt{workPoints} = $\min(40+8, 50) = 48$ vs $\min(20+7, 50) = 27$ \\
+    Stored Consistency Streak & 12 days & 5 days & \texttt{consistencyPoints} = $\min(\text{streak} \times 2, 30)$ (24 vs 10) \\
+    Peer Help Points & 0 & 0 & Currently fixed at \texttt{0} in \texttt{leaderboard.service.ts} \\
+    \textbf{Computed Impact Score} & \textbf{72} & \textbf{37} & \texttt{round(work + consistency + peerHelp)} \\
+    Sub-Team Attention Verdict & \emph{On Track} & \emph{At Risk} & Member B's squad has 2 open SOS blockers + standup gap \\
+    \bottomrule
+  \end{tabularx}}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \fboxsep=1.5pt\fbox{\includegraphics[width=0.90\textwidth]{assets/17_classroom_velocity_health_matrix.png}}
+  \caption{Classroom Velocity \& Health Matrix surfacing \emph{At Risk} squads and intervention banners}
+  \label{fig:velocity_matrix}
+\end{figure}
+
+\section{AI Assistant Copilot, RAG Help Search, and SOS Auto-Resolver}
+AI assistance spans three production entry points: the persistent conversational sidebar (\texttt{AIAssistant}), the RAG-backed Product Help widget (\texttt{helpRagService.ts}), and the SOS Hub Auto-Resolver tab (Figure~\ref{fig:sos_ai_tab}). Figure~\ref{fig:ai_pipeline} maps the strict execution firewall protecting LLM calls: prompts pass through \texttt{maskPII()} to strip emails, phone numbers, and IP addresses; users with \texttt{ai\_enabled = false} are blocked upfront; tool execution routes exclusively through \textbf{8 RBAC-verified tools} in \texttt{aiToolRegistry.ts} (Table~\ref{tab:ai_tools}); and token/latency metrics persist to \texttt{ai\_query\_audit\_logs}.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+    scale=0.86, transform shape,
+    node distance=0.8cm,
+    pbox/.style={draw=NavyDark, fill=CardBg, rounded corners=3pt, align=center, text width=2.85cm, font=\scriptsize, inner sep=5pt, line width=0.75pt},
+    arr/.style={->, >=Latex, NavyDark, line width=0.75pt}
+  ]
+    \node[pbox] (u) at (0, 0) {\textbf{1. User Prompt}\\Check \texttt{ai\_enabled}\\permission flag};
+    \node[pbox] (m) at (3.6, 0) {\textbf{2. PII Firewall}\\\texttt{maskPII()} strips emails, phones \& IPs};
+    \node[pbox, fill=TealLight] (r) at (7.2, 0) {\textbf{3. RBAC Tool Loop}\\8 Allowlisted Tools scoped by \texttt{userId} \& role};
+    \node[pbox] (l) at (10.8, 0) {\textbf{4. LLM Factory}\\Groq (\texttt{qwen3.8-27b}) $\rightarrow$ Gemini fallback};
+    \node[pbox] (au) at (7.2, -1.9) {\textbf{5. Audit Persist}\\Write tokens, tools \& latency to \texttt{ai\_query\_audit\_logs}};
+
+    \draw[arr] (u) -- (m);
+    \draw[arr] (m) -- (r);
+    \draw[arr] (r) -- (l);
+    \draw[arr] (l.south) |- (au.east);
+    \draw[arr] (r.south) -- (au.north);
+  \end{tikzpicture}
+  \caption{Policy retrieval, PII sanitization, and authorised tool invocation in the AI Copilot}
+  \label{fig:ai_pipeline}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \caption{All 8 allowlisted AI Copilot tools and RBAC access scopes}
+  \label{tab:ai_tools}
+  \renewcommand{\arraystretch}{1.18}
+  {\footnotesize
+  \begin{tabularx}{\textwidth}{@{}L{5.2cm}L{2.5cm}Y@{}}
+    \toprule
+    \textbf{Registered Tool Name} & \textbf{Minimum Role Scope} & \textbf{Returned Read-Only Context} \\
+    \midrule
+    \texttt{searchProductHelp} & Any Authenticated User & Retrieves structured CommandCenter workflow documentation chunks (RAG). \\
+    \texttt{getMyTasks} & Contributor (Self Only) & Returns caller's assigned Kanban tasks filtered by active deadline or status. \\
+    \texttt{getMyWorkLogs} & Contributor (Self Only) & Reads caller's own work logs and standup streak (never cross-member logs). \\
+    \texttt{getPersonalAttentionItems} & Contributor (Self Only) & Lists caller's overdue deliverables, pending reviews, and open blockers. \\
+    \texttt{getProjectSummary} & Team Member / Lead & Returns aggregated project progress and open task breakdown for verified team. \\
+    \texttt{getTeamSummary} & Team Member / Lead & Summarises sub-team sprint velocity and blocker totals within caller's squad. \\
+    \texttt{getClassSummary} & Classroom Coordinator & Aggregates sub-team health classifications (\emph{On Track} / \emph{At Risk}) in cohort. \\
+    \texttt{getClassMemberWork} & Classroom Coordinator & Retrieves submitted daily standups (never private Pulse logs) across cohort. \\
+    \bottomrule
+  \end{tabularx}}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \fboxsep=1.5pt\fbox{\includegraphics[width=0.90\textwidth]{assets/23_soshub_ai_tab.png}}
+  \caption{SOS Hub Groq AI Auto-Resolver generating root-cause analysis and fix steps}
+  \label{fig:sos_ai_tab}
+\end{figure}
+
+\section{Audit Exports, Feedback Support Queue, and Notifications}
+Coordinators export cohort compliance summaries directly from the Classroom screen to CSV or print-ready PDF via the Audit \& Activity Report Exporter modal (Figure~\ref{fig:audit_export}). Bug reports or policy queries enter the Support Queue (\texttt{feedback\_reports}, \texttt{feedback\_messages}, \texttt{feedback\_attachments}), while SSE-backed in-app notifications surface non-blocking corner toasts (Figure~\ref{fig:sse_toast}).
+
+\begin{figure}[H]
+  \centering
+  \fboxsep=1.5pt\fbox{\includegraphics[width=0.88\textwidth]{assets/18_audit_report_export.png}}
+  \caption{Audit \& Activity Report Exporter providing CSV and PDF institutional exports}
+  \label{fig:audit_export}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \fboxsep=1.5pt\fbox{\includegraphics[width=0.88\textwidth]{assets/16_realtime_toast_notification.png}}
+  \caption{Live SSE notification toast triggered instantaneously by blocker or task activity}
+  \label{fig:sse_toast}
+\end{figure}
+
+% ==============================================================================
+% CHAPTER 7: REST API REFERENCE
+% ==============================================================================
+\chapter{REST API Reference}
+
+\section{Request, Authentication, and Error Envelope Conventions}
+All backend domain endpoints are mounted under \texttt{/api} (\texttt{app.use('/api', routes)} in \texttt{backend/src/app.ts}, with infrastructure health probes exposed at \texttt{/health}). Protected endpoints require either a short-lived Bearer JWT (\texttt{Authorization: Bearer ...}) paired with \texttt{httpOnly} refresh cookies and CSRF tokens on rotation, or standard multipart uploads validated via magic-byte header inspection. Mutating routes parse bodies strictly via Zod DTO schemas; validation failures return HTTP \texttt{400} with structured field diagnostics, permission checks return \texttt{403}, missing resources return \texttt{404}, optimistic lock mismatches return \texttt{409 Conflict}, rate limits return \texttt{429}, and unexpected internal faults return sanitised \texttt{500} envelopes correlated via \texttt{requestId} without leaking stack traces or PostgreSQL internals in production.
+
+\section{Identity, Teams, Classrooms, and Project Endpoints}
+Table~\ref{tab:api_identity} lists core resource contracts governing authentication, OAuth PKCE, user profiles, two-level classrooms/sub-teams, and isolated project directories.
+
+\begin{table}[H]
+  \centering
+  \caption{Identity, team governance, and project API endpoint contracts}
+  \label{tab:api_identity}
+  \renewcommand{\arraystretch}{1.18}
+  {\scriptsize
+  \begin{tabularx}{\textwidth}{@{}L{1.55cm}L{5.1cm}L{2.7cm}Y@{}}
+    \toprule
+    \textbf{Method} & \textbf{Route Pattern (\texttt{/api})} & \textbf{Guard / Rate Limit} & \textbf{Behaviour \& Key Payload} \\
+    \midrule
+    \texttt{POST} & \texttt{/auth/register}, \texttt{/auth/login} & IP + IP:email limits & Hashes password (\texttt{bcrypt} cost 12); issues JWT (\texttt{pwv}, \texttt{ecv}) + cookie. \\
+    \texttt{POST} & \texttt{/auth/refresh}, \texttt{/auth/logout} & CSRF + Cookie Token & Rotates refresh token atomically; revokes compromised token family. \\
+    \texttt{GET/POST} & \texttt{/auth/oauth/:provider/init},\newline \texttt{/auth/oauth/:provider/callback} & PKCE + HMAC state & Verifies Google / Microsoft OAuth 2.0 PKCE exchange and links identity. \\
+    \texttt{POST} & \texttt{/auth/verify-otp},\newline \texttt{/users/me/verify-phone} & Strict OTP rate limit & Verifies email OTP or console/MSG91 phone OTP; updates verification flags. \\
+    \texttt{GET/POST} & \texttt{/users/me/avatar},\newline \texttt{/users/:userId/avatar} & Auth + Magic-Byte & Crops avatar with Sharp; stores to Vercel Blob or PG \texttt{BYTEA}. \\
+    \texttt{GET/POST} & \texttt{/teams},\newline \texttt{/teams/:teamId/sub-teams} & \texttt{authenticate} & Lists user squads or queries/creates nested classroom sub-teams. \\
+    \texttt{POST} & \texttt{/teams/:teamId/invite},\newline \texttt{/teams/:teamId/join} & \texttt{requireTeamRole} & Enforces partial unique indexes \& atomic \texttt{max\_team\_size} gate. \\
+    \texttt{GET/PUT} & \texttt{/projects}, \texttt{/projects/:projectId} & \texttt{requireAccess} & Enforces private team isolation (\texttt{is\_public = false} default) \& OCC. \\
+    \bottomrule
+  \end{tabularx}}
+\end{table}
+
+\section{Tasks, Goals, Daily Work, SOS Hub, and Chat Endpoints}
+Table~\ref{tab:api_work} summarizes the domain endpoints powering daily collaboration, optimistic locking, goal governance, blocker triage, and serialized messaging.
+
+\begin{table}[H]
+  \centering
+  \caption{Tasks, goals, daily work, SOS Hub, and chat API contracts}
+  \label{tab:api_work}
+  \renewcommand{\arraystretch}{1.18}
+  {\scriptsize
+  \begin{tabularx}{\textwidth}{@{}L{1.55cm}L{5.1cm}L{2.7cm}Y@{}}
+    \toprule
+    \textbf{Method} & \textbf{Route Pattern (\texttt{/api})} & \textbf{Guard} & \textbf{Behaviour \& Key Payload} \\
+    \midrule
+    \texttt{GET/POST} & \texttt{/tasks/my},\newline \texttt{/classrooms/:classId/batch-tasks} & Team Role / Coord & Reads personal tasks or pushes batch deliverables across cohort teams. \\
+    \texttt{PUT} & \texttt{/tasks/:taskId} & \texttt{expected\_updated\_at} (OCC) & Updates status/fields using SQL \texttt{date\_trunc('ms')} OCC (\texttt{409} on stale). \\
+    \texttt{POST} & \texttt{/tasks/:taskId/submit}, \texttt{/approve},\newline \texttt{/tasks/:taskId/request-changes} & Assignee / Leader & Submits work evidence; approves or reopens with \texttt{work\_state\_history}. \\
+    \texttt{GET/POST} & \texttt{/goals},\newline \texttt{/goals/:goalId/approve-creation} & \texttt{requireTeamRole} & Manages proposed/approved goals; runs \texttt{wouldCreateCycle()} validation. \\
+    \texttt{GET/POST} & \texttt{/logs/my}, \texttt{/logs} (Personal Pulse) & Author Self-Only & Manages private SHA-256 signed logs with 24h edit lock. \\
+    \texttt{POST} & \texttt{/work-entries}, \texttt{/summarize},\newline \texttt{/work-entries/submit} & Team Member & Captures up to 50 micro-entries/day, optional AI summary, IST submit lock. \\
+    \texttt{POST} & \texttt{/blockers},\newline \texttt{/blockers/:blockerId/auto-resolve} & Team Member & Reports SOS tickets, queries keyword matches, invokes Groq auto-resolver. \\
+    \texttt{GET/POST} & \texttt{/chat/conversations},\newline \texttt{/chat/.../:id/messages} & Participant Check & Appends DMs \& channel messages under \texttt{SELECT ... FOR UPDATE} lock. \\
+    \bottomrule
+  \end{tabularx}}
+\end{table}
+
+\section{Analytics, Attention, AI Copilot, GDPR Privacy, and SSE Contracts}
+Table~\ref{tab:api_intel} lists endpoints supporting cohort telemetry, RBAC AI queries, self-service GDPR compliance, administrative triage, and live event streaming.
+
+\begin{table}[H]
+  \centering
+  \caption{Analytics, Attention telemetry, AI Copilot, privacy, and SSE stream contracts}
+  \label{tab:api_intel}
+  \renewcommand{\arraystretch}{1.18}
+  {\scriptsize
+  \begin{tabularx}{\textwidth}{@{}L{1.55cm}L{5.1cm}L{2.7cm}Y@{}}
+    \toprule
+    \textbf{Method} & \textbf{Route Pattern (\texttt{/api})} & \textbf{Guard} & \textbf{Behaviour \& Key Payload} \\
+    \midrule
+    \texttt{GET} & \texttt{/analytics/classes/:classId},\newline \texttt{/attention/classrooms/:teamId} & Coordinator & Evaluates 8 deterministic health signals \& velocity burndown series. \\
+    \texttt{GET} & \texttt{/leaderboard} & Team Member & Computes bounded 80-pt work + streak consistency scores (no peer spying). \\
+    \texttt{POST} & \texttt{/ai/chat}, \texttt{/ai/assistant} & \texttt{ai\_enabled} + RBAC & Masks PII; runs multi-turn tool loop across 8 allowlisted read tools. \\
+    \texttt{GET/POST} & \texttt{/privacy/export}, \texttt{/privacy/delete} & Password Re-check & Produces portable JSON archive or executes \texttt{DELETE\_MY\_DATA} erasure. \\
+    \texttt{GET/PATCH} & \texttt{/feedback}, \texttt{/admin/tickets},\newline \texttt{/admin/analytics/platform} & Member / \texttt{admin} & Files support tickets \& triages platform-wide queues \& telemetry. \\
+    \texttt{GET} & \texttt{/realtime/events} & \texttt{authenticate} (SSE) & Polls \texttt{realtime\_events} every 1,500 ms; replays via \texttt{Last-Event-ID}. \\
+    \bottomrule
+  \end{tabularx}}
+\end{table}
+
+% ==============================================================================
+% CHAPTER 8: SECURITY ARCHITECTURE, EXCEPTION HANDLING, AND RISK MANAGEMENT
+% ==============================================================================
+\chapter{Security Architecture, Exception Handling, and Risk Management}
+
+\section{Identity, Password Versioning, and Session Boundaries}
+CommandCenter enforces defence-in-depth across five coordinated boundary layers. Figure~\ref{fig:auth_flow} traces credential login, optional OTP/OAuth identity binding, and continuous token version checks (\texttt{pwv} and \texttt{ecv}). Whenever a user resets their password or changes email verification state, incrementing \texttt{pwv} or \texttt{ecv} in PostgreSQL immediately invalidates all previously issued stateless access tokens across every distributed serverless function without requiring a stateful token blocklist lookup in Redis.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+    scale=0.86, transform shape,
+    sbox/.style={draw=NavyDark, fill=white, rounded corners=2pt, align=center, text width=3.1cm, font=\scriptsize, inner sep=5pt, line width=0.7pt},
+    arr/.style={->, >=Latex, NavyDark, line width=0.7pt}
+  ]
+    \node[sbox, fill=CardBg] (l1) at (0, 2.2) {\textbf{Sign-In Request}\\Email+Pass / OAuth PKCE};
+    \node[sbox] (l2) at (3.9, 2.2) {\textbf{Rate Limit Gate}\\IP (100/15m) + IP:email (10/15m) in PG};
+    \node[sbox] (l3) at (7.8, 2.2) {\textbf{Timing-Safe Verify}\\\texttt{bcrypt} cost 12 (dummy hash on miss)};
+    \node[sbox, fill=TealLight] (l4) at (11.7, 2.2) {\textbf{Issue Credentials}\\JWT (\texttt{pwv}, \texttt{ecv}) + \texttt{httpOnly} Cookie};
+
+    \node[sbox] (c1) at (3.9, 0) {\textbf{Protected Call}\\Check Bearer Signature};
+    \node[sbox] (c2) at (7.8, 0) {\textbf{DB Version Check}\\Assert token \texttt{pwv/ecv} matches \texttt{users} row};
+    \node[sbox, fill=OkBg, draw=OkGreen] (c3) at (11.7, 0) {\textbf{\color{OkGreen}Session Valid}\\Proceed to RBAC};
+
+    \draw[arr] (l1) -- (l2);
+    \draw[arr] (l2) -- (l3);
+    \draw[arr] (l3) -- (l4);
+    \draw[arr] (l4.south) -- ++(0,-0.55) -| (c1.north);
+    \draw[arr] (c1) -- (c2);
+    \draw[arr] (c2) -- (c3);
+  \end{tikzpicture}
+  \caption{Authentication hardening, timing-safe hashing, and continuous \texttt{pwv}/\texttt{ecv} validation}
+  \label{fig:auth_flow}
+\end{figure}
+
+\section{Authorisation and Cross-Tenant Isolation}
+Multi-tenant academic cohorts mix students from unrelated sub-teams alongside faculty coordinators and platform administrators. Every team, project, chat, and goal endpoint passes through chained identity, membership, and hierarchy guards before reading or mutating any database row (Figure~\ref{fig:rbac_guard}). Critically, sub-team membership grants zero visibility into sibling sub-teams' private Pulse logs, private team projects (\texttt{is\_public = false}), or direct chat threads.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+    scale=0.86, transform shape,
+    gbox/.style={draw=NavyDark, fill=CardBg, rounded corners=2pt, align=center, text width=2.8cm, font=\scriptsize, inner sep=5pt, line width=0.7pt},
+    deny/.style={draw=RiskRed, fill=RiskBg, rounded corners=2pt, align=center, text width=2.1cm, font=\scriptsize\color{RiskRed}, inner sep=4pt, line width=0.7pt},
+    ok/.style={draw=TealAccent, fill=TealLight, rounded corners=2pt, align=center, text width=2.5cm, font=\scriptsize\bfseries\color{NavyDark}, inner sep=5pt, line width=0.8pt},
+    arr/.style={->, >=Latex, NavyDark, line width=0.7pt}
+  ]
+    \node[gbox] (g1) at (0, 1.8) {\textbf{1. \texttt{authenticate}}\\Verify JWT + \texttt{pwv/ecv}};
+    \node[gbox] (g2) at (3.6, 1.8) {\textbf{2. \texttt{requireAccess}}\\Check resource ownership / team scope};
+    \node[gbox] (g3) at (7.2, 1.8) {\textbf{3. \texttt{requireTeamRole}}\\Verify COORDINATOR / LEADER level};
+    \node[ok] (g4) at (10.9, 1.8) {\textbf{Execute Handler}\\Service + Repository SQL};
+
+    \node[deny] (d1) at (0, 0) {401 Unauthorized};
+    \node[deny] (d2) at (3.6, 0) {403 Cross-Tenant Denied};
+    \node[deny] (d3) at (7.2, 0) {403 Insufficient Role};
+
+    \draw[arr] (g1) -- node[above, font=\scriptsize]{Pass} (g2);
+    \draw[arr] (g2) -- node[above, font=\scriptsize]{Pass} (g3);
+    \draw[arr] (g3) -- node[above, font=\scriptsize]{Pass} (g4);
+    \draw[arr] (g1) -- node[right, font=\scriptsize]{Fail} (d1);
+    \draw[arr] (g2) -- node[right, font=\scriptsize]{Fail} (d2);
+    \draw[arr] (g3) -- node[right, font=\scriptsize]{Fail} (d3);
+  \end{tikzpicture}
+  \caption{Chained identity, ownership, and team-role checks protecting workspace APIs}
+  \label{fig:rbac_guard}
+\end{figure}
+
+\section{Global Exception Handling, Sanitized Errors, and Timeouts}
+Centralised exception handling in \texttt{common/middleware/errorHandler.ts} normalises operational and unexpected failures cleanly:
+\begin{itemize}
+  \item \textbf{Malformed Payloads (\texttt{SyntaxError} / Zod Errors):} Express JSON parse errors and Zod validation failures map deterministically to \texttt{400 Bad Request} instead of leaking stack-trace \texttt{500} failures.
+  \item \textbf{PostgreSQL Driver Mapping:} Unique constraint violations (\texttt{23505}), foreign key violations (\texttt{23503}), and statement timeouts map cleanly to safe conflict or bad-request status codes.
+  \item \textbf{Runaway Query Guard:} Database pool acquisition explicitly runs \texttt{SET statement\_timeout = 30000}, preventing expensive coordinator analytical joins from starving Neon connection slots.
+\end{itemize}
+
+\section{Security Controls and Project Risk Register}
+Table~\ref{tab:sec_controls} summarises verified security controls across the stack, while Table~\ref{tab:risk_register} presents the technical and operational Risk Register guiding CommandCenter's hardening decisions.
+
+\begin{table}[H]
+  \centering
+  \caption{Implemented security and integrity controls across application layers}
+  \label{tab:sec_controls}
+  \renewcommand{\arraystretch}{1.18}
+  {\footnotesize
+  \begin{tabularx}{\textwidth}{@{}L{3.5cm}L{3.6cm}Y@{}}
+    \toprule
+    \textbf{Threat Vector (OWASP)} & \textbf{Verified Control} & \textbf{Code Location / Mechanism} \\
+    \midrule
+    Brute-Force / Credential Stuffing & Stacked IP + IP:email PostgreSQL rate limits & \texttt{PostgresRateLimitStore} on \texttt{rate\_limits} table \\
+    Cross-Site Request Forgery & CSRF validation on cookie refresh & Double-submit header \& origin \texttt{Set} check \\
+    Stored XSS via Avatar Upload & Magic-byte image sniffing & Rejects SVG payloads; re-encodes raster images via Sharp \\
+    SQL Injection & Parameterized queries + column allowlists & \texttt{pg} \texttt{\$1..\$n} parameters + \texttt{buildSetClause()} \\
+    Broken Object Level Auth (IDOR) & Team/participant middleware guards & \texttt{requireAccess}, \texttt{requireConversationParticipant} \\
+    Prompt Data Leakage & PII redaction \& role tool whitelist & \texttt{maskPII()} + 8 allowlisted tools in \texttt{aiToolRegistry.ts} \\
+    \bottomrule
+  \end{tabularx}}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Engineering and operational risk register with active mitigations}
+  \label{tab:risk_register}
+  \renewcommand{\arraystretch}{1.18}
+  {\footnotesize
+  \begin{tabularx}{\textwidth}{@{}L{1.1cm}L{3.5cm}cL{3.0cm}Y@{}}
+    \toprule
+    \textbf{Risk} & \textbf{Failure Scenario} & \textbf{Impact} & \textbf{Mitigation Strategy} & \textbf{Current Status} \\
+    \midrule
+    \textbf{R1} & Serverless SSE disconnects drop live UI toasts & High & \texttt{Last-Event-ID} cursor replay from \texttt{realtime\_events} & Implemented \& verified in multi-tab UI \\
+    \textbf{R2} & PgBouncer transaction pool ignores startup timeouts & High & Explicit per-connection \texttt{SET statement\_timeout = 30000} & Implemented in \texttt{database.ts} \\
+    \textbf{R3} & Cross-region India-to-US SQL RTT hurts latency & Med & Keep queries lean; co-locate compute in AWS \texttt{us-east-1} & Benchmarked; deployment guidance ready \\
+    \textbf{R4} & Groq quota exhaustion breaks AI copilot / SOS & Med & Automatic failover to Gemini 2.5 Flash + \texttt{NullProvider} & Implemented in \texttt{aiProviderFactory} \\
+    \textbf{R5} & Serverless disk write hits read-only \texttt{EROFS} & High & Fallback binary avatar persistence in PG \texttt{BYTEA} & Implemented in \texttt{user\_avatars} \\
+    \textbf{R6} & Live carrier SMS OTP blocked by DLT wait & Low & Email OTP delivery + explicit console simulator toggle & Mitigated cleanly for academic jury \\
+    \bottomrule
+  \end{tabularx}}
+\end{table}
+
+\section{Privacy, GDPR Compliance, and Ethical Anti-Surveillance Design}
+CommandCenter treats privacy as a structural database constraint rather than a UI disclaimer. Table~\ref{tab:privacy_gov} outlines purpose boundaries, visibility controls, and retention across user data categories. Self-service privacy controls let users export their full profile, logs, tasks, and submissions via \texttt{exportUserData()}, toggle AI features off globally via \texttt{ai\_enabled}, or perform transactional \texttt{DELETE\_MY\_DATA} account erasure.
+
+\begin{table}[H]
+  \centering
+  \caption{Data purpose, visibility isolation, and responsible handling}
+  \label{tab:privacy_gov}
+  \renewcommand{\arraystretch}{1.16}
+  {\footnotesize
+  \begin{tabularx}{\textwidth}{@{}L{4.0cm}L{3.1cm}L{3.2cm}Y@{}}
+    \toprule
+    \textbf{Data Category} & \textbf{Stated Purpose} & \textbf{Strict Visibility Scope} & \textbf{Ethical \& Retention Guard} \\
+    \midrule
+    Personal Pulse Logs (\texttt{daily\_logs}) & Personal reflection & Strictly Author Only & Excluded from Coordinator views \& AI Cohort tools. \\
+    Team Daily Work & Voluntary standup summary & Team Members \& Coordinator & Human edits \& approves AI draft before submit. \\
+    AI Prompt Audit (\texttt{ai\_query\_audit\_logs}) & Cost \& security accountability & Admin / Compliance & PII masked prior to LLM API calls; user opt-out respected. \\
+    Transient Events (\texttt{realtime\_events}) & Cross-instance UI sync & Thin IDs + target filter & Auto-pruned permanently after 10 minutes. \\
+    \bottomrule
+  \end{tabularx}}
+\end{table}
+
+% ==============================================================================
+% CHAPTER 9: USER INTERFACE, UX, AND HCI INTEGRATION
+% ==============================================================================
+\chapter{User Interface, UX, and HCI Integration}
+
+\section{Design Philosophy: Anti-Surveillance Calm UI}
+The user interface emphasizes scannable hierarchy, calm status contrast, and progressive disclosure. Figure~\ref{fig:overview_ui} illustrates the authenticated \emph{Overview} dashboard for Prof.~Alice: left sidebar navigation groups workspace functions predictably, summary cards track assigned tasks, active teams, projects, and goals without noisy activity counters, and the context-aware \emph{AI Work Copilot} banner lets users inspect urgent attention items in one click.
+
+\begin{figure}[H]
+  \centering
+  \fboxsep=1.5pt\fbox{\includegraphics[width=0.90\textwidth]{assets/03_alice_overview_dashboard.png}}
+  \caption{Overview dashboard with calm card hierarchy and AI Work Copilot prompt starters}
+  \label{fig:overview_ui}
+\end{figure}
+
+\section{Interaction Styles Across Personas}
+CommandCenter matches interface density to task frequency across roles:
+\begin{itemize}
+  \item \textbf{Exploratory \& Entry State (Contributors):} Figure~\ref{fig:login_ui} displays the clean credential \& OAuth sign-in gateway alongside streamlined Work Activity quick-action cards (\emph{Add Daily Log}, \emph{AI Chat}, \emph{Get Suggestions}, \emph{View Reports}).
+  \item \textbf{Analytical Matrix \& Batch Control (Coordinators):} Matrix table filters (\emph{All Teams}, \emph{Healthy}, \emph{Attention}, \emph{At Risk}), search, and risk-first sorting minimise coordinator triage time across large cohorts.
+  \item \textbf{Conversational Assistant \& Form Filling (All Roles):} Modals pre-fill parent project/team context to minimise manual typing overhead.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \fboxsep=1.5pt\fbox{\includegraphics[width=0.88\textwidth]{assets/01_login_screen.png}}
+  \caption{CommandCenter authentication screen supporting credentials, OAuth 2.0 PKCE, and OTP flows}
+  \label{fig:login_ui}
+\end{figure}
+
+\section{Navigation and Information Architecture}
+Figure~\ref{fig:nav_ia} depicts the unified navigation taxonomy spanning contributor, team leader, coordinator, and admin workspaces. Contextual top breadcrumbs keep users oriented inside nested parent classrooms and sub-teams.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+    scale=0.86, transform shape,
+    nbox/.style={draw=NavyDark, fill=CardBg, rounded corners=2pt, align=center, text width=2.85cm, font=\scriptsize, inner sep=4.5pt, line width=0.7pt},
+    root/.style={draw=TealAccent, fill=TealLight, rounded corners=3pt, align=center, text width=3.8cm, font=\footnotesize\bfseries\color{NavyDark}, inner sep=5pt, line width=0.85pt},
+    arr/.style={->, >=Latex, NavyDark, line width=0.7pt}
+  ]
+    \node[root] (rt) at (0, 2.4) {Authenticated App Shell\\(Persistent Sidebar + SSE Bar)};
+    \node[nbox] (c1) at (-5.2, 0.5) {\textbf{Primary Work}\\Overview, Work Activity,\\Projects, Goals, Teams};
+    \node[nbox] (c2) at (-1.75, 0.5) {\textbf{Triage \& Social}\\SOS Hub, Chat V1,\\Leaderboard, Analytics};
+    \node[nbox] (c3) at (1.75, 0.5) {\textbf{Cohort Views}\\Classroom Velocity,\\Batch Assign, Audit Export};
+    \node[nbox] (c4) at (5.2, 0.5) {\textbf{Help, Privacy \& Admin}\\Help Center, Profile/Avatar,\\Admin Queue, GDPR Data};
+
+    \draw[arr] (rt.south) -- ++(0,-0.4) -| (c1.north);
+    \draw[arr] (rt.south) -- ++(0,-0.4) -| (c2.north);
+    \draw[arr] (rt.south) -- ++(0,-0.4) -| (c3.north);
+    \draw[arr] (rt.south) -- ++(0,-0.4) -| (c4.north);
+  \end{tikzpicture}
+  \caption{Contributor, coordinator, and administrator navigation architecture}
+  \label{fig:nav_ia}
+\end{figure}
+
+\section{Team Leader and Contributor Workspace}
+Figures~\ref{fig:bob_team} and~\ref{fig:edit_task_modal} illustrate day-to-day team workspace views verified on sub-team member and leader accounts: task cards display explicit priority pills, assignees, and timestamps, while the Edit Task dialog forwards \texttt{expected\_updated\_at} seamlessly under the hood to catch concurrent changes.
+
+\begin{figure}[H]
+  \centering
+  \fboxsep=1.5pt\fbox{\includegraphics[width=0.88\textwidth]{assets/13_bob_alpha_team_dashboard.png}}
+  \caption{Team Leader dashboard displaying active projects, sub-team membership, and task status}
+  \label{fig:bob_team}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \fboxsep=1.5pt\fbox{\includegraphics[width=0.82\textwidth]{assets/26_edit_task_modal_fixed.png}}
+  \caption{Edit Task modal pre-populating state and forwarding optimistic concurrency timestamps}
+  \label{fig:edit_task_modal}
+\end{figure}
+
+\section{Classroom Coordinator Review and Guidance}
+Faculty guides inspect cohort health in real time from the Classroom Attention \& Velocity view (Figure~\ref{fig:coord_attention}), clicking straight from an \emph{At Risk} warning pill into sub-team context or publishing contextual \emph{Guidance} notes without leaving the workspace.
+
+\begin{figure}[H]
+  \centering
+  \fboxsep=1.5pt\fbox{\includegraphics[width=0.88\textwidth]{assets/25_classroom_coordinator_attention_fixed.png}}
+  \caption{Classroom coordinator attention alert surfacing at-risk teams and intervention reasons}
+  \label{fig:coord_attention}
+\end{figure}
+
+\section{Iterative Visual Design and Dual Themes}
+Across iterative design refinements, high-contrast color tokens, semantic status borders, and user-selectable \textbf{Classic Light} and \textbf{New Midnight} dark themes (via \texttt{UIThemeContext.tsx}) ensure readability during both daylight lecture presentations and late-night coding sprints.
+
+\section{Shneiderman's Eight Golden Rules Applied}
+Table~\ref{tab:shneiderman} maps all eight of Shneiderman's interface design principles~\cite{shneiderman2016} directly to verified CommandCenter UI components.
+
+\begin{table}[H]
+  \centering
+  \caption{Interface decisions mapped to Shneiderman's Eight Golden Rules}
+  \label{tab:shneiderman}
+  \renewcommand{\arraystretch}{1.18}
+  {\footnotesize
+  \begin{tabularx}{\textwidth}{@{}L{0.8cm}L{3.8cm}Y@{}}
+    \toprule
+    \textbf{\#} & \textbf{Golden Rule} & \textbf{Verified CommandCenter Implementation} \\
+    \midrule
+    \textbf{1} & Strive for consistency & Shared Tailwind design tokens, sidebar taxonomy, and \emph{Classic Light / New Midnight} themes across all 22 routes. \\
+    \textbf{2} & Enable frequent users to use shortcuts & Overview quick-action cards, ESC modal closing, AI starter pills, and batch assignment checkboxes. \\
+    \textbf{3} & Offer informative feedback & Real-time SSE corner toasts, inline submission confirmations, and live streak/impact counters. \\
+    \textbf{4} & Design dialogs to yield closure & Review Approve/Reject flows, Audit Export PDF preview confirmation, and Daily Work Submitted badge. \\
+    \textbf{5} & Offer simple error handling & HTTP \texttt{409 Conflict} prompts auto-refresh cleanly; validation errors highlight exact fields via Zod envelopes. \\
+    \textbf{6} & Permit easy reversal of actions & Editable task fields and un-submitted daily standup drafts prior to explicit human submission; blocker reopen. \\
+    \textbf{7} & Support internal locus of control & Users explicitly edit \& confirm AI standup drafts before submitting; private Pulse stays strictly author-controlled. \\
+    \textbf{8} & Reduce short-term memory load & Context breadcrumbs, pre-populated modal dropdowns, explicit Attention reason pills, and Knowledge Match cards. \\
+    \bottomrule
+  \end{tabularx}}
+\end{table}
+
+\section{WCAG 2.2 Accessibility and Responsive Mobile Behavior}
+CommandCenter adheres to key W3C WCAG~2.2 practices~\cite{wcag22}: non-color status redundancy (always pairing red/amber/green pills with clear text labels such as \emph{At Risk} or \emph{High Priority}), \texttt{role="status"} loading regions, descriptive \texttt{aria-label} attributes on icon controls, high foreground/background contrast ratios, and full keyboard Escape modal dismissal. Mobile breakpoints (verified at \texttt{390px} viewport width, Figures~\ref{fig:mobile_class} and~\ref{fig:mobile_batch}) collapse navigation into a responsive drawer and stack action buttons cleanly without horizontal overflow.
+
+\begin{figure}[H]
+  \centering
+  \begin{minipage}[t]{0.45\textwidth}
+    \centering
+    \fboxsep=1.5pt\fbox{\includegraphics[width=0.72\textwidth]{assets/19_mobile_classroom_dashboard.png}}
+    \caption{Mobile (390px) classroom dashboard}
+    \label{fig:mobile_class}
+  \end{minipage}
+  \hfill
+  \begin{minipage}[t]{0.45\textwidth}
+    \centering
+    \fboxsep=1.5pt\fbox{\includegraphics[width=0.72\textwidth]{assets/21_mobile_assign_work_modal.png}}
+    \caption{Mobile batch assign modal}
+    \label{fig:mobile_batch}
+  \end{minipage}
+\end{figure}
+
+\section{Norman's Seven-Stage Action Cycle}
+Applying Donald Norman's Seven Stages of Action~\cite{norman2013} clarifies how CommandCenter narrows both the \emph{Gulf of Execution} (translating a user goal into concrete interface actions) and the \emph{Gulf of Evaluation} (interpreting system state after acting). Figure~\ref{fig:norman} and Table~\ref{tab:norman} trace this loop on SOS Hub blocker resolution.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+    scale=0.84, transform shape,
+    nbox/.style={draw=NavyDark, line width=0.7pt, fill=white, align=center, text width=4.3cm, font=\scriptsize, minimum height=0.92cm, inner sep=4.5pt},
+    arr/.style={->, >=Latex, NavyDark, line width=0.7pt}
+  ]
+    \node[nbox, text width=6.0cm, fill=CardBg] (s1) at (0, 5.5)
+      {\textbf{1. Form a goal}\\Unblock stalled task and surface fix steps to team};
+
+    \node[nbox] (s2) at (-3.0, 3.3) {\textbf{2. Form an intention}\\Open SOS Hub and click \emph{Report Blocker}};
+    \node[nbox] (s3) at (-3.0, 1.85) {\textbf{3. Specify the actions}\\Select affected task, urgency \& prior attempts};
+    \node[nbox] (s4) at (-3.0, 0.4) {\textbf{4. Execute the actions}\\Submit blocker \& trigger AI Auto-Resolver};
+
+    \node[nbox] (s7) at (3.0, 3.3) {\textbf{7. Evaluate the result}\\Confirm blocker marked solved \& task resumed};
+    \node[nbox] (s6) at (3.0, 1.85) {\textbf{6. Interpret the result}\\Read root cause, fix steps \& past match};
+    \node[nbox] (s5) at (3.0, 0.4) {\textbf{5. Perceive the feedback}\\Observe SSE toast \& AI Auto-Resolver panel};
+
+    \node[nbox, text width=5.4cm, fill=TealLight] (sys) at (0, -1.05)
+      {\textbf{System response}\\Persist ticket, notify team leads, run Groq analysis};
+
+    \draw[arr] (s1.west) -| (s2.north);
+    \draw[arr] (s2) -- (s3);
+    \draw[arr] (s3) -- (s4);
+    \draw[arr] (s4.south) |- (sys.west);
+    \draw[arr] (sys.east) -| (s5.south);
+    \draw[arr] (s5) -- (s6);
+    \draw[arr] (s6) -- (s7);
+    \draw[arr] (s7.north) |- (s1.east);
+
+    \node[font=\itshape\scriptsize\color{TealAccent}, fill=white, inner sep=2pt] at (-3.0, 4.45) {Gulf of execution};
+    \node[font=\itshape\scriptsize\color{TealAccent}, fill=white, inner sep=2pt] at (3.0, 4.45) {Gulf of evaluation};
+  \end{tikzpicture}
+  \caption{Norman's seven stages of action applied to SOS Hub blocker resolution}
+  \label{fig:norman}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \caption{Mapping Norman's action stages to interface affordances and feedback}
+  \label{tab:norman}
+  \renewcommand{\arraystretch}{1.16}
+  {\footnotesize
+  \begin{tabularx}{\textwidth}{@{}L{3.5cm}L{5.0cm}Y@{}}
+    \toprule
+    \textbf{Norman Stage} & \textbf{Potential Interaction Barrier} & \textbf{CommandCenter Design Response} \\
+    \midrule
+    Execution (Stages 2--4) & Contributor forgets blocker details or picks wrong team & Contextual \emph{Report Blocker} pre-fills active workspace team and shows prior attempts prompt. \\
+    System Bridge & Latency after form submit leaves user unsure & Instant optimistic feedback + \texttt{blocker.created} SSE broadcast. \\
+    Evaluation (Stages 5--7) & Hard to distinguish peer chat from AI suggestions & Clear tab separation (\emph{Discussion} vs \emph{AI Auto-Resolver}) + \texttt{work\_state\_history}. \\
+    \bottomrule
+  \end{tabularx}}
+\end{table}
+
+\section{GOMS and Keystroke-Level Model (KLM) Analysis}
+Using standard Card, Moran, and Newell KLM timing operators ($M = 1.35\text{ s}$ mental preparation, $P = 1.10\text{ s}$ pointing with mouse, $B = 0.10\text{ s}$ button click, $H = 0.40\text{ s}$ homing, $K = 0.20\text{ s}$ keystroke, plus $W \approx 0.60\text{ s}$ system wait), Table~\ref{tab:klm} estimates interaction effort for two high-frequency workflows---confirming how batch assignment and one-click AI draft generation compress repetitive manual overhead.
+
+\begin{table}[H]
+  \centering
+  \caption{Keystroke-Level Model (KLM) time comparison across common user tasks}
+  \label{tab:klm}
+  \renewcommand{\arraystretch}{1.18}
+  {\footnotesize
+  \begin{tabularx}{\textwidth}{@{}L{4.0cm}L{3.5cm}cY@{}}
+    \toprule
+    \textbf{Task Workflow} & \textbf{Operator Sequence (Representative)} & \textbf{Est.\ Time} & \textbf{Efficiency Gain Over Unstructured Flow} \\
+    \midrule
+    Coordinator Batch-Assigns Deliverable (to 10 teams via modal) & $M + P + B + H + 30K + P + B + P + B + W$ & $\approx 11.4\text{ s}$ total ($\approx 1.1\text{ s}$/team) & Replaces 10 manual per-team navigation cycles ($\approx 95\text{ s}$ manual). \\
+    Contributor Generates \& Submits Daily Standup (5 logged items) & $P + B + W + M + P + B$ (AI draft + Submit) & $\approx 4.8\text{ s}$ review & Avoids copying 5 entries manually into external chat ($35\text{ s}+$ typing). \\
+    \bottomrule
+  \end{tabularx}}
+\end{table}
+
+% ==============================================================================
+% CHAPTER 10: TESTING, CAPACITY EVALUATION, AND USABILITY STUDY
+% ==============================================================================
+\chapter{Testing, Capacity Evaluation, and Usability Study}
+
+\section{Quality Assurance and Test Strategy}
+CommandCenter pairs static TypeScript verification, isolated repository/integration automated suites, live multi-account browser regression testing, and Neon PostgreSQL concurrency benchmarking. Static type checking (\texttt{npx tsc --noEmit}) was executed live in this verification session across both backend and frontend workspaces, finishing with \textbf{0 compilation errors}. Repository test files and recorded CI/audit measurements are distinguished explicitly in Table~\ref{tab:test_inventory}.
+
+\section{Automated Validation Inventory}
+Table~\ref{tab:test_inventory} summarizes both static checks run directly at report generation time and recorded automated test/bundle baselines audited in the workspace.
+
+\begin{table}[H]
+  \centering
+  \caption{Static checks, test inventory on disk, and recorded CI/audit baselines}
+  \label{tab:test_inventory}
+  \renewcommand{\arraystretch}{1.18}
+  {\footnotesize
+  \begin{tabularx}{\textwidth}{@{}L{3.8cm}L{3.5cm}Y@{}}
+    \toprule
+    \textbf{Verification Layer} & \textbf{Scope / Suite} & \textbf{Observed Result \& Audit Distinction} \\
+    \midrule
+    \textbf{TypeScript Compiler} & \texttt{backend/} \& \texttt{frontend/} (\texttt{npx tsc --noEmit}) & \textbf{Verified Live Today:} Exit code \texttt{0} with zero type errors in both packages. \\
+    \textbf{Backend Jest Suite} & 86 \texttt{*.test.ts} files on disk & Integration, RBAC, OTP, OCC, AI tools, and SQL safety suites in repository. \\
+    \textbf{Frontend Vitest Suite} & 47 \texttt{*.test.tsx} files on disk & \textbf{Recorded Baseline:} 47/47 files passing (489 automated UI/hook tests). \\
+    \textbf{Production JS Bundle} & Vite 5.1 Rollup chunk build & \textbf{Recorded Baseline:} Base entry reduced 79\% from 2,055 kB to 431 kB raw (137 kB gzip). \\
+    \bottomrule
+  \end{tabularx}}
+\end{table}
+
+\section{Representative Functional Test Cases}
+Table~\ref{tab:func_cases} outlines high-risk behavioral scenarios verified across CommandCenter modules.
+
+\begin{table}[H]
+  \centering
+  \caption{Representative functional test cases and expected system behaviour}
+  \label{tab:func_cases}
+  \renewcommand{\arraystretch}{1.18}
+  {\footnotesize
+  \begin{tabularx}{\textwidth}{@{}L{1.2cm}L{3.3cm}L{4.8cm}Y@{}}
+    \toprule
+    \textbf{TC ID} & \textbf{Scenario Under Test} & \textbf{Input / Precondition} & \textbf{Expected \& Verified Outcome} \\
+    \midrule
+    \textbf{TC-01} & Optimistic Lock Conflict & Two clients submit \texttt{PUT /tasks/:id} with matching initial \texttt{updated\_at}. & First commit returns \texttt{200 OK}; second stale request returns \texttt{409 Conflict} and refreshes UI. \\
+    \textbf{TC-02} & Atomic Team Capacity Gate & Parallel join approvals executed at \texttt{max\_team\_size - 1}. & Only one \texttt{INSERT} commits; second fails cleanly without exceeding quota. \\
+    \textbf{TC-03} & Private Pulse Isolation & Team Leader or Coordinator attempts to fetch member's \texttt{daily\_logs}. & Access denied / excluded from coordinator endpoints \& AI cohort tools. \\
+    \textbf{TC-04} & SVG XSS Avatar Upload & Upload crafted \texttt{.svg} disguised as \texttt{.png} header. & Rejected at magic-byte validation; valid images re-encoded cleanly via Sharp. \\
+    \textbf{TC-05} & Goal Hierarchy Cycle & User sets Goal A's parent to descendant Goal C. & \texttt{wouldCreateCycle()} aborts mutation with \texttt{400} validation error. \\
+    \bottomrule
+  \end{tabularx}}
+\end{table}
+
+\section{Heuristic Inspection}
+Structured inspection against Nielsen's Ten Usability Heuristics~\cite{nielsen1994} uncovered several concrete presentation and recovery gaps prior to release hardening (Table~\ref{tab:heuristic}).
+
+\begin{table}[H]
+  \centering
+  \caption{Heuristic inspection findings and architectural remediations}
+  \label{tab:heuristic}
+  \renewcommand{\arraystretch}{1.18}
+  {\footnotesize
+  \begin{tabularx}{\textwidth}{@{}L{3.6cm}L{4.2cm}Y@{}}
+    \toprule
+    \textbf{Violated Heuristic} & \textbf{Observed Defect in Initial Build} & \textbf{Implemented Fix in Codebase} \\
+    \midrule
+    Visibility of System Status & Teams, Goals, and Overview required manual page reloads after remote edits. & Wired \texttt{realtime.ts} SSE subscriptions + live toast banners across workspace views. \\
+    Error Prevention \& Recovery & Malformed JSON payloads triggered generic HTTP \texttt{500}; CORS/CORP blocked avatars. & Centralised \texttt{errorHandler} returns explicit \texttt{400}; added \texttt{cross-origin} CORP header + \texttt{BYTEA} store. \\
+    Consistency & Dark-mode modal inputs and edit-task confirmation labels diverged. & Unified Tailwind semantic tokens (\emph{Classic Light} / \emph{New Midnight}) and inline confirmation banners. \\
+    \bottomrule
+  \end{tabularx}}
+\end{table}
+
+\section{Cognitive Walkthrough}
+A persona-guided cognitive walkthrough traced the primary coordinator workflow---spotting an unhealthy team and assigning corrective milestones---step by step: (1) Open \emph{Classroom Velocity \& Health Matrix}, (2) Observe red \emph{At Risk} status badge paired with explicit reason pill (``2 open SOS blockers''), (3) Click sub-team row directly to inspect blocked tasks, and (4) Trigger \emph{Assign Work} batch modal or post contextual \emph{Guidance}. Zero extraneous page hops were required, confirming direct alignment between user subgoals and visible affordances.
+
+\section{Task-Based Usability Verification}
+Table~\ref{tab:usability_tasks} records task completion criteria verified across contributor and coordinator browser test flows, alongside UI hardening screenshots confirming avatar delivery fixes (Figure~\ref{fig:avatar_fixed}) and inline edit confirmation (Figure~\ref{fig:edit_saved}).
+
+\begin{table}[H]
+  \centering
+  \caption{Task-based usability flows and verified completion criteria}
+  \label{tab:usability_tasks}
+  \renewcommand{\arraystretch}{1.18}
+  {\footnotesize
+  \begin{tabularx}{\textwidth}{@{}L{3.8cm}L{4.6cm}Y@{}}
+    \toprule
+    \textbf{Usability Task} & \textbf{Success Criterion} & \textbf{Observed Result} \\
+    \midrule
+    Upload Cropped Profile Avatar & Photo renders immediately without CORP/broken-image console error. & Verified after \texttt{cross-origin} header + \texttt{BYTEA} fallback (Figure~\ref{fig:avatar_fixed}). \\
+    Update Assigned Kanban Task & Updated title/priority persists cleanly with toast feedback. & Verified inline confirmation and SSE propagation (Figure~\ref{fig:edit_saved}). \\
+    Mobile Batch Work Assignment & Coordinator assigns deliverable inside 390px mobile viewport. & Modal fits cleanly with accessible ESC dismissal (Figure~\ref{fig:mobile_batch}). \\
+    \bottomrule
+  \end{tabularx}}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \begin{minipage}[t]{0.47\textwidth}
+    \centering
+    \fboxsep=1.5pt\fbox{\includegraphics[width=\textwidth]{assets/11_profile_settings_fixed.png}}
+    \caption{Verified avatar rendering with CORP header}
+    \label{fig:avatar_fixed}
+  \end{minipage}
+  \hfill
+  \begin{minipage}[t]{0.47\textwidth}
+    \centering
+    \fboxsep=1.5pt\fbox{\includegraphics[width=\textwidth]{assets/27_edit_task_saved_success.png}}
+    \caption{Task update persistence confirmation}
+    \label{fig:edit_saved}
+  \end{minipage}
+\end{figure}
+
+\section{Engineering Hardening and Before/After Bundle Loop}
+Profiling initial production Vite builds revealed that importing all 22 routes synchronously produced a \textbf{2,055 kB} entry JavaScript chunk, degrading mobile first-contentful paint. Refactoring \texttt{frontend/src/App.tsx} to dynamic \texttt{React.lazy()} imports paired with a Suspense fallback shaved \textbf{79\%} off initial download weight (\textbf{431 kB} raw, \textbf{137 kB} gzipped), illustrated graphically in Figure~\ref{fig:bundle_chart}.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[scale=0.92, transform shape]
+    \draw[NavyDark, line width=0.8pt] (0,0) -- (10.5,0);
+    \draw[NavyDark, line width=0.8pt] (0,0) -- (0,3.3);
+
+    % Y axis labels
+    \node[left, font=\scriptsize\color{SlateBody}] at (0, 2.75) {Initial Entry (2,055 kB)};
+    \node[left, font=\scriptsize\color{SlateBody}] at (0, 1.65) {Lazy Raw Entry (431 kB)};
+    \node[left, font=\scriptsize\color{SlateBody}] at (0, 0.55) {Lazy Gzipped (137 kB)};
+
+    % Bars (scale: 2055 kB -> 9.0 cm)
+    \fill[RiskBg] (0.1, 2.45) rectangle (9.1, 3.05);
+    \draw[RiskRed, line width=0.7pt] (0.1, 2.45) rectangle (9.1, 3.05);
+    \node[right, font=\scriptsize\bfseries\color{RiskRed}] at (9.2, 2.75) {2,055 kB};
+
+    \fill[TealLight] (0.1, 1.35) rectangle (1.99, 1.95);
+    \draw[TealAccent, line width=0.7pt] (0.1, 1.35) rectangle (1.99, 1.95);
+    \node[right, font=\scriptsize\bfseries\color{TealAccent}] at (2.1, 1.65) {431 kB ($\approx 79\%$ reduction)};
+
+    \fill[OkBg] (0.1, 0.25) rectangle (0.70, 0.85);
+    \draw[OkGreen, line width=0.7pt] (0.1, 0.25) rectangle (0.70, 0.85);
+    \node[right, font=\scriptsize\bfseries\color{OkGreen}] at (0.8, 0.55) {137 kB gzip (network transfer)};
+  \end{tikzpicture}
+  \caption{Initial JavaScript entry size reduction across lazy-loading build optimization}
+  \label{fig:bundle_chart}
+\end{figure}
+
+\section{Multi-Account Session Isolation Retest}
+End-to-end Chrome verification across distinct authenticated accounts (Coordinator Prof.~Alice, Team Leader Bob, Sub-Team Member Carol, and isolated user accounts) validated strict state separation upon login/logout transitions, zero stale React state bleed across conversations, and zero console/network 500 errors across workspace switches.
+
+\section{Performance and Neon Load Capacity Benchmarks}
+Table~\ref{tab:capacity_bench} summarizes recorded load and concurrency benchmark results measured against cloud Neon PostgreSQL (\texttt{us-east-1}). The primary observed latency contributor in local-to-Neon testing is the $\approx 250\text{--}300\text{ ms}$ geographical TCP/TLS round-trip per query between India-hosted Express runners and Neon's US-East-1 database cluster. Co-locating Vercel/API compute cleanly in AWS \texttt{us-east-1} eliminates this cross-region penalty and scales throughput cleanly toward 500-user hackathon cohorts.
+
+\begin{table}[H]
+  \centering
+  \caption{Recorded concurrency and Neon PostgreSQL load test measurements}
+  \label{tab:capacity_bench}
+  \renewcommand{\arraystretch}{1.18}
+  {\small
+  \begin{tabularx}{\textwidth}{@{}L{4.2cm}c c Y@{}}
+    \toprule
+    \textbf{Benchmark Workload} & \textbf{Concurrency} & \textbf{Error Rate} & \textbf{Measured p95 Latency \& Behaviour} \\
+    \midrule
+    Concurrent Project Creation & 20 & \textbf{0\%} & \textbf{493.83 ms} p95 across parallel transactional writes. \\
+    Concurrent Team Creation & 20 & \textbf{0\%} & \textbf{1,100 ms} p95 including member role initialization. \\
+    Notifications \& SOS Hub Mix & 50 VUs & \textbf{0\%} & \textbf{1,479.76 ms} p95 over cross-region India-to-Neon RTT. \\
+    Direct Chat (\texttt{FOR UPDATE}) & 10 & \textbf{0\%} & Strictly monotonic ordering; serializes at $\ge 25$ VUs on hot conversation row. \\
+    \bottomrule
+  \end{tabularx}}
+\end{table}
+
+% ==============================================================================
+% CHAPTER 11: DEPLOYMENT, DEVOPS, AND INFRASTRUCTURE TOPOLOGY
+% ==============================================================================
+\chapter{Deployment, DevOps, and Infrastructure Topology}
+
+\section{Production Topology and UML Deployment Diagram}
+Figure~\ref{fig:deployment} presents the UML Deployment Diagram uniting client browsers, Vercel serverless edge/compute nodes, managed Neon PostgreSQL 16 (with PgBouncer pooling), Vercel Blob media storage, and external Groq/Gemini LLM endpoints.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+    scale=0.80, transform shape,
+    dnode/.style={draw=NavyDark, fill=CardBg, rounded corners=2pt, align=center, text width=3.65cm, font=\scriptsize, inner sep=5pt, line width=0.8pt},
+    arr/.style={<->, >=Latex, NavyDark, line width=0.75pt}
+  ]
+    \node[dnode] (cl) at (0, 2.5) {$\ll$device$\gg$\\\textbf{Client Browser}\\React 18 SPA Bundle\\(431 kB / 137 kB gzip)};
+    \node[dnode, fill=TealLight] (vapi) at (5.8, 2.5) {$\ll$serverless$\gg$\\\textbf{Vercel Express API}\\Node.js 20 Lambda\\24 Modules, SSE Poller};
+    \node[dnode] (pg) at (11.6, 2.5) {$\ll$database$\gg$\\\textbf{Neon PostgreSQL 16}\\31 Tables, PgBouncer Pool\\\texttt{statement\_timeout = 30s}};
+
+    \node[dnode] (blob) at (5.8, -0.5) {$\ll$storage$\gg$\\\textbf{Vercel Blob CDN}\\Cropped User Avatars\\(+ PG \texttt{BYTEA} fallback)};
+    \node[dnode] (llm) at (11.6, -0.5) {$\ll$external API$\gg$\\\textbf{Groq \& Gemini APIs}\\PII-Masked Inference\\(\texttt{qwen3.8-27b} / Flash)};
+
+    \draw[arr] (cl) -- node[above, font=\scriptsize, fill=white, inner sep=1.5pt]{HTTPS / SSE} (vapi);
+    \draw[arr] (vapi) -- node[above, font=\scriptsize, fill=white, inner sep=1.5pt]{TLS \texttt{pg}} (pg);
+    \draw[arr] (vapi) -- node[right, font=\scriptsize]{SDK Put} (blob);
+    \draw[arr] (vapi) -- node[below left, font=\scriptsize, fill=white, inner sep=1pt]{HTTPS JSON} (llm);
+  \end{tikzpicture}
+  \caption{UML Deployment diagram showing client, serverless API, PostgreSQL, Blob, and LLM nodes}
+  \label{fig:deployment}
+\end{figure}
+
+\section{Local Development Environment}
+Developers bootstrap isolated infrastructure locally via \texttt{docker-compose.yml}, which provisions a clean PostgreSQL 16 container alongside persistent local volumes, paired with \texttt{npm run migrate:up} (\texttt{node-pg-migrate}) and seed fixtures for rapid end-to-end verification without mutating production databases.
+
+\section{Continuous Integration Pipeline}
+Repository CI workflows (\texttt{.github/workflows/ci.yml}) automate workspace validation across pull requests: installing pinned dependencies cleanly, executing TypeScript compiler checks (\texttt{tsc --noEmit}), verifying PostgreSQL migrations against an ephemeral test database, and running automated backend Jest and frontend Vitest verification stages.
+
+\section{Serverless SSE Pruning, Rate Limits, and Operational Checks}
+Table~\ref{tab:ops_checks} documents automated background maintenance and defensive runtime boundaries operating across application boundaries.
+
+\begin{table}[H]
+  \centering
+  \caption{Operational checks and automated runtime maintenance across layers}
+  \label{tab:ops_checks}
+  \renewcommand{\arraystretch}{1.18}
+  {\footnotesize
+  \begin{tabularx}{\textwidth}{@{}L{3.5cm}L{3.6cm}Y@{}}
+    \toprule
+    \textbf{Boundary Layer} & \textbf{Mechanism} & \textbf{Failure Mode Prevented} \\
+    \midrule
+    PostgreSQL Pool & Connect hook executes \texttt{SET statement\_timeout = 30000} & Drops runaway coordinator joins safely even behind PgBouncer. \\
+    SSE Event Outbox & Prunes rows in \texttt{realtime\_events} older than 10 minutes & Prevents unbounded table bloat during heavy burst sprints. \\
+    Rate Limit Store & \texttt{PostgresRateLimitStore} sweeps expired quota buckets & Stops brute-force login floods across ephemeral lambdas. \\
+    Upload Buffer Guard & Sharp re-encodes verified raster bytes under size limits & Blocks XSS SVG spoofing \& oversized memory spikes. \\
+    \bottomrule
+  \end{tabularx}}
+\end{table}
+
+\section{Bundle Code Splitting and Caching Boundaries}
+Table~\ref{tab:caching} defines explicit browser vs server caching rules ensuring dynamic team state stays fresh while hashed static assets achieve optimal CDN efficiency.
+
+\begin{table}[H]
+  \centering
+  \caption{Caching and staleness boundaries across application layers}
+  \label{tab:caching}
+  \renewcommand{\arraystretch}{1.18}
+  {\footnotesize
+  \begin{tabularx}{\textwidth}{@{}L{4.2cm}L{4.0cm}Y@{}}
+    \toprule
+    \textbf{Asset / Endpoint Class} & \textbf{Cache / Refresh Policy} & \textbf{Design Rationale} \\
+    \midrule
+    Vite Hashed JS/CSS Chunks & Immutable long-lived static cache & Content hashes invalidate automatically on deploy; zero stale UI code. \\
+    Protected Domain APIs (\texttt{/tasks}, \texttt{/teams}) & \texttt{no-store} / fresh fetch + SSE invalidation & Prevents cross-user browser history leakage on shared lab PCs. \\
+    Avatar Media (\texttt{user\_avatars} / Blob) & Explicit \texttt{cross-origin} CORP header & Allows crisp browser image caching across decoupled SPA/API origins. \\
+    \bottomrule
+  \end{tabularx}}
+\end{table}
+
+% ==============================================================================
+% CHAPTER 12: SYSTEM DESIGN CASE STUDY
+% ==============================================================================
+\chapter{System Design Case Study}
+
+\section{Coordinated Multi-Team Capstone Sprint Under Concurrent Edits}
+To illustrate how CommandCenter's disparate architectural layers collaborate under realistic pressure, consider a concrete engineering sprint across MIT AOE's \emph{System Design 2026} cohort (\texttt{Group 27} led by Bob with member Rushikesh under faculty guide Prof.~Pranali).
+
+\section{Consistency Across Overview, Velocity Matrix, SOS Hub, and Chat}
+During final week integration, five screens display overlapping domain slices simultaneously: Prof.~Pranali views cohort velocity badges in the \emph{Classroom Matrix}; Bob edits task status and reviews member deliverables; Rushikesh logs private reflections in \emph{The Pulse}, hits a PostgreSQL pool timeout blocker, and opens the \emph{SOS Hub}; and all teammates maintain open workspace chat tabs. Without a unified relational schema and live SSE invalidation, status counts in one view contradict blocker badges in another.
+
+\section{End-to-End Student and Coordinator Journey}
+Figure~\ref{fig:case_journey} walks through a synchronized multi-role scenario spanning Coordinator Batch Assignment, Contributor Blocker Triage, Groq AI Auto-Resolution, and instantaneous Coordinator Risk Telemetry recalculation.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+    scale=0.85, transform shape,
+    cstep/.style={draw=NavyDark, fill=CardBg, rounded corners=2pt, align=left, text width=11.6cm, font=\footnotesize, inner sep=5.5pt, line width=0.7pt},
+    arr/.style={->, >=Latex, TealAccent, line width=0.8pt}
+  ]
+    \node[cstep] (c1) at (0, 6.0) {\textbf{\color{TealAccent}Step 1 (Coordinator Batch Assign):} Prof.\ Pranali opens Classroom Velocity Matrix and uses \emph{Assign Work} to distribute deliverable \emph{``Harden OCC \& SSE Endpoints''} across all cohort sub-teams in 1 atomic API call.};
+    \node[cstep] (c2) at (0, 4.0) {\textbf{\color{TealAccent}Step 2 (Contributor Execution \& Blocker):} Rushikesh accepts the task, logs private debug notes in \emph{The Pulse}, hits a PgBouncer \texttt{statement\_timeout} bug, and opens a High-Severity \emph{SOS Hub} ticket.};
+    \node[cstep] (c3) at (0, 2.0) {\textbf{\color{TealAccent}Step 3 (AI Auto-Resolver \& Knowledge Match):} SOS Hub surfaces a previously solved timeout ticket from another squad alongside Groq's 3-step pool fix; \texttt{blocker.created} triggers live SSE toasts for Bob and Prof.\ Pranali.};
+    \node[cstep] (c4) at (0, 0.0) {\textbf{\color{TealAccent}Step 4 (Closure \& Telemetry Update):} Rushikesh applies the fix, resolves the SOS ticket, and submits his \emph{Daily Work} summary; Coordinator Matrix automatically transitions Group 27 back to \emph{On Track}.};
+
+    \draw[arr] (c1) -- (c2);
+    \draw[arr] (c2) -- (c3);
+    \draw[arr] (c3) -- (c4);
+  \end{tikzpicture}
+  \caption{Synchronised multi-role sprint progression across four workspace modules}
+  \label{fig:case_journey}
+\end{figure}
+
+\section{Behaviour Under Stale OCC, LLM Provider Outage, and SSE Disconnects}
+What happens when failure conditions inject faults mid-sprint? Figure~\ref{fig:race_case} and Table~\ref{tab:case_decisions} document the deterministic outcome under three stressed conditions:
+\begin{enumerate}
+  \item \textbf{Simultaneous Edit Race Condition:} Leader Bob moves Task T1 to \emph{Review} while Member Rushikesh submits a priority tweak using an older \texttt{updated\_at} timestamp. PostgreSQL matches Bob's write first and updates \texttt{updated\_at}; Rushikesh's write matches zero rows in the conditional \texttt{WHERE} clause, returns HTTP \texttt{409 Conflict}, and prompts automatic UI refresh---guaranteeing zero lost updates.
+  \item \textbf{Primary LLM Quota Exhaustion:} If Groq returns HTTP 429 during SOS Auto-Resolver execution, \texttt{aiProviderFactory} falls back transparently to \texttt{GeminiProvider} (\texttt{gemini-2.5-flash}), or safely yields to keyword Knowledge Match (\texttt{NullProvider}) without returning HTTP 500 on blocker submission.
+  \item \textbf{Brief Network Drop on SSE Stream:} A student's laptop briefly sleeps across Wi-Fi switching; upon wakeup, the browser reconnects \texttt{GET /api/realtime/events} carrying \texttt{Last-Event-ID}, replaying every missed \texttt{realtime\_events} cursor within the 10-minute retention window.
+\end{enumerate}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+    scale=0.84, transform shape,
+    box/.style={draw=NavyDark, fill=white, rounded corners=2pt, align=center, text width=3.7cm, font=\scriptsize, inner sep=4.5pt, line width=0.7pt},
+    arr/.style={->, >=Latex, NavyDark, line width=0.7pt}
+  ]
+    \node[box, fill=CardBg] (read) at (0, 3.35) {Both Bob \& Rushikesh read Task T1 ($t_0$)};
+    \node[box, fill=OkBg, draw=OkGreen] (win) at (-3.5, 1.45) {\textbf{\color{OkGreen}Bob Commits First}\\Row updated to $t_1$ (\texttt{200 OK})};
+    \node[box, fill=RiskBg, draw=RiskRed] (lose) at (3.5, 1.45) {\textbf{\color{RiskRed}Rushikesh Write Stale}\\$t_0 \neq t_1 \rightarrow$ 0 rows (\texttt{409})};
+    \node[box, fill=TealLight] (sync) at (0, -0.45) {Both tabs converge smoothly onto $t_1$ via \texttt{project.updated} SSE};
+
+    \draw[arr] (read) -- (win);
+    \draw[arr] (read) -- (lose);
+    \draw[arr] (win) -- (sync);
+    \draw[arr] (lose) -- (sync);
+  \end{tikzpicture}
+  \caption{Concurrent task write race resolution preserving Bob's commit cleanly}
+  \label{fig:race_case}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \caption{Decision points and defensive outcomes across the worked case study}
+  \label{tab:case_decisions}
+  \renewcommand{\arraystretch}{1.18}
+  {\footnotesize
+  \begin{tabularx}{\textwidth}{@{}L{3.6cm}L{4.2cm}Y@{}}
+    \toprule
+    \textbf{Fault / Edge Condition} & \textbf{Naive Failure Risk} & \textbf{CommandCenter Defensive Outcome} \\
+    \midrule
+    Stale Task Edit During Review & Blind \texttt{UPDATE} overwrites review decision silently. & SQL \texttt{date\_trunc('ms')} rejects write with \texttt{409} \& refreshes UI. \\
+    Groq LLM Rate Spike & SOS blocker form fails completely to save ticket. & Blocker commits to Postgres first; AI chains cleanly through Gemini/Null. \\
+    Mobile Network SSE Drop & Missed chat/notification alerts until full F5 reload. & Auto-reconnect replays missed \texttt{BIGSERIAL} cursors via \texttt{Last-Event-ID}. \\
+    \bottomrule
+  \end{tabularx}}
+\end{table}
+
+\section{Architectural Interpretation}
+This case study validates the core engineering hypothesis behind CommandCenter: database-backed concurrency primitives (\texttt{date\_trunc('ms')} OCC, \texttt{SELECT ... FOR UPDATE}, partial unique indexes), paired with a serverless-compatible PostgreSQL SSE outbox and privacy-isolated daily logs, deliver enterprise-grade consistency inside a cohesive modular monolith easy for five student developers to understand, verify, and evolve.
+
+% ==============================================================================
+% CHAPTER 13: CONCLUSION AND FUTURE WORK
+% ==============================================================================
+\chapter{Conclusion and Future Work}
+
+\section{Summary of Contributions}
+CommandCenter delivers a production-minded software architecture for student cohorts and engineering squads built around three pillars:
+\begin{enumerate}
+  \item \textbf{Privacy-Respecting Collaboration:} Cleanly separates private, 24-hour-locked \emph{Pulse} reflection logs from user-confirmed team \emph{Daily Work} submissions and deterministic, explainable 8-rule coordinator Attention telemetry.
+  \item \textbf{Serverless-Native Integrity:} Protects shared state with millisecond-precision OCC (\texttt{409 Conflict}), atomic capacity gates, chat row locking, and a durable PostgreSQL-backed SSE event bus recovering cleanly via \texttt{Last-Event-ID}.
+  \item \textbf{Hardened Security \& RBAC AI:} Defends workspace tenants with five-layer security (\texttt{bcrypt} cost 12, \texttt{pwv}/\texttt{ecv} invalidation, OAuth PKCE, CSRF, PostgreSQL rate limits, magic-byte uploads) and restricts AI Copilot access strictly to 8 PII-masked, role-verified tools.
+\end{enumerate}
+
+\section{Known Limitations and Deferred Backlog}
+Honest engineering accounting highlights three explicitly deferred areas documented in project backlog audits: (1) phone OTP currently runs in authenticated console-simulation mode pending production DLT SMS registration; (2) TOTP two-factor authentication (\texttt{PRIV-05}) and normalized \texttt{task\_contributors}/\texttt{task\_dependencies} join tables (\texttt{DATA-04}) remain scheduled next-phase schema expansions; and (3) cross-region deployments connecting India-hosted API compute to US-East-1 Postgres incur a $\approx 250\text{--}300\text{ ms}$ per-query round-trip penalty remediable by regional compute co-location.
+
+\section{Future Enhancements}
+Future evolution will focus on completing carrier SMS OTP activation, introducing webhook integrations (GitHub commit auto-linking, Google Calendar deadlines, and Discord/Slack opt-in digests), enabling collaborative subtask dependency graphs (\texttt{DATA-04}), and extending semantic vector embeddings over solved SOS Hub tickets to enrich cross-cohort Knowledge Match recall.
+
+% ==============================================================================
+% REFERENCES
+% ==============================================================================
+\clearpage
+\addcontentsline{toc}{chapter}{References}
+\begin{thebibliography}{11}
+  \bibitem{commandcenter_repo} CommandCenter Project Repository, MIT Academy of Engineering Group 27: \emph{Full-Stack Source Code, 39 SQL Migrations, Security \& Capacity Audit Evidence}. Available at: \url{https://github.com/Rushi9234/CommandCenter}
+  \bibitem{kleppmann2017} M.\ Kleppmann, \emph{Designing Data-Intensive Applications: The Big Ideas Behind Reliable, Scalable, and Maintainable Systems}. O'Reilly Media, 2017.
+  \bibitem{evans2003} E.\ Evans, \emph{Domain-Driven Design: Tackling Complexity in the Heart of Software}. Addison-Wesley Professional, 2003.
+  \bibitem{shneiderman2016} B.\ Shneiderman, C.\ Plaisant, M.\ Cohen, S.\ Jacobs, N.\ Elmqvist, and N.\ Diakopoulos, \emph{Designing the User Interface: Strategies for Effective Human-Computer Interaction}, 6th ed. Pearson, 2016.
+  \bibitem{norman2013} D.\ A.\ Norman, \emph{The Design of Everyday Things}, revised and expanded ed. Basic Books, 2013.
+  \bibitem{nielsen1994} J.\ Nielsen, ``Enhancing the explanatory power of usability heuristics,'' in \emph{Proc.\ SIGCHI Conf.\ on Human Factors in Computing Systems (CHI '94)}, pp.\ 152--158, 1994.
+  \bibitem{card1983} S.\ K.\ Card, T.\ P.\ Moran, and A.\ Newell, \emph{The Psychology of Human-Computer Interaction}. Lawrence Erlbaum Associates, 1983.
+  \bibitem{wcag22} W3C, \emph{Web Content Accessibility Guidelines (WCAG) 2.2}, W3C Recommendation, Oct.\ 2023.
+  \bibitem{owasp_asvs} OWASP Foundation, \emph{OWASP Top 10 \& Application Security Verification Standard (ASVS)}.
+  \bibitem{oauth_pkce} N.\ Sakimura, J.\ Bradley, and N.\ Agarwal, \emph{Proof Key for Code Exchange by OAuth Public Clients (RFC 7636)}, IETF, Sept.\ 2015.
+  \bibitem{whatwg_sse} WHATWG, \emph{HTML Living Standard --- Server-Sent Events (\texttt{EventSource})}.
+\end{thebibliography}
+
+% ==============================================================================
+% APPENDICES
+% ==============================================================================
+\appendix
+
+\chapter{Configuration and Environment Variables}
+Table~\ref{tab:env_vars} documents runtime configuration keys read cleanly by \texttt{backend/src/config/env.ts} and frontend build settings. Secret values remain externalized in environment configuration and are never committed to source control.
+
+\begin{table}[H]
+  \centering
+  \caption{Configuration surface grouped by subsystem responsibility}
+  \label{tab:env_vars}
+  \renewcommand{\arraystretch}{1.18}
+  {\footnotesize
+  \begin{tabularx}{\textwidth}{@{}L{4.2cm}L{3.5cm}Y@{}}
+    \toprule
+    \textbf{Environment Variable} & \textbf{Subsystem} & \textbf{Purpose \& Safe Default Behaviour} \\
+    \midrule
+    \texttt{DATABASE\_URL}, \texttt{PG\_POOL\_MAX} & Neon PostgreSQL Pool & Pooled TLS connection string; configures max pool clients \& \texttt{30000 ms} timeout. \\
+    \texttt{APP\_TIMEZONE} & Date \& Streak Sync & Defaults to \texttt{Asia/Kolkata}; synchronises Node \& PG IST boundaries. \\
+    \texttt{JWT\_SECRET}, \texttt{JWT\_REFRESH\_SECRET} & Authentication & Signs short-lived Bearer tokens \& rotating \texttt{httpOnly} refresh cookies. \\
+    \texttt{CORS\_ORIGIN}, \texttt{NODE\_ENV} & Edge Security & Strict allowed origin \texttt{Set}; toggles production error redaction. \\
+    \texttt{GROQ\_API\_KEY}, \texttt{GEMINI\_API\_KEY} & AI Copilot & Configures primary Groq (\texttt{qwen3.8-27b}) \& Gemini 2.5 Flash fallback. \\
+    \texttt{BLOB\_READ\_WRITE\_TOKEN} & Avatar Storage & Stores Sharp-cropped avatars to Vercel Blob (falls back to PG \texttt{BYTEA}). \\
+    \texttt{RESEND\_API\_KEY}, \texttt{SMTP\_*} & Mail \& Dual OTP & Dispatches verification emails; phone OTP logs cleanly to console simulator. \\
+    \bottomrule
+  \end{tabularx}}
+\end{table}
+
+\chapter{Network Ports, Listeners, and Protocols}
+\section{Development Listeners and Protocols}
+Table~\ref{tab:ports} specifies local development listeners alongside deployed HTTPS/SSE communication channels.
+
+\begin{table}[H]
+  \centering
+  \caption{Development listeners, production routes, and wire protocols}
+  \label{tab:ports}
+  \renewcommand{\arraystretch}{1.18}
+  {\small
+  \begin{tabularx}{\textwidth}{@{}L{3.6cm}L{2.8cm}L{2.8cm}Y@{}}
+    \toprule
+    \textbf{Service Boundary} & \textbf{Default Listener} & \textbf{Protocol} & \textbf{Responsibility} \\
+    \midrule
+    Frontend Dev Server & \texttt{localhost:5173} & HTTP / HMR & Serves React 18 SPA \& proxies \texttt{/api/*} cleanly to backend. \\
+    Backend Express API & \texttt{localhost:5000} & HTTP/1.1 REST + SSE & Hosts 24 modules, 169 routes, \& \texttt{/api/realtime/events}. \\
+    Local PostgreSQL (Docker) & \texttt{localhost:5432} & PG Wire Protocol & Local container running 31 tables via 39 migrations. \\
+    Production Serverless & Vercel + Neon TLS & HTTPS + TLS PG & Stateless Express lambdas + Neon US-East-1 pooled Postgres. \\
+    \bottomrule
+  \end{tabularx}}
+\end{table}
+
+\section{Protocol Selection Rationale}
+Choosing RESTful JSON over HTTPS paired with uni-directional Server-Sent Events (\texttt{text/event-stream}) rather than bi-directional WebSockets directly honours Vercel serverless compute constraints and guarantees native automatic browser recovery (\texttt{Last-Event-ID}).
+
+\chapter{Group 27 Team Contribution and Ownership Matrix}
+\section{Integrated Work Products and Member Register}
+Table~\ref{tab:team_contrib} documents Group 27's member roster along with integrated module and engineering verification ownership across the System Design deliverable.
+
+\begin{table}[H]
+  \centering
+  \caption{Group 27 project team register and engineering work distribution}
+  \label{tab:team_contrib}
+  \renewcommand{\arraystretch}{1.22}
+  {\footnotesize
+  \begin{tabularx}{\textwidth}{@{}L{3.5cm}L{2.7cm}Y@{}}
+    \toprule
+    \textbf{Student Name} & \textbf{PRN} & \textbf{Integrated Ownership \& Verification Responsibilities} \\
+    \midrule
+    \MemberOneName & \MemberOnePRN & Backend Core Governance (\texttt{teams}, \texttt{projects}, OCC \texttt{tasks}), Goal Cycle Guard, Neon concurrency benchmarking. \\
+    \MemberTwoName & \MemberTwoPRN & Identity \& Security Architecture (\texttt{auth}, OAuth PKCE, OTP, CSRF, \texttt{rate\_limits}, magic-byte uploads, Jest security suite). \\
+    \MemberThreeName & \MemberThreePRN & Full-Stack Architecture Integration, Serverless SSE Bus (\texttt{realtime\_events}), AI Copilot 8-tool RBAC \& SOS Auto-Resolver, End-to-End Regression \& System Design Documentation. \\
+    \MemberFourName & \MemberFourPRN & Daily Work Transparency (\emph{The Pulse}, \texttt{daily\_work\_*}), Workspace Chat \texttt{FOR UPDATE} serialization, Notification streams \& GDPR Export/Erasure. \\
+    \MemberFiveName & \MemberFivePRN & React 18 SPA UI/UX, Classroom Velocity Matrix, Audit CSV/PDF Exporter, \emph{Classic Light / New Midnight} Themes, Vitest \& Mobile 390px WCAG 2.2 Checks. \\
+    \bottomrule
+  \end{tabularx}}
+\end{table}
+
+\chapter{Source Code Structure and Live Demonstration}
+\section{Source Locations for Verified System Behaviours}
+Table~\ref{tab:code_locs} maps demonstrated behaviors in CommandCenter directly to verified repository source files.
+
+\begin{table}[H]
+  \centering
+  \caption{Source repository locations for demonstrated behaviours}
+  \label{tab:code_locs}
+  \renewcommand{\arraystretch}{1.18}
+  {\footnotesize
+  \begin{tabularx}{\textwidth}{@{}L{4.5cm}Y@{}}
+    \toprule
+    \textbf{Demonstrated Capability} & \textbf{Verified Repository Path} \\
+    \midrule
+    Middleware \& API Router Wiring & \texttt{backend/src/app.ts}, \texttt{backend/src/routes/index.ts} \\
+    31-Table Schema \& Migrations & \texttt{database/schema.sql}, \texttt{database/migrations/*.sql} \\
+    Optimistic Locking \& Task Repo & \texttt{backend/src/modules/projects/tasks.repository.ts} \\
+    Serverless SSE Outbox Provider & \texttt{backend/src/realtime/postgresRealtimeProvider.ts} \\
+    AI Copilot, PII Guard \& 8 Tools & \texttt{backend/src/modules/ai/ai.service.ts}, \texttt{privacy-config.ts}, \texttt{tools/} \\
+    Attention Engine \& Leaderboard & \texttt{backend/src/modules/attention/attention.service.ts}, \texttt{leaderboard/} \\
+    GDPR Export \& Account Erasure & \texttt{backend/src/modules/privacy/} \\
+    22 Lazy SPA Routes \& Theme State & \texttt{frontend/src/App.tsx}, \texttt{context/UIThemeContext.tsx} \\
+    Axios Refresh Mutex \& SSE Client & \texttt{frontend/src/services/api.ts}, \texttt{frontend/src/services/realtime.ts} \\
+    \bottomrule
+  \end{tabularx}}
+\end{table}
+
+\section{Live Jury Demonstration Sequence}
+During the Final Jury examination, the team follows a deterministic 6-minute end-to-end walkthrough:
+\begin{enumerate}
+  \item \textbf{Sign-In \& Personal Overview:} Authenticate into CommandCenter, verify \texttt{pwv}/\texttt{ecv} protected Overview dashboard, and invoke the AI Copilot starter query \emph{``What needs my attention?''} showing tool invocation transparency and PII scrubbing.
+  \item \textbf{Classroom Coordinator Cohort Matrix:} Switch to Prof.~Alice's Classroom View, point out deterministic \emph{At Risk} warning banners (two open SOS blockers + standup gap), batch-assign a new deliverable, and generate an institutional Audit PDF preview.
+  \item \textbf{Pulse, Standup \& OCC 409 Conflict:} Open Work Activity showing author-private Pulse logs alongside editable Daily Work micro-entries; simulate two browser tabs editing the same Kanban card to trigger HTTP \texttt{409 Conflict} recovery.
+  \item \textbf{SOS Hub AI Auto-Resolver \& Live SSE:} File a blocker in SOS Hub, run Groq AI Auto-Resolver + Knowledge Match, and observe real-time SSE toast propagation across open tabs without page reloads.
+\end{enumerate}
+
+\end{document}

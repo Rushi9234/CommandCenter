@@ -9,6 +9,7 @@ import { notificationsService } from '../notifications/notifications.service';
 import { createRealtimeEvent, realtimeProvider } from '../../realtime/inMemoryRealtimeProvider';
 import { workStateHistoryService } from '../workStateHistory/workStateHistory.service';
 import { goalsRepository } from '../goals/goals.repository';
+import { query, queryOne } from '../../db/client';
 
 export class ProjectsService {
   async getAllPublicProjects(userId?: string, pagination?: { limit?: number; offset?: number }) {
@@ -236,6 +237,9 @@ export class ProjectsService {
       reviewer: canAssign ? body.reviewer : null,
       dependencies: body.dependencies || [],
       priority: body.priority || 'medium',
+      due_date: body.due_date ?? body.deadline ?? null,
+      subtasks: Array.isArray(body.subtasks) ? body.subtasks : [],
+      sort_order: typeof body.sort_order === 'number' ? body.sort_order : 0,
       created_by: userId,
       goal_id: goalId,
     });
@@ -574,9 +578,29 @@ export class ProjectsService {
       updates.goal_id = null;
     }
 
-    const updated = await tasksRepository.updateTask(taskId, updates);
+    const normalizedUpdates = { ...updates };
+    if (normalizedUpdates.deadline !== undefined && normalizedUpdates.due_date === undefined) {
+      normalizedUpdates.due_date = normalizedUpdates.deadline;
+    }
+    delete normalizedUpdates.deadline;
+
+    const updated = await tasksRepository.updateTask(taskId, normalizedUpdates);
 
     if (userId && updated) {
+      const prevDue = task.due_date ? new Date(task.due_date).toISOString().slice(0, 10) : null;
+      const nextDue = updated.due_date ? new Date(updated.due_date).toISOString().slice(0, 10) : null;
+      if (nextDue && nextDue !== prevDue && updated.owner && updated.owner !== userId) {
+        await notificationsService.notifyUser({
+          recipientUserId: updated.owner,
+          category: 'task.due_date_updated',
+          preferenceGroup: 'task_assignment',
+          title: 'Task Due Date Updated',
+          message: `Due date for "${updated.title}" was set to ${nextDue}.`,
+          taskId,
+          projectId: task.project_id,
+          teamId: project?.team_id || undefined,
+        });
+      }
       await this.notifyTaskAssignmentChanges(
         updated,
         {
@@ -586,6 +610,31 @@ export class ProjectsService {
         },
         userId
       );
+
+      if (updated.status === 'done' && task.status !== 'done') {
+        const projectTasks = await tasksRepository.getProjectTasks(task.project_id, { limit: 200 });
+        for (const dependent of projectTasks) {
+          if (
+            dependent.task_id !== taskId &&
+            dependent.status !== 'done' &&
+            Array.isArray(dependent.dependencies) &&
+            dependent.dependencies.includes(taskId) &&
+            dependent.owner &&
+            dependent.owner !== userId
+          ) {
+            await notificationsService.notifyUser({
+              recipientUserId: dependent.owner,
+              category: 'task.dependency_unblocked',
+              preferenceGroup: 'task_assignment',
+              title: 'Dependency Completed',
+              message: `"${updated.title}" is done — "${dependent.title}" is now unblocked.`,
+              taskId: dependent.task_id,
+              projectId: task.project_id,
+              teamId: project?.team_id || undefined,
+            });
+          }
+        }
+      }
 
       // Harsh rule: Notify project owner that collaborator edited this task or submitted it for review
       if (!canAssign && project?.created_by && project.created_by !== userId) {
@@ -1175,6 +1224,61 @@ export class ProjectsService {
       throw new ForbiddenError('Access denied to this project');
     }
     return projectsRepository.getProjectCollaborators(projectId);
+  }
+
+  async sendDueDateReminders(): Promise<{ checked: number; sent: number }> {
+    let dueTasks: any[] = [];
+    try {
+      dueTasks = await query<any>(
+        `SELECT t.task_id, t.title, t.due_date, t.owner, t.project_id, p.team_id
+         FROM tasks t
+         JOIN projects p ON p.project_id = t.project_id
+         WHERE t.due_date IS NOT NULL
+           AND t.owner IS NOT NULL
+           AND t.status NOT IN ('done', 'completed')
+           AND t.due_date <= NOW() + INTERVAL '24 hours'`
+      );
+    } catch (err: any) {
+      if (err?.code === '42703') {
+        return { checked: 0, sent: 0 };
+      }
+      throw err;
+    }
+
+    let sent = 0;
+    const now = Date.now();
+    for (const t of dueTasks) {
+      const dueMs = new Date(t.due_date).getTime();
+      const isOverdue = dueMs < now;
+      const category = isOverdue ? 'task.overdue' : 'task.due_soon';
+
+      const existing = await queryOne<any>(
+        `SELECT notification_id FROM notifications
+         WHERE recipient_user_id = $1
+           AND task_id = $2
+           AND category = $3
+           AND created_at >= NOW() - INTERVAL '24 hours'
+         LIMIT 1`,
+        [t.owner, t.task_id, category]
+      );
+      if (existing) continue;
+
+      const dueLabel = new Date(t.due_date).toISOString().slice(0, 10);
+      await notificationsService.notifyUser({
+        recipientUserId: t.owner,
+        category,
+        preferenceGroup: 'task_assignment',
+        title: isOverdue ? 'Task Overdue' : 'Task Due Soon',
+        message: isOverdue
+          ? `"${t.title}" was due on ${dueLabel}.`
+          : `"${t.title}" is due on ${dueLabel}.`,
+        taskId: t.task_id,
+        projectId: t.project_id,
+        teamId: t.team_id || undefined,
+      });
+      sent++;
+    }
+    return { checked: dueTasks.length, sent };
   }
 }
 

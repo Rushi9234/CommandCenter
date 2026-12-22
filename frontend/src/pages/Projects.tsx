@@ -5,10 +5,15 @@ import { useAuth } from '../hooks/useAuth';
 import { useRealtime, type RealtimeEvent } from '../hooks/useRealtime';
 import * as api from '../services/api';
 import WorkActivityTimeline from '../components/WorkActivityTimeline';
+import ContextualQuickGuide from '../components/common/ContextualQuickGuide';
 
 export default function Projects() {
   const { user } = useAuth();
   const [selectedTimelineTask, setSelectedTimelineTask] = useState<any>(null);
+  const [expandedSubtasksTaskIds, setExpandedSubtasksTaskIds] = useState<Record<string, boolean>>({});
+  const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null);
+  const [dragOverStatus, setDragOverStatus] = useState<string | null>(null);
+  const [newSubtaskInput, setNewSubtaskInput] = useState('');
   // Notification deep-linking: ?projectId=&taskId= selects that project
   // (overriding the normal "keep current, else first" logic) and scrolls
   // to/highlights the specific task once its tasks have loaded. Tracked
@@ -17,6 +22,8 @@ export default function Projects() {
   // route, no remount -- is still processed.
   const [searchParams, setSearchParams] = useSearchParams();
   const lastProcessedProjectDeepLink = useRef<string | null>(null);
+  const retriedProjectDeepLink = useRef<string | null>(null);
+  const lastLoadedSearchRef = useRef<string | null>(null);
   const lastScrolledTaskId = useRef<string | null>(null);
   const [highlightedTaskId, setHighlightedTaskId] = useState<string | null>(null);
   const [projectDeepLinkError, setProjectDeepLinkError] = useState('');
@@ -155,6 +162,8 @@ export default function Projects() {
     title: '',
     description: '',
     priority: 'medium',
+    due_date: '',
+    subtasks: [] as Array<{ id: string; title: string; completed: boolean }>,
     owner: '',
     reviewer: '',
     contributors: [] as string[],
@@ -274,6 +283,7 @@ export default function Projects() {
     const taskId = searchParams.get('taskId');
     if (!projectId && !taskId) {
       lastProcessedProjectDeepLink.current = null;
+      retriedProjectDeepLink.current = null;
       return;
     }
     if (projectId) {
@@ -281,7 +291,7 @@ export default function Projects() {
     }
     const deepLinkKey = `${projectId || ''}:${taskId || ''}`;
     if (lastProcessedProjectDeepLink.current === deepLinkKey) return;
-    if (projectsLoading && !projectsLoadedOnce) return;
+    if (projectsLoading) return;
 
     let target = projectId ? projects.find((p: any) => p.project_id === projectId) : null;
     if (!target && !projectId && taskId) {
@@ -299,6 +309,11 @@ export default function Projects() {
       }
       setSearchParams({}, { replace: true });
     } else if (projectsLoadedOnce && projectId) {
+      if (lastLoadedSearchRef.current !== searchParams.toString() && retriedProjectDeepLink.current !== deepLinkKey) {
+        retriedProjectDeepLink.current = deepLinkKey;
+        void loadProjects();
+        return;
+      }
       lastProcessedProjectDeepLink.current = deepLinkKey;
       setProjectDeepLinkError("You no longer have access to that project, or it doesn't exist.");
       setSelectedProjectId((current) => {
@@ -354,20 +369,22 @@ export default function Projects() {
         loadTasks();
         loadCollaborators();
       }
-      if (event.type.startsWith('project.') || event.type === 'notification.created') {
-        loadProjects();
-      }
+    }
+    if (event.type.startsWith('project.') || event.type === 'notification.created') {
+      loadProjects();
     }
   });
 
   const loadProjects = async () => {
     const requestVersion = ++loadProjectsVersion.current;
+    const searchAtStart = searchParams.toString();
     setProjectsLoading(true);
     setProjectsError('');
     try {
       const response = await api.getMyProjects();
       if (loadProjectsVersion.current !== requestVersion) return;
       const data = response.data.data;
+      lastLoadedSearchRef.current = searchAtStart;
       setProjects(data);
       setProjectsLoadedOnce(true);
 
@@ -678,6 +695,8 @@ export default function Projects() {
       // unselected rather than sending an empty string/array.
       if (newTask.owner) payload.owner = newTask.owner;
       if (newTask.reviewer) payload.reviewer = newTask.reviewer;
+      if (newTask.due_date) payload.due_date = newTask.due_date;
+      if (newTask.subtasks.length > 0) payload.subtasks = newTask.subtasks;
       if (newTask.contributors.length > 0) payload.contributors = newTask.contributors;
       if (newTask.dependencies.length > 0) payload.dependencies = newTask.dependencies;
 
@@ -721,6 +740,8 @@ export default function Projects() {
       description: task.description || '',
       priority: task.priority || 'medium',
       status: task.status || 'todo',
+      due_date: task.due_date ? String(task.due_date).slice(0, 10) : '',
+      subtasks: Array.isArray(task.subtasks) ? task.subtasks : [],
       owner: task.owner || '',
       reviewer: task.reviewer || '',
       contributors: Array.isArray(task.contributors) ? task.contributors : [],
@@ -747,6 +768,8 @@ export default function Projects() {
         dependencies: editTaskDraft.dependencies,
         status: editTaskDraft.status,
         priority: editTaskDraft.priority,
+        due_date: editTaskDraft.due_date || null,
+        subtasks: editTaskDraft.subtasks,
         expected_updated_at: editingTask.updated_at,
       });
       setEditingTask(null);
@@ -815,12 +838,160 @@ export default function Projects() {
     return colors[priority] || 'gray';
   };
 
+  const sortColumnTasks = (list: any[]) =>
+    list.slice().sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
+
   const tasksByStatus = {
-    todo: tasks.filter(t => t.status === 'todo'),
-    in_progress: tasks.filter(t => t.status === 'in_progress'),
-    review: tasks.filter(t => t.status === 'review'),
-    done: tasks.filter(t => t.status === 'done'),
+    todo: sortColumnTasks(tasks.filter(t => t.status === 'todo')),
+    in_progress: sortColumnTasks(tasks.filter(t => t.status === 'in_progress')),
+    review: sortColumnTasks(tasks.filter(t => t.status === 'review')),
+    done: sortColumnTasks(tasks.filter(t => t.status === 'done')),
   };
+
+  const handleToggleCardSubtask = async (task: any, subtaskId: string) => {
+    if (updatingTaskId) return;
+    const projectId = selectedProject?.project_id;
+    const currentSubtasks = Array.isArray(task.subtasks) ? task.subtasks : [];
+    const nextSubtasks = currentSubtasks.map((st: any) =>
+      st.id === subtaskId ? { ...st, completed: !st.completed } : st
+    );
+    setUpdatingTaskId(task.task_id);
+    try {
+      await api.updateTask(task.task_id, {
+        subtasks: nextSubtasks,
+        expected_updated_at: task.updated_at,
+      });
+      await loadTasks(projectId);
+    } catch (error: any) {
+      if (error.response?.status === 409) await loadTasks(projectId);
+    } finally {
+      setUpdatingTaskId(null);
+    }
+  };
+
+  const handleReorderTask = async (columnStatus: keyof typeof tasksByStatus, taskIndex: number, direction: -1 | 1) => {
+    const colTasks = tasksByStatus[columnStatus];
+    const targetIdx = taskIndex + direction;
+    if (targetIdx < 0 || targetIdx >= colTasks.length || updatingTaskId) return;
+    const current = colTasks[taskIndex];
+    const neighbor = colTasks[targetIdx];
+    const projectId = selectedProject?.project_id;
+    setUpdatingTaskId(current.task_id);
+    try {
+      await api.updateTask(current.task_id, {
+        sort_order: targetIdx,
+        expected_updated_at: current.updated_at,
+      });
+      await api.updateTask(neighbor.task_id, {
+        sort_order: taskIndex,
+        expected_updated_at: neighbor.updated_at,
+      });
+      await loadTasks(projectId);
+    } catch {
+      await loadTasks(projectId);
+    } finally {
+      setUpdatingTaskId(null);
+    }
+  };
+
+  const handleDropTaskOnColumn = async (targetStatus: 'todo' | 'in_progress' | 'review' | 'done') => {
+    setDragOverStatus(null);
+    if (!draggedTaskId) return;
+    const task = tasks.find((t) => t.task_id === draggedTaskId);
+    setDraggedTaskId(null);
+    if (!task || task.status === targetStatus) return;
+    if (!canChangeTaskStatus(task)) return;
+    if (targetStatus === 'done' && !(isProjectCreator || isProjectTeamLeader)) return;
+    await handleUpdateTaskStatus(task.task_id, targetStatus);
+  };
+
+  const renderSubtasksFields = <T extends typeof emptyTaskDraft>(
+    draft: T,
+    setDraft: (updater: (d: T) => T) => void,
+    idPrefix: string
+  ) => (
+    <div className="space-y-2 border-t border-gray-100 pt-3">
+      <label htmlFor={`${idPrefix}-subtask-input`} className="block text-sm font-medium text-gray-700">
+        Subtasks ({draft.subtasks.length})
+      </label>
+      <div className="flex gap-2">
+        <input
+          id={`${idPrefix}-subtask-input`}
+          type="text"
+          value={newSubtaskInput}
+          onChange={(e) => setNewSubtaskInput(e.target.value)}
+          placeholder="Add a subtask..."
+          className="input-field flex-1 text-sm"
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              const trimmed = newSubtaskInput.trim();
+              if (!trimmed) return;
+              setDraft((d) => ({
+                ...d,
+                subtasks: [...d.subtasks, { id: `st-${Date.now()}-${d.subtasks.length}`, title: trimmed, completed: false }],
+              }));
+              setNewSubtaskInput('');
+            }
+          }}
+        />
+        <button
+          type="button"
+          onClick={() => {
+            const trimmed = newSubtaskInput.trim();
+            if (!trimmed) return;
+            setDraft((d) => ({
+              ...d,
+              subtasks: [...d.subtasks, { id: `st-${Date.now()}-${d.subtasks.length}`, title: trimmed, completed: false }],
+            }));
+            setNewSubtaskInput('');
+          }}
+          className="btn-secondary text-xs px-3"
+          data-testid={`${idPrefix}-add-subtask-btn`}
+        >
+          + Add
+        </button>
+      </div>
+      {draft.subtasks.length > 0 && (
+        <div className="space-y-1.5 max-h-32 overflow-y-auto">
+          {draft.subtasks.map((st) => (
+            <div key={st.id} className="flex items-center justify-between gap-2 bg-gray-50 px-2.5 py-1.5 rounded-lg text-xs">
+              <label className="flex items-center gap-2 flex-1 min-w-0 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={st.completed}
+                  onChange={() =>
+                    setDraft((d) => ({
+                      ...d,
+                      subtasks: d.subtasks.map((item) =>
+                        item.id === st.id ? { ...item, completed: !item.completed } : item
+                      ),
+                    }))
+                  }
+                />
+                <span className={`truncate ${st.completed ? 'line-through text-gray-400' : 'text-gray-800'}`}>
+                  {st.title}
+                </span>
+              </label>
+              <button
+                type="button"
+                onClick={() =>
+                  setDraft((d) => ({
+                    ...d,
+                    subtasks: d.subtasks.filter((item) => item.id !== st.id),
+                  }))
+                }
+                aria-label={`Remove subtask ${st.title}`}
+                className="text-gray-400 hover:text-red-600 font-bold"
+              >
+                ✕
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 
   const selectedProjectTeam = selectedProject?.team_id
     ? teams.find((t) => t.team_id === selectedProject.team_id)
@@ -947,7 +1118,8 @@ export default function Projects() {
               <h1 className="text-2xl font-bold text-gray-900">Projects</h1>
               <p className="text-gray-600 mt-1">Manage your projects, collaborate across teams, and discover public work</p>
             </div>
-            <div className="flex gap-3">
+            <div className="flex items-center gap-3 flex-wrap">
+              <ContextualQuickGuide pageKey="projects" />
               <button onClick={() => setShowAIModal(true)} className="btn-secondary">
                 🤖 AI Project Setup
               </button>
@@ -1375,24 +1547,130 @@ export default function Projects() {
                         </div>
                       </div>
                     )}
-                    <div className="grid grid-cols-4 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                       {(['todo', 'in_progress', 'review', 'done'] as const).map((status) => (
-                        <div key={status} className="pro-card p-4">
+                        <div
+                          key={status}
+                          onDragOver={(e) => {
+                            if (draggedTaskId) {
+                              e.preventDefault();
+                              if (dragOverStatus !== status) setDragOverStatus(status);
+                            }
+                          }}
+                          onDragLeave={() => {
+                            if (dragOverStatus === status) setDragOverStatus(null);
+                          }}
+                          onDrop={(e) => {
+                            e.preventDefault();
+                            void handleDropTaskOnColumn(status);
+                          }}
+                          data-testid={`kanban-col-${status}`}
+                          className={`pro-card p-4 transition-colors ${
+                            dragOverStatus === status ? 'ring-2 ring-blue-400 bg-blue-50/30' : ''
+                          }`}
+                        >
                           <h3 className="font-semibold text-gray-900 mb-3 capitalize">
                             {status.replace('_', ' ')} ({tasksByStatus[status].length})
                           </h3>
                           <div className="space-y-2">
-                            {tasksByStatus[status].map((task) => (
+                            {tasksByStatus[status].map((task, taskIdx) => {
+                              const subtasksList: Array<{ id: string; title: string; completed: boolean }> = Array.isArray(task.subtasks) ? task.subtasks : [];
+                              const completedSubtasks = subtasksList.filter((s) => s.completed).length;
+                              const subtaskPct = subtasksList.length > 0 ? Math.round((completedSubtasks / subtasksList.length) * 100) : 0;
+                              const isSubtasksExpanded = !!expandedSubtasksTaskIds[task.task_id];
+
+                              return (
                               <motion.div
                                 key={task.task_id}
                                 id={`task-${task.task_id}`}
                                 layout
+                                draggable={canChangeTaskStatus(task)}
+                                onDragStart={() => setDraggedTaskId(task.task_id)}
+                                onDragEnd={() => {
+                                  setDraggedTaskId(null);
+                                  setDragOverStatus(null);
+                                }}
                                 className={`p-3 bg-white border rounded-lg hover:shadow-sm transition-shadow ${
                                   highlightedTaskId === task.task_id ? 'ring-2 ring-blue-500 border-blue-300' : 'border-gray-200'
-                                }`}
+                                } ${canChangeTaskStatus(task) ? 'cursor-grab active:cursor-grabbing' : ''}`}
                               >
-                                <div className="font-medium text-sm text-gray-900">{task.title}</div>
+                                <div className="flex items-start justify-between gap-2">
+                                  <div className="font-medium text-sm text-gray-900">{task.title}</div>
+                                  {canChangeTaskStatus(task) && tasksByStatus[status].length > 1 && (
+                                    <div className="flex items-center gap-0.5 shrink-0">
+                                      <button
+                                        type="button"
+                                        disabled={taskIdx === 0 || updatingTaskId === task.task_id}
+                                        onClick={() => void handleReorderTask(status, taskIdx, -1)}
+                                        aria-label={`Move ${task.title} up`}
+                                        data-testid={`task-move-up-${task.task_id}`}
+                                        className="text-[11px] px-1 text-gray-400 hover:text-gray-700 disabled:opacity-30"
+                                      >
+                                        ↑
+                                      </button>
+                                      <button
+                                        type="button"
+                                        disabled={taskIdx === tasksByStatus[status].length - 1 || updatingTaskId === task.task_id}
+                                        onClick={() => void handleReorderTask(status, taskIdx, 1)}
+                                        aria-label={`Move ${task.title} down`}
+                                        data-testid={`task-move-down-${task.task_id}`}
+                                        className="text-[11px] px-1 text-gray-400 hover:text-gray-700 disabled:opacity-30"
+                                      >
+                                        ↓
+                                      </button>
+                                    </div>
+                                  )}
+                                </div>
                                 <p className="text-xs text-gray-600 mt-1 line-clamp-2">{task.description}</p>
+
+                                {subtasksList.length > 0 && (
+                                  <div className="mt-2.5 space-y-1.5" data-testid={`task-subtasks-${task.task_id}`}>
+                                    <div className="flex items-center justify-between text-[11px]">
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setExpandedSubtasksTaskIds((prev) => ({
+                                            ...prev,
+                                            [task.task_id]: !prev[task.task_id],
+                                          }))
+                                        }
+                                        className="font-semibold text-slate-600 hover:text-blue-600 flex items-center gap-1"
+                                      >
+                                        <span>{isSubtasksExpanded ? '▾' : '▸'} Subtasks</span>
+                                        <span className="font-mono text-slate-500">
+                                          ({completedSubtasks}/{subtasksList.length})
+                                        </span>
+                                      </button>
+                                      <span className="text-[10px] font-mono text-slate-400">{subtaskPct}%</span>
+                                    </div>
+                                    <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
+                                      <div
+                                        className="bg-emerald-500 h-full transition-all duration-300 rounded-full"
+                                        style={{ width: `${subtaskPct}%` }}
+                                      />
+                                    </div>
+                                    {isSubtasksExpanded && (
+                                      <div className="pt-1 space-y-1">
+                                        {subtasksList.map((st) => (
+                                          <label
+                                            key={st.id}
+                                            className="flex items-center gap-2 text-[11px] text-slate-700 cursor-pointer"
+                                          >
+                                            <input
+                                              type="checkbox"
+                                              checked={st.completed}
+                                              disabled={!(canEditTask(task) || canChangeTaskStatus(task))}
+                                              onChange={() => void handleToggleCardSubtask(task, st.id)}
+                                            />
+                                            <span className={st.completed ? 'line-through text-slate-400' : ''}>
+                                              {st.title}
+                                            </span>
+                                          </label>
+                                        ))}
+                                      </div>
+                                    )}
+                                  </div>
+                                )}
 
                                 {/* Assignment display -- from the already-
                                     enriched getProjectTasks response
@@ -1463,6 +1741,18 @@ export default function Projects() {
                                     <span className={`badge badge-${getPriorityColor(task.priority)} text-xs`}>
                                       {task.priority}
                                     </span>
+                                    {task.due_date && (
+                                      <span
+                                        className={`text-[11px] font-medium px-1.5 py-0.5 rounded border whitespace-nowrap ${
+                                          task.status !== 'done' && new Date(task.due_date) < new Date(new Date().toDateString())
+                                            ? 'bg-rose-50 text-rose-700 border-rose-200'
+                                            : 'bg-slate-50 text-slate-600 border-slate-200'
+                                        }`}
+                                        data-testid={`task-due-date-${task.task_id}`}
+                                      >
+                                        📅 {new Date(task.due_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                                      </span>
+                                    )}
                                   </div>
                                   {(canChangeTaskStatus(task) || canEditTask(task) || canDeleteTaskForUser(task)) && (
                                     <div className="flex items-center gap-1">
@@ -1514,7 +1804,8 @@ export default function Projects() {
                                   )}
                                 </div>
                               </motion.div>
-                            ))}
+                              );
+                            })}
                           </div>
                         </div>
                       ))}
@@ -1927,18 +2218,30 @@ export default function Projects() {
                     rows={3}
                   />
                 </div>
-                <div>
-                  <label htmlFor="task-priority" className="block text-sm font-medium text-gray-700 mb-2">Priority</label>
-                  <select
-                    id="task-priority"
-                    value={newTask.priority}
-                    onChange={(e) => setNewTask({ ...newTask, priority: e.target.value })}
-                    className="input-field"
-                  >
-                    <option value="low">Low</option>
-                    <option value="medium">Medium</option>
-                    <option value="high">High</option>
-                  </select>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label htmlFor="task-priority" className="block text-sm font-medium text-gray-700 mb-2">Priority</label>
+                    <select
+                      id="task-priority"
+                      value={newTask.priority}
+                      onChange={(e) => setNewTask({ ...newTask, priority: e.target.value })}
+                      className="input-field"
+                    >
+                      <option value="low">Low</option>
+                      <option value="medium">Medium</option>
+                      <option value="high">High</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label htmlFor="task-due-date" className="block text-sm font-medium text-gray-700 mb-2">Due Date (optional)</label>
+                    <input
+                      id="task-due-date"
+                      type="date"
+                      value={newTask.due_date}
+                      onChange={(e) => setNewTask({ ...newTask, due_date: e.target.value })}
+                      className="input-field"
+                    />
+                  </div>
                 </div>
 
                 {canAssignTasks ? (
@@ -1948,6 +2251,8 @@ export default function Projects() {
                     ℹ️ As a project collaborator, your task proposal will be sent to the Project Owner for approval.
                   </p>
                 )}
+
+                {renderSubtasksFields(newTask, (updater) => setNewTask(updater), 'task-create')}
 
                 <div className="flex gap-3">
                   <button type="submit" disabled={creatingTask} className="btn-primary flex-1 disabled:opacity-50">
@@ -2043,6 +2348,17 @@ export default function Projects() {
                   </div>
                 </div>
 
+                <div>
+                  <label htmlFor="edit-task-due-date" className="block text-sm font-medium text-gray-700 mb-2">Due Date (optional)</label>
+                  <input
+                    id="edit-task-due-date"
+                    type="date"
+                    value={editTaskDraft.due_date}
+                    onChange={(e) => setEditTaskDraft({ ...editTaskDraft, due_date: e.target.value })}
+                    className="input-field"
+                  />
+                </div>
+
                 {!canAssignTasks && (
                   <p className="text-xs text-amber-800 bg-amber-50 p-2.5 rounded-lg border border-amber-200">
                     ℹ️ As a project collaborator, any saved edits automatically submit this task for <strong>Project Owner Review</strong>.
@@ -2050,6 +2366,8 @@ export default function Projects() {
                 )}
 
                 {canAssignTasks && renderAssignmentFields(editTaskDraft, (updater) => setEditTaskDraft((d) => (d ? updater(d) : d)), 'task-edit', editingTask.task_id)}
+
+                {renderSubtasksFields(editTaskDraft, (updater) => setEditTaskDraft((d) => (d ? updater(d) : d)), 'task-edit')}
 
                 <div className="flex gap-3">
                   <button type="submit" disabled={savingTaskEdit} className="btn-primary flex-1 disabled:opacity-50">

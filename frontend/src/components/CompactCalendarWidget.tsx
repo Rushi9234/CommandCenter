@@ -12,9 +12,36 @@ export interface CalendarTaskItem {
   status?: string;
 }
 
+export interface CalendarProjectItem {
+  project_id: string;
+  project_name: string;
+  deadline?: string | null;
+  status?: string;
+}
+
+export interface CalendarGoalItem {
+  goal_id: string;
+  title: string;
+  target_date?: string | null;
+  status?: string;
+}
+
 interface CompactCalendarWidgetProps {
   tasks: CalendarTaskItem[];
+  projects?: CalendarProjectItem[];
+  goals?: CalendarGoalItem[];
   onSelectTask?: (task: CalendarTaskItem) => void;
+  onSelectProject?: (project: CalendarProjectItem) => void;
+  onSelectGoal?: (goal: CalendarGoalItem) => void;
+}
+
+interface UnifiedDeadlineItem {
+  id: string;
+  kind: 'task' | 'project' | 'goal';
+  title: string;
+  dateStr: string;
+  isDone: boolean;
+  raw: any;
 }
 
 const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
@@ -26,25 +53,69 @@ function toDateKey(d: Date): string {
   return `${y}-${m}-${day}`;
 }
 
-export default function CompactCalendarWidget({ tasks, onSelectTask }: CompactCalendarWidgetProps) {
+export default function CompactCalendarWidget({
+  tasks,
+  projects = [],
+  goals = [],
+  onSelectTask,
+  onSelectProject,
+  onSelectGoal,
+}: CompactCalendarWidgetProps) {
   const today = useMemo(() => new Date(), []);
   const [viewDate, setViewDate] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
   const [selectedKey, setSelectedKey] = useState(() => toDateKey(today));
 
-  const tasksByDate = useMemo(() => {
-    const map = new Map<string, CalendarTaskItem[]>();
+  const unifiedItems = useMemo<UnifiedDeadlineItem[]>(() => {
+    const list: UnifiedDeadlineItem[] = [];
     for (const t of tasks) {
       const rawDate = t.due_date || t.updated_at || t.created_at;
       if (!rawDate) continue;
-      const parsed = new Date(rawDate);
+      list.push({
+        id: `task-${t.task_id}`,
+        kind: 'task',
+        title: t.title,
+        dateStr: rawDate,
+        isDone: t.status === 'done' || t.status === 'completed',
+        raw: t,
+      });
+    }
+    for (const p of projects) {
+      if (!p.deadline) continue;
+      list.push({
+        id: `project-${p.project_id}`,
+        kind: 'project',
+        title: p.project_name,
+        dateStr: p.deadline,
+        isDone: p.status === 'completed',
+        raw: p,
+      });
+    }
+    for (const g of goals) {
+      if (!g.target_date) continue;
+      list.push({
+        id: `goal-${g.goal_id}`,
+        kind: 'goal',
+        title: g.title,
+        dateStr: g.target_date,
+        isDone: g.status === 'completed',
+        raw: g,
+      });
+    }
+    return list;
+  }, [tasks, projects, goals]);
+
+  const tasksByDate = useMemo(() => {
+    const map = new Map<string, UnifiedDeadlineItem[]>();
+    for (const item of unifiedItems) {
+      const parsed = new Date(item.dateStr);
       if (Number.isNaN(parsed.getTime())) continue;
       const key = toDateKey(parsed);
       const list = map.get(key) || [];
-      list.push(t);
+      list.push(item);
       map.set(key, list);
     }
     return map;
-  }, [tasks]);
+  }, [unifiedItems]);
 
   const calendarCells = useMemo(() => {
     const year = viewDate.getFullYear();
@@ -69,16 +140,12 @@ export default function CompactCalendarWidget({ tasks, onSelectTask }: CompactCa
   const selectedTasks = tasksByDate.get(selectedKey) || [];
 
   const upcomingTasks = useMemo(() => {
-    return tasks
-      .filter((t) => !!(t.due_date || t.updated_at || t.created_at) && t.status !== 'done')
+    return unifiedItems
+      .filter((item) => !item.isDone && !Number.isNaN(new Date(item.dateStr).getTime()))
       .slice()
-      .sort((a, b) => {
-        const da = new Date((a.due_date || a.updated_at || a.created_at)!).getTime();
-        const db = new Date((b.due_date || b.updated_at || b.created_at)!).getTime();
-        return da - db;
-      })
-      .slice(0, 3);
-  }, [tasks]);
+      .sort((a, b) => new Date(a.dateStr).getTime() - new Date(b.dateStr).getTime())
+      .slice(0, 4);
+  }, [unifiedItems]);
 
   const monthLabel = viewDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
   const selectedLabel = new Date(`${selectedKey}T00:00:00`).toLocaleDateString('en-US', {
@@ -163,7 +230,7 @@ export default function CompactCalendarWidget({ tasks, onSelectTask }: CompactCa
       <div className="bg-slate-50/80 border border-slate-200/70 rounded-xl p-3.5 space-y-2.5">
         <div className="flex items-center justify-between">
           <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-            {selectedTasks.length > 0 ? `Tasks on ${selectedLabel}` : 'Upcoming Tasks'}
+            {selectedTasks.length > 0 ? `Deadlines on ${selectedLabel}` : 'Upcoming Deadlines'}
           </span>
           <span className="text-[10px] font-semibold text-slate-400">
             {selectedTasks.length > 0 ? `${selectedTasks.length} item(s)` : `${upcomingTasks.length} upcoming`}
@@ -171,23 +238,35 @@ export default function CompactCalendarWidget({ tasks, onSelectTask }: CompactCa
         </div>
 
         {(selectedTasks.length > 0 ? selectedTasks : upcomingTasks).length === 0 ? (
-          <p className="text-xs text-slate-400 py-1">No scheduled task deadlines yet.</p>
+          <p className="text-xs text-slate-400 py-1">No scheduled deadlines yet.</p>
         ) : (
           <div className="space-y-1.5">
-            {(selectedTasks.length > 0 ? selectedTasks : upcomingTasks).slice(0, 3).map((t) => {
-              const displayDate = t.due_date || t.updated_at || t.created_at;
+            {(selectedTasks.length > 0 ? selectedTasks : upcomingTasks).slice(0, 4).map((item) => {
+              const badgeStyles =
+                item.kind === 'project'
+                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                  : item.kind === 'goal'
+                  ? 'bg-rose-50 text-rose-700 border-rose-200'
+                  : 'bg-blue-50 text-blue-700 border-blue-200';
               return (
                 <button
-                  key={t.task_id}
+                  key={item.id}
                   type="button"
-                  onClick={() => onSelectTask?.(t)}
+                  onClick={() => {
+                    if (item.kind === 'task') onSelectTask?.(item.raw);
+                    else if (item.kind === 'project') onSelectProject?.(item.raw);
+                    else onSelectGoal?.(item.raw);
+                  }}
                   className="w-full text-left flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200/70 hover:border-blue-300 transition-colors"
                 >
-                  <span className="text-xs font-semibold text-slate-800 truncate">{t.title}</span>
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span className={`text-[9px] font-bold uppercase px-1.5 py-0.5 rounded border shrink-0 ${badgeStyles}`}>
+                      {item.kind}
+                    </span>
+                    <span className="text-xs font-semibold text-slate-800 truncate">{item.title}</span>
+                  </div>
                   <span className="text-[10px] font-mono text-slate-500 shrink-0">
-                    {displayDate
-                      ? new Date(displayDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-                      : ''}
+                    {new Date(item.dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                   </span>
                 </button>
               );

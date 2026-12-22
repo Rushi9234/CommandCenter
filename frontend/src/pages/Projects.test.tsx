@@ -1,5 +1,5 @@
 import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useNavigate } from 'react-router-dom';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import Projects from './Projects';
 import { useAuth } from '../hooks/useAuth';
@@ -849,11 +849,193 @@ describe('Projects — notification deep-link destination', () => {
     expect(card?.className).toContain('ring-2');
   });
 
+  it('a deep-linked projectId not in stale list refreshes projects once before showing error', async () => {
+    const PROJECT_NEW = { ...PROJECT_SOLO, project_id: 'proj-accepted', project_name: 'Newly Accepted Project' };
+    vi.mocked(api.getMyProjects)
+      .mockResolvedValueOnce({ data: { data: [PROJECT_SOLO] } } as any)
+      .mockResolvedValueOnce({ data: { data: [PROJECT_SOLO, PROJECT_NEW] } } as any);
+
+    function NavTrigger() {
+      const navigate = useNavigate();
+      return (
+        <button type="button" onClick={() => navigate('/projects?projectId=proj-accepted')}>
+          Open Notification
+        </button>
+      );
+    }
+
+    render(
+      <MemoryRouter initialEntries={['/projects']}>
+        <NavTrigger />
+        <Projects />
+      </MemoryRouter>
+    );
+    await screen.findByRole('heading', { name: 'Solo Project' });
+
+    fireEvent.click(screen.getByText('Open Notification'));
+
+    expect(await screen.findByRole('heading', { name: 'Newly Accepted Project' })).toBeInTheDocument();
+    expect(screen.queryByText(/no longer have access to that project/i)).not.toBeInTheDocument();
+  });
+
   it('a deep-linked projectId no longer accessible shows a safe fallback message, not a crash', async () => {
     vi.mocked(api.getMyProjects).mockResolvedValue({ data: { data: [PROJECT_SOLO] } } as any);
     renderProjects(FAKE_USER, ['/projects?projectId=proj-removed']);
 
     expect(await screen.findByText(/no longer have access to that project/i)).toBeInTheDocument();
     await screen.findByRole('heading', { name: 'Solo Project' });
+  });
+});
+
+describe('Projects — Task Due Dates', () => {
+  it('displays due_date badge on task card when due_date is present', async () => {
+    vi.mocked(api.getMyProjects).mockResolvedValue({ data: { data: [PROJECT_SOLO] } } as any);
+    vi.mocked(api.getProjectTasks).mockResolvedValue({
+      data: {
+        data: [{ ...TASK_1, due_date: '2026-12-28T00:00:00Z' }],
+      },
+    } as any);
+    renderProjects(FAKE_USER);
+
+    await screen.findByText('First task');
+    expect(screen.getByTestId('task-due-date-task-1')).toBeInTheDocument();
+  });
+
+  it('submits due_date when creating a task in Add New Task modal', async () => {
+    vi.mocked(api.getMyProjects).mockResolvedValue({ data: { data: [PROJECT_SOLO] } } as any);
+    vi.mocked(api.getProjectTasks).mockResolvedValue({ data: { data: [] } } as any);
+    vi.mocked(api.createTask).mockResolvedValue({ data: { data: { task_id: 't-new' } } } as any);
+
+    renderProjects(FAKE_USER);
+    await screen.findByRole('heading', { name: 'Solo Project' });
+
+    fireEvent.click(screen.getByRole('button', { name: '+ Add Task' }));
+    fireEvent.change(await screen.findByLabelText(/Task Title/i), { target: { value: 'Ship Due Dates' } });
+    fireEvent.change(screen.getByLabelText(/Due Date/i), { target: { value: '2026-12-30' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create Task' }));
+
+    await waitFor(() => {
+      expect(api.createTask).toHaveBeenCalledWith(
+        'proj-solo',
+        expect.objectContaining({
+          title: 'Ship Due Dates',
+          due_date: '2026-12-30',
+        })
+      );
+    });
+  });
+});
+
+describe('Projects — Subtasks, Progress Bar & Task Ordering / Drag-and-Drop', () => {
+  it('displays subtask progress bar and toggles a subtask from the task card', async () => {
+    vi.mocked(api.getMyProjects).mockResolvedValue({ data: { data: [PROJECT_SOLO] } } as any);
+    vi.mocked(api.getProjectTasks).mockResolvedValue({
+      data: {
+        data: [
+          {
+            ...TASK_1,
+            subtasks: [
+              { id: 's1', title: 'Write schema', completed: true },
+              { id: 's2', title: 'Add UI', completed: false },
+            ],
+          },
+        ],
+      },
+    } as any);
+    vi.mocked(api.updateTask).mockResolvedValue({ data: { data: TASK_1 } } as any);
+
+    renderProjects(FAKE_USER);
+    await screen.findByText('First task');
+
+    const subtasksBlock = screen.getByTestId('task-subtasks-task-1');
+    expect(subtasksBlock).toHaveTextContent('(1/2)');
+    expect(subtasksBlock).toHaveTextContent('50%');
+
+    fireEvent.click(within(subtasksBlock).getByRole('button'));
+    const addUiCheckbox = within(subtasksBlock).getByLabelText('Add UI');
+    fireEvent.click(addUiCheckbox);
+
+    await waitFor(() => {
+      expect(api.updateTask).toHaveBeenCalledWith(
+        'task-1',
+        expect.objectContaining({
+          subtasks: [
+            { id: 's1', title: 'Write schema', completed: true },
+            { id: 's2', title: 'Add UI', completed: true },
+          ],
+        })
+      );
+    });
+  });
+
+  it('adds subtasks inside Add New Task modal and submits them', async () => {
+    vi.mocked(api.getMyProjects).mockResolvedValue({ data: { data: [PROJECT_SOLO] } } as any);
+    vi.mocked(api.getProjectTasks).mockResolvedValue({ data: { data: [] } } as any);
+    vi.mocked(api.createTask).mockResolvedValue({ data: { data: { task_id: 't-sub' } } } as any);
+
+    renderProjects(FAKE_USER);
+    await screen.findByRole('heading', { name: 'Solo Project' });
+
+    fireEvent.click(screen.getByRole('button', { name: '+ Add Task' }));
+    fireEvent.change(await screen.findByLabelText(/Task Title/i), { target: { value: 'Task With Subtasks' } });
+    fireEvent.change(screen.getByPlaceholderText('Add a subtask...'), { target: { value: 'Subtask Alpha' } });
+    fireEvent.click(screen.getByTestId('task-create-add-subtask-btn'));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Create Task' }));
+
+    await waitFor(() => {
+      expect(api.createTask).toHaveBeenCalledWith(
+        'proj-solo',
+        expect.objectContaining({
+          title: 'Task With Subtasks',
+          subtasks: [expect.objectContaining({ title: 'Subtask Alpha', completed: false })],
+        })
+      );
+    });
+  });
+
+  it('reorders tasks in a column via Move Down button', async () => {
+    vi.mocked(api.getMyProjects).mockResolvedValue({ data: { data: [PROJECT_SOLO] } } as any);
+    vi.mocked(api.getProjectTasks).mockResolvedValue({
+      data: {
+        data: [
+          { ...TASK_1, status: 'todo', sort_order: 0 },
+          { ...TASK_2, status: 'todo', sort_order: 1 },
+        ],
+      },
+    } as any);
+    vi.mocked(api.updateTask).mockResolvedValue({ data: { data: TASK_1 } } as any);
+
+    renderProjects(FAKE_USER);
+    await screen.findByText('First task');
+
+    fireEvent.click(screen.getByTestId('task-move-down-task-1'));
+
+    await waitFor(() => {
+      expect(api.updateTask).toHaveBeenCalledWith('task-1', expect.objectContaining({ sort_order: 1 }));
+      expect(api.updateTask).toHaveBeenCalledWith('task-2', expect.objectContaining({ sort_order: 0 }));
+    });
+  });
+
+  it('moves a task across columns via drag-and-drop', async () => {
+    vi.mocked(api.getMyProjects).mockResolvedValue({ data: { data: [PROJECT_SOLO] } } as any);
+    vi.mocked(api.getProjectTasks).mockResolvedValue({
+      data: { data: [{ ...TASK_1, status: 'todo' }] },
+    } as any);
+    vi.mocked(api.updateTask).mockResolvedValue({ data: { data: TASK_1 } } as any);
+
+    renderProjects(FAKE_USER);
+    await screen.findByText('First task');
+
+    const card = document.getElementById('task-task-1')!;
+    const targetCol = screen.getByTestId('kanban-col-in_progress');
+
+    fireEvent.dragStart(card);
+    fireEvent.dragOver(targetCol);
+    fireEvent.drop(targetCol);
+
+    await waitFor(() => {
+      expect(api.updateTask).toHaveBeenCalledWith('task-1', expect.objectContaining({ status: 'in_progress' }));
+    });
   });
 });

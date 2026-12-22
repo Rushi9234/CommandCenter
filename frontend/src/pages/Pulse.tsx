@@ -1,15 +1,25 @@
 import { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../hooks/useAuth';
 import * as api from '../services/api';
 import AttentionActionCenter from '../components/AttentionActionCenter';
 import CompactTeamSelector from '../components/common/CompactTeamSelector';
 import WorkPulseFeed from '../components/WorkPulseFeed';
+import { useUITheme } from '../context/UIThemeContext';
+import { useRealtime, type RealtimeEvent } from '../hooks/useRealtime';
+import LineChart from '../components/charts/LineChart';
+import DonutChart from '../components/charts/DonutChart';
+import ContextualQuickGuide from '../components/common/ContextualQuickGuide';
+import PrivacyVisibilityBadge from '../components/common/PrivacyVisibilityBadge';
+import MemberCheckInBar from '../components/MemberCheckInBar';
 
 export default function Pulse() {
   const { user } = useAuth();
+  const { uiTheme } = useUITheme();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [activePulseTab, setActivePulseTab] = useState<'all' | 'log' | 'tasks' | 'feed' | 'trends'>('all');
 
   const [entryText, setEntryText] = useState('');
   const [logs, setLogs] = useState<any[]>([]);
@@ -32,7 +42,7 @@ export default function Pulse() {
   // Daily Work (Team Scoped)
   const [myTeams, setMyTeams] = useState<any[]>([]);
   const [teamsLoading, setTeamsLoading] = useState(true);
-  const [selectedTeam, setSelectedTeam] = useState('');
+  const [selectedTeam, setSelectedTeam] = useState(() => searchParams.get('teamId') || '');
   const [teamDataLoading, setTeamDataLoading] = useState(false);
   const [todaysSubmission, setTodaysSubmission] = useState<any>(null);
   const [workEntries, setWorkEntries] = useState<any[]>([]);
@@ -67,6 +77,21 @@ export default function Pulse() {
     loadAssignedTasks();
   }, []);
 
+  useRealtime((event: RealtimeEvent) => {
+    if (
+      event.type.startsWith('task.') ||
+      event.type.startsWith('submission.') ||
+      event.type.startsWith('worklog.') ||
+      event.type.startsWith('notification.')
+    ) {
+      void loadLogs();
+      void loadAssignedTasks();
+      if (selectedTeam) {
+        void loadTeamWorkState(selectedTeam);
+      }
+    }
+  });
+
   // When a quick action opens a panel, bring the panel into view so the
   // button click has an immediate, visible effect instead of only toggling state.
   useEffect(() => {
@@ -100,6 +125,25 @@ export default function Pulse() {
 
     loadTeamWorkState(selectedTeam);
   }, [selectedTeam]);
+
+  useEffect(() => {
+    const urlTeamId = searchParams.get('teamId') || '';
+    if (urlTeamId !== selectedTeam) {
+      setSelectedTeam(urlTeamId);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
+
+  const handleSelectTeam = (teamId: string) => {
+    setSelectedTeam(teamId);
+    const next = new URLSearchParams(searchParams);
+    if (teamId) {
+      next.set('teamId', teamId);
+    } else {
+      next.delete('teamId');
+    }
+    setSearchParams(next, { replace: true });
+  };
 
   const loadMyTeams = async () => {
     try {
@@ -319,8 +363,32 @@ export default function Pulse() {
     }
   };
 
+  const isMidnight = uiTheme === 'midnight';
+  const showPulseSection = (sec: 'log' | 'tasks' | 'feed' | 'trends') =>
+    !isMidnight || activePulseTab === 'all' || activePulseTab === sec;
+
+  const logTrendPoints = Array.from({ length: 7 }, (_, idx) => {
+    const d = new Date();
+    d.setDate(d.getDate() - (6 - idx));
+    const dayKey = d.toISOString().slice(0, 10);
+    const count = logs.filter((l) => (l.created_at || '').slice(0, 10) === dayKey).length;
+    return {
+      label: d.toLocaleDateString('en-US', { weekday: 'short' }),
+      value: count,
+    };
+  });
+
+  const completedAssigned = assignedTasks.filter((t) => t.status === 'completed' || t.status === 'done').length;
+  const inProgressAssigned = assignedTasks.filter((t) => t.status === 'in_progress' || t.status === 'review').length;
+  const pendingAssigned = Math.max(0, assignedTasks.length - completedAssigned - inProgressAssigned);
+  const pulseTaskSegments = [
+    { label: 'Completed', value: completedAssigned, color: '#10b981' },
+    { label: 'In Progress', value: inProgressAssigned, color: '#3b82f6' },
+    { label: 'Pending', value: pendingAssigned, color: '#f59e0b' },
+  ];
+
   return (
-    <div className="min-h-screen bg-slate-50/60 pb-16 font-sans">
+    <div className={`min-h-screen pb-16 font-sans ${isMidnight ? 'bg-transparent' : 'bg-slate-50/60'}`} data-testid="pulse-page">
       {/* LEVEL 1 — INDIVIDUAL HIERARCHICAL CONTEXT BAR */}
       <div className="bg-slate-900 text-slate-100 border-b border-slate-800 px-6 py-2.5 text-xs" data-testid="individual-hierarchy-bar">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
@@ -338,7 +406,7 @@ export default function Pulse() {
                 <CompactTeamSelector
                   teams={myTeams}
                   selectedTeamId={selectedTeam || null}
-                  onSelectTeam={(t) => setSelectedTeam(t.team_id)}
+                  onSelectTeam={(t) => handleSelectTeam(t.team_id)}
                   compact={true}
                   placeholder="Filter my teams..."
                 />
@@ -371,6 +439,7 @@ export default function Pulse() {
             </div>
 
             <div className="flex items-center gap-4 sm:gap-6 flex-wrap self-stretch justify-between lg:self-auto lg:justify-end">
+              <ContextualQuickGuide pageKey="pulse" />
               <div className="hidden sm:flex items-center gap-2 px-3.5 py-2 bg-slate-50 border border-slate-200/70 rounded-xl text-xs font-semibold text-slate-700">
                 <svg className="w-4 h-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
@@ -412,7 +481,59 @@ export default function Pulse() {
       </div>
 
       <div className="max-w-7xl mx-auto px-6 py-6 space-y-6">
-        {/* QUICK ACTION CARDS (4 CARD GRID) */}
+        {/* ZERO-DOOM-SCROLL SUB-SECTION SWITCHER (New UI / Midnight) */}
+        {isMidnight && (
+          <div
+            className="bg-white border border-slate-200/80 rounded-2xl p-2 shadow-2xs flex flex-wrap items-center justify-between gap-2"
+            data-testid="pulse-section-tabs"
+          >
+            <div className="flex flex-wrap items-center gap-1.5">
+              {[
+                { id: 'all', label: 'All Focus' },
+                { id: 'log', label: `Daily Work & Log (${todayLogs.length})` },
+                { id: 'tasks', label: `Tasks & Attention (${assignedTasks.length})` },
+                { id: 'feed', label: 'Team Activity Feed' },
+                { id: 'trends', label: 'Charts & Trends' },
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActivePulseTab(tab.id as any)}
+                  data-testid={`pulse-tab-${tab.id}`}
+                  className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+                    activePulseTab === tab.id
+                      ? 'bg-blue-600 text-white shadow-xs'
+                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate('/analytics')}
+              className="text-xs font-bold text-blue-600 hover:text-blue-700 px-2.5 py-1 rounded-lg hover:bg-blue-50 transition-colors"
+            >
+              Full Analytics →
+            </button>
+          </div>
+        )}
+
+        {/* REAL CHARTS ROW (New UI / Midnight) */}
+        {isMidnight && showPulseSection('trends') && (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6" data-testid="pulse-analytics-charts">
+            <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-2xs">
+              <LineChart data={logTrendPoints} title="7-Day Work Log Trend" height={190} />
+            </div>
+            <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-2xs">
+              <DonutChart segments={pulseTaskSegments} totalLabel="Assigned Tasks" title="Assigned Work Breakdown" />
+            </div>
+          </div>
+        )}
+
+        {/* QUICK ACTION CARDS (4 CARD GRID — Classic UI) */}
+        {!isMidnight && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {/* Card 1: Add Daily Log */}
           <div className="bg-blue-50/60 border border-blue-100 rounded-2xl p-5 transition-all hover:shadow-md hover:border-blue-200 flex flex-col justify-between group">
@@ -508,12 +629,15 @@ export default function Pulse() {
             </div>
           </div>
         </div>
+        )}
 
         {/* TWO-COLUMN LAYOUT: MY ASSIGNED WORK + TODAY'S DAILY WORK */}
+        {(showPulseSection('tasks') || showPulseSection('log')) && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* LEFT COLUMN: MY ASSIGNED WORK & ADD LOG FORM */}
           <div className="lg:col-span-7 space-y-6">
             {/* MY ASSIGNED WORK CARD */}
+            {showPulseSection('tasks') && (
             <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-xs space-y-4">
               <div className="flex items-center justify-between border-b border-slate-100 pb-4">
                 <div className="flex items-center gap-3">
@@ -606,16 +730,24 @@ export default function Pulse() {
                 </div>
               )}
             </div>
+            )}
 
             {/* ATTENTION ACTION CENTER */}
-            <AttentionActionCenter scope="INDIVIDUAL" />
+            {showPulseSection('tasks') && <AttentionActionCenter scope="INDIVIDUAL" />}
 
             {/* ADD NEW LOG ENTRY SECTION */}
+            {showPulseSection('log') && (
             <div id="new-log-section" className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-xs space-y-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <h2 className="text-lg font-bold text-slate-900 tracking-tight">Add New Log</h2>
-                  <p className="text-xs text-slate-500 mt-0.5">Capture what you worked on while your AI Assistant stays available alongside you.</p>
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-lg font-bold text-slate-900 tracking-tight">Add New Log</h2>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600">
+                      Personal Work Log
+                    </span>
+                    <PrivacyVisibilityBadge scope="private" />
+                  </div>
+                  <p className="text-xs text-slate-500 mt-0.5">Private personal reflection with AI analysis — separate from team standup submissions.</p>
                 </div>
               </div>
 
@@ -645,9 +777,11 @@ export default function Pulse() {
                 </button>
               </div>
             </div>
+            )}
           </div>
 
           {/* RIGHT COLUMN: TODAY'S DAILY WORK */}
+          {showPulseSection('log') && (
           <div className="lg:col-span-5 space-y-6">
             {/* TODAY'S DAILY WORK CARD */}
             <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-xs space-y-4">
@@ -659,8 +793,14 @@ export default function Pulse() {
                     </svg>
                   </div>
                   <div>
-                    <h2 className="font-bold text-slate-900 text-lg tracking-tight">Today's Daily Work</h2>
-                    <p className="text-xs text-slate-500">Your submitted work for today.</p>
+                    <div className="flex items-center gap-2">
+                      <h2 className="font-bold text-slate-900 text-lg tracking-tight">Today's Daily Work</h2>
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/70">
+                        Team Standup
+                      </span>
+                      <PrivacyVisibilityBadge scope="team" />
+                    </div>
+                    <p className="text-xs text-slate-500">Team-scoped entries &amp; AI summary submitted for your selected team.</p>
                   </div>
                 </div>
                 <button onClick={() => handleToggleHistory()} className="text-xs font-bold text-blue-600 hover:text-blue-700 flex items-center gap-1">
@@ -675,7 +815,7 @@ export default function Pulse() {
                 <select
                   aria-label="Select a team"
                   value={selectedTeam}
-                  onChange={(e) => setSelectedTeam(e.target.value)}
+                  onChange={(e) => handleSelectTeam(e.target.value)}
                   className="input-field text-xs py-2"
                   disabled={teamsLoading}
                 >
@@ -687,6 +827,8 @@ export default function Pulse() {
                   ))}
                 </select>
               </div>
+
+              {selectedTeam && <MemberCheckInBar teamId={selectedTeam} />}
 
               {/* Submission Ring / Metrics Banner */}
               <div className="p-4 rounded-xl bg-emerald-50/50 border border-emerald-100 flex items-center gap-4">
@@ -811,7 +953,8 @@ export default function Pulse() {
                 </div>
               )}
 
-              {/* AI ASSISTANT — PERSISTENT WORK COMPANION */}
+              {/* AI ASSISTANT — PERSISTENT WORK COMPANION (Classic UI) */}
+              {!isMidnight && (
               <motion.div
                 ref={aiChatPanelRef}
                 id="ai-assistant-panel"
@@ -887,6 +1030,7 @@ export default function Pulse() {
                 </div>
                 <p className="text-[10px] text-slate-400 text-center">AI can make mistakes. Verify important information.</p>
               </motion.div>
+              )}
 
               {/* Add Another Log Trigger */}
               <div className="pt-2">
@@ -902,10 +1046,59 @@ export default function Pulse() {
               </div>
             </div>
           </div>
+          )}
         </div>
+        )}
 
-        {/* RECENT ACTIVITY CONTAINER */}
-        <WorkPulseFeed scope={selectedTeam ? 'TEAM' : 'INDIVIDUAL'} teamId={selectedTeam || undefined} />
+        {/* TEAM ACTIVITY FEED CONTAINER */}
+        {showPulseSection('feed') && (
+        <div className="space-y-3" data-testid="team-activity-feed-section">
+          <div className="flex flex-wrap items-center justify-between gap-2 bg-white border border-slate-200/80 rounded-2xl px-5 py-3 shadow-2xs">
+            <div>
+              <h2 className="text-sm font-bold text-slate-900">
+                {selectedTeam
+                  ? `Team Activity Feed — ${myTeams.find((t) => t.team_id === selectedTeam)?.team_name || 'Selected Team'}`
+                  : 'Team Activity Feed (Showing Individual Activity)'}
+              </h2>
+              <p className="text-xs text-slate-500">
+                {selectedTeam
+                  ? 'Live work logs, task completions, and standup submissions across this team.'
+                  : 'Select a team to filter the live feed to team-wide activity.'}
+              </p>
+            </div>
+            {myTeams.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => handleSelectTeam('')}
+                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                    !selectedTeam
+                      ? 'bg-slate-900 text-white'
+                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  }`}
+                >
+                  Individual
+                </button>
+                {myTeams.map((team) => (
+                  <button
+                    key={team.team_id}
+                    type="button"
+                    onClick={() => handleSelectTeam(team.team_id)}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                      selectedTeam === team.team_id
+                        ? 'bg-blue-600 text-white'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    }`}
+                  >
+                    {team.team_name}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          <WorkPulseFeed scope={selectedTeam ? 'TEAM' : 'INDIVIDUAL'} teamId={selectedTeam || undefined} />
+        </div>
+        )}
       </div>
 
       {/* SUCCESS NOTIFICATION ALERT */}

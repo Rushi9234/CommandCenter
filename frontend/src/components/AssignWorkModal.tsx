@@ -135,7 +135,7 @@ export const AssignWorkModal: React.FC<AssignWorkModalProps> = ({
           if (individualScope !== '__no_team__') {
             if (individualScope !== 'all') {
               const res = await api.getTeamMembers(individualScope);
-              for (const m of res.data.data || []) {
+              for (const m of res?.data?.data || []) {
                 upsertUser({
                   user_id: m.user_id || m.user?.user_id,
                   full_name: m.user?.full_name || m.full_name || m.username,
@@ -146,7 +146,7 @@ export const AssignWorkModal: React.FC<AssignWorkModalProps> = ({
               }
             } else if (effectiveClassId) {
               const res = await api.searchClassroomMembers(effectiveClassId, memberSearchQuery);
-              for (const m of res.data.data || []) {
+              for (const m of res?.data?.data || []) {
                 upsertUser(m);
               }
             } else if (effectiveTeams.length > 0) {
@@ -154,7 +154,7 @@ export const AssignWorkModal: React.FC<AssignWorkModalProps> = ({
                 effectiveTeams.map((t) =>
                   api
                     .getTeamMembers(t.team_id)
-                    .then((r) => (r.data.data || []).map((m: any) => ({ ...m, _team_id: t.team_id })))
+                    .then((r) => (r?.data?.data || []).map((m: any) => ({ ...m, _team_id: t.team_id })))
                     .catch(() => [])
                 )
               );
@@ -175,13 +175,12 @@ export const AssignWorkModal: React.FC<AssignWorkModalProps> = ({
           // 2. Also include accepted Project Collaborators when scope is 'all' or '__no_team__'
           if (individualScope === 'all' || individualScope === '__no_team__') {
             if (!cachedProjectCollaboratorsRef.current) {
-              const projRes = await api.getMyProjects().catch(() => ({ data: { data: [] } }));
-              const myProjects = projRes.data?.data || [];
+              const projRes = await Promise.resolve(api.getMyProjects?.()).catch(() => ({ data: { data: [] } }));
+              const myProjects = projRes?.data?.data || [];
               cachedProjectCollaboratorsRef.current = await Promise.all(
                 myProjects.map((p: any) =>
-                  api
-                    .getProjectCollaborators(p.project_id)
-                    .then((r) => ({ project: p, list: r.data?.data || [] }))
+                  Promise.resolve(api.getProjectCollaborators?.(p.project_id))
+                    .then((r) => ({ project: p, list: r?.data?.data || [] }))
                     .catch(() => ({ project: p, list: [] }))
                 )
               );

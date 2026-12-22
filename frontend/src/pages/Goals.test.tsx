@@ -125,4 +125,58 @@ describe('Goals Page', () => {
       );
     });
   });
+
+  it('opens delete confirmation modal and deletes goal via api.deleteGoal', async () => {
+    vi.mocked(api.deleteGoal).mockResolvedValue({ data: { success: true } } as any);
+    renderGoals();
+
+    await screen.findByText('Company direction');
+    fireEvent.click(screen.getByTestId('goal-delete-btn-goal-company'));
+
+    expect(await screen.findByTestId('delete-goal-modal')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('confirm-delete-goal-btn'));
+
+    await waitFor(() => {
+      expect(api.deleteGoal).toHaveBeenCalledWith('goal-company');
+    });
+  });
+
+  it('displays success criteria, contributors badge, and submits successCriteria on goal creation', async () => {
+    vi.mocked(api.getGoalHierarchy).mockResolvedValue({
+      data: {
+        data: [
+          {
+            goal_id: 'g-criteria',
+            title: '99.9% Uptime',
+            goal_type: 'project',
+            status: 'active',
+            progress: 40,
+            success_criteria: 'Zero P0 incidents for 30 days',
+            contributors: ['u-1', 'u-2'],
+            children: [],
+          },
+        ],
+      },
+    } as any);
+
+    renderGoals();
+    await screen.findByText('99.9% Uptime');
+    expect(screen.getByTestId('goal-criteria-g-criteria')).toHaveTextContent('Zero P0 incidents for 30 days');
+    expect(screen.getByTestId('goal-contributors-g-criteria')).toHaveTextContent('2 contributors');
+
+    fireEvent.click(screen.getByRole('button', { name: '+ Create Goal' }));
+    const titleInput = screen.getAllByRole('textbox')[1];
+    fireEvent.change(titleInput, { target: { value: 'Measured Goal' } });
+    fireEvent.change(screen.getByLabelText(/Success Criteria/i), { target: { value: '100% test pass rate' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create Goal' }));
+
+    await waitFor(() => {
+      expect(api.createGoal).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'Measured Goal',
+          successCriteria: '100% test pass rate',
+        })
+      );
+    });
+  });
 });

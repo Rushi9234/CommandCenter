@@ -68,11 +68,18 @@ export const refreshAccessToken = async (): Promise<string | null> => {
   return refreshPromise;
 };
 
-// Add token to requests
+// Add token & CSRF cookie header to requests
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem('token');
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
+  }
+  const method = (config.method || 'get').toLowerCase();
+  if (['post', 'put', 'patch', 'delete'].includes(method)) {
+    const csrfToken = getCookie('csrf_token');
+    if (csrfToken) {
+      config.headers['X-CSRF-Token'] = csrfToken;
+    }
   }
   return config;
 });
@@ -281,6 +288,12 @@ export const leaveTeam = (teamId: string) =>
 export const updateTeamSettings = (teamId: string, settings: any) =>
   api.put(`/teams/${teamId}/settings`, settings);
 
+export const deleteTeam = (teamId: string) =>
+  api.delete(`/teams/${teamId}`);
+
+export const transferTeamOwnership = (teamId: string, newOwnerId: string) =>
+  api.post(`/teams/${teamId}/transfer-ownership`, { newOwnerId });
+
 export const getMyInvites = () =>
   api.get('/invites/my');
 
@@ -302,6 +315,9 @@ export const createProject = (data: any) =>
 
 export const getMyProjects = () =>
   api.get('/projects/my');
+
+export const globalSearch = (q: string) =>
+  api.get('/search', { params: { q } });
 
 export const getPublicProjects = () =>
   api.get('/projects/public');
@@ -609,6 +625,26 @@ export const downloadAuditReportCsv = async (teamId: string, teamName?: string) 
   link.parentNode?.removeChild(link);
   window.URL.revokeObjectURL(url);
 };
+
+// Living CommandCenter (Targets 7–13)
+export const upsertMemberCheckIn = (teamId: string, data: { status: 'on_track' | 'need_help' | 'blocked' | 'need_review'; note?: string }) =>
+  api.put(`/teams/${teamId}/check-in`, data);
+
+export const getTeamCheckIns = (teamId: string) =>
+  api.get(`/teams/${teamId}/check-ins`);
+
+export const getTeamWeeklyReview = (teamId: string) =>
+  api.get(`/teams/${teamId}/weekly-review`);
+
+export const getLivingSummary = (teamId?: string) =>
+  api.get('/living-summary', { params: teamId ? { teamId } : undefined });
+
+// Pre-Launch: TOTP 2FA, PWA Push & External Connectors
+export const get2FAStatus = () => api.get('/auth/2fa/status');
+export const setup2FA = () => api.post('/auth/2fa/setup');
+export const verify2FA = (code: string) => api.post('/auth/2fa/verify', { code });
+export const disable2FA = () => api.post('/auth/2fa/disable');
+export const getConnectorsStatus = () => api.get('/connectors/status');
 
 export default api;
 

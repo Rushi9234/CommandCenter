@@ -1,0 +1,58 @@
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {3.1}{\ignorespaces CommandCenter system participants and external service boundaries}}{12}{figure.3.1}%
+\contentsline {figure}{\numberline {3.2}{\ignorespaces UML Use Case diagram capturing primary actors and workspace goals}}{12}{figure.3.2}%
+\contentsline {figure}{\numberline {3.3}{\ignorespaces UML Activity diagram: Daily work execution and SOS blocker resolution workflow}}{13}{figure.3.3}%
+\contentsline {figure}{\numberline {3.4}{\ignorespaces UML Sequence diagram: Concurrent task update protected by OCC and SSE broadcast}}{13}{figure.3.4}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {4.1}{\ignorespaces CommandCenter application layers and module boundaries}}{15}{figure.4.1}%
+\contentsline {figure}{\numberline {4.2}{\ignorespaces Request handling, authorization verification, persistence, and post-commit outbox flow}}{17}{figure.4.2}%
+\contentsline {figure}{\numberline {4.3}{\ignorespaces UML Component diagram illustrating subsystem dependencies and interfaces}}{17}{figure.4.3}%
+\contentsline {figure}{\numberline {4.4}{\ignorespaces UML Class diagram of core domain entities, key attributes, and domain methods}}{18}{figure.4.4}%
+\contentsline {figure}{\numberline {4.5}{\ignorespaces UML State diagram governing task review, reopen tracking, and standup submission}}{18}{figure.4.5}%
+\contentsline {figure}{\numberline {4.6}{\ignorespaces UML Object diagram: Runtime workspace snapshot during Group 27 sprint execution}}{18}{figure.4.6}%
+\contentsline {figure}{\numberline {4.7}{\ignorespaces Outbox event persistence, 1,500 ms polling, and \texttt {Last-Event-ID} browser recovery}}{21}{figure.4.7}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {5.1}{\ignorespaces Core Entity--Relationship (ER) structure across CommandCenter domains}}{22}{figure.5.1}%
+\contentsline {figure}{\numberline {5.2}{\ignorespaces Database-level conditional serialization rejecting stale concurrent edits cleanly}}{24}{figure.5.2}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {6.1}{\ignorespaces Sub-team workspace view showing sprint completion, members, and team-scoped projects}}{27}{figure.6.1}%
+\contentsline {figure}{\numberline {6.2}{\ignorespaces Projects directory and task execution view enforcing team-private isolation}}{28}{figure.6.2}%
+\contentsline {figure}{\numberline {6.3}{\ignorespaces Hierarchical Goal Tree with cycle detection, progress rollup, and approval status}}{28}{figure.6.3}%
+\contentsline {figure}{\numberline {6.4}{\ignorespaces Work Activity Hub separating private Pulse entries from team Daily Work submissions}}{29}{figure.6.4}%
+\contentsline {figure}{\numberline {6.5}{\ignorespaces SOS Hub Discussion tab pairing teammate guidance with workspace blocker context}}{30}{figure.6.5}%
+\contentsline {figure}{\numberline {6.6}{\ignorespaces Workspace and direct chat interface backed by PostgreSQL \texttt {FOR UPDATE} serialization}}{31}{figure.6.6}%
+\contentsline {figure}{\numberline {6.7}{\ignorespaces Classroom Velocity \& Health Matrix surfacing \emph {At Risk} squads and intervention banners}}{32}{figure.6.7}%
+\contentsline {figure}{\numberline {6.8}{\ignorespaces Policy retrieval, PII sanitization, and authorised tool invocation in the AI Copilot}}{33}{figure.6.8}%
+\contentsline {figure}{\numberline {6.9}{\ignorespaces SOS Hub Groq AI Auto-Resolver generating root-cause analysis and fix steps}}{34}{figure.6.9}%
+\contentsline {figure}{\numberline {6.10}{\ignorespaces Audit \& Activity Report Exporter providing CSV and PDF institutional exports}}{35}{figure.6.10}%
+\contentsline {figure}{\numberline {6.11}{\ignorespaces Live SSE notification toast triggered instantaneously by blocker or task activity}}{35}{figure.6.11}%
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {8.1}{\ignorespaces Authentication hardening, timing-safe hashing, and continuous \texttt {pwv}/\texttt {ecv} validation}}{38}{figure.8.1}%
+\contentsline {figure}{\numberline {8.2}{\ignorespaces Chained identity, ownership, and team-role checks protecting workspace APIs}}{38}{figure.8.2}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {9.1}{\ignorespaces Overview dashboard with calm card hierarchy and AI Work Copilot prompt starters}}{41}{figure.9.1}%
+\contentsline {figure}{\numberline {9.2}{\ignorespaces CommandCenter authentication screen supporting credentials, OAuth 2.0 PKCE, and OTP flows}}{42}{figure.9.2}%
+\contentsline {figure}{\numberline {9.3}{\ignorespaces Contributor, coordinator, and administrator navigation architecture}}{42}{figure.9.3}%
+\contentsline {figure}{\numberline {9.4}{\ignorespaces Team Leader dashboard displaying active projects, sub-team membership, and task status}}{43}{figure.9.4}%
+\contentsline {figure}{\numberline {9.5}{\ignorespaces Edit Task modal pre-populating state and forwarding optimistic concurrency timestamps}}{44}{figure.9.5}%
+\contentsline {figure}{\numberline {9.6}{\ignorespaces Classroom coordinator attention alert surfacing at-risk teams and intervention reasons}}{44}{figure.9.6}%
+\contentsline {figure}{\numberline {9.7}{\ignorespaces Mobile (390px) classroom dashboard}}{46}{figure.9.7}%
+\contentsline {figure}{\numberline {9.8}{\ignorespaces Mobile batch assign modal}}{46}{figure.9.8}%
+\contentsline {figure}{\numberline {9.9}{\ignorespaces Norman's seven stages of action applied to SOS Hub blocker resolution}}{47}{figure.9.9}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {10.1}{\ignorespaces Verified avatar rendering with CORP header}}{50}{figure.10.1}%
+\contentsline {figure}{\numberline {10.2}{\ignorespaces Task update persistence confirmation}}{50}{figure.10.2}%
+\contentsline {figure}{\numberline {10.3}{\ignorespaces Initial JavaScript entry size reduction across lazy-loading build optimization}}{51}{figure.10.3}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {11.1}{\ignorespaces UML Deployment diagram showing client, serverless API, PostgreSQL, Blob, and LLM nodes}}{52}{figure.11.1}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {12.1}{\ignorespaces Synchronised multi-role sprint progression across four workspace modules}}{54}{figure.12.1}%
+\contentsline {figure}{\numberline {12.2}{\ignorespaces Concurrent task write race resolution preserving Bob's commit cleanly}}{55}{figure.12.2}%
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }

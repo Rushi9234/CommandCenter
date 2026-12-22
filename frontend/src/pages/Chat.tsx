@@ -20,7 +20,12 @@ export default function Chat() {
   const selectedConversationId = searchParams.get('conversation');
   const initialMode = searchParams.get('mode') === 'ai' ? 'ai' : 'team';
   const [chatMode, setChatMode] = useState<ChatMode>(initialMode);
-  const [showDetailsPanel, setShowDetailsPanel] = useState(true);
+  const [showDetailsPanel, setShowDetailsPanel] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1280 : true
+  );
+  const [showSearch, setShowSearch] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [unreadWhileScrolledUp, setUnreadWhileScrolledUp] = useState(0);
 
   const [conversations, setConversations] = useState<ChatConversation[]>([]);
   const [conversationsLoading, setConversationsLoading] = useState(true);
@@ -120,6 +125,9 @@ export default function Chat() {
     const requestVersion = ++messagesRequestVersion.current;
     setMessagesLoading(true);
     setMessagesError('');
+    setUnreadWhileScrolledUp(0);
+    setSearchQuery('');
+    setShowSearch(false);
     scrollIntentRef.current = 'bottom';
 
     api
@@ -155,6 +163,18 @@ export default function Chat() {
     scrollIntentRef.current = null;
     preserveScrollRef.current = null;
   }, [messages]);
+
+  useEffect(() => {
+    const container = messagesContainerRef.current;
+    if (!container) return;
+    const handleScroll = () => {
+      if (isNearBottom()) {
+        setUnreadWhileScrolledUp(0);
+      }
+    };
+    container.addEventListener('scroll', handleScroll);
+    return () => container.removeEventListener('scroll', handleScroll);
+  }, [selectedConversationId]);
 
   useEffect(() => {
     if (selectedConversation?.type !== 'team' || !selectedConversation.team_id) return;
@@ -238,7 +258,11 @@ export default function Chat() {
         const fromOthers = newlyArrived.filter((m) => m.sender_user_id !== currentUserId);
         if (fromOthers.length > 0) {
           setAnnouncement(fromOthers.length === 1 ? 'New message received' : `${fromOthers.length} new messages received`);
-          if (isNearBottom()) scrollIntentRef.current = 'bottom';
+          if (isNearBottom()) {
+            scrollIntentRef.current = 'bottom';
+          } else {
+            setUnreadWhileScrolledUp((prev) => prev + fromOthers.length);
+          }
         }
         setMessages((prev) => mergeMessages(prev, incoming));
       })
@@ -307,35 +331,94 @@ export default function Chat() {
                     conversation={selectedConversation}
                     onBack={handleBackToList}
                     onToggleDetails={() => setShowDetailsPanel((prev) => !prev)}
-                  />
-                  <MessageList
-                    ref={messagesContainerRef}
-                    conversation={selectedConversation}
-                    messages={messages}
-                    currentUserId={currentUserId}
-                    loading={messagesLoading}
-                    error={messagesError}
-                    onRetry={() => {
-                      setMessagesError('');
-                      setMessagesRetryToken((prev) => prev + 1);
+                    showSearch={showSearch}
+                    onToggleSearch={() => {
+                      setShowSearch((prev) => {
+                        if (prev) setSearchQuery('');
+                        return !prev;
+                      });
                     }}
-                    hasOlder={nextCursor !== null}
-                    loadingOlder={loadingOlder}
-                    onLoadOlder={() => void handleLoadOlder()}
-                    getSenderName={getSenderName}
+                    searchQuery={searchQuery}
+                    onSearchChange={setSearchQuery}
                   />
-                  <ChatComposer onSend={handleSend} disabled={messagesLoading} />
+                  <div className="relative flex-1 flex flex-col min-h-0">
+                    {searchQuery.trim() &&
+                    messages.filter((m) => (m.body || '').toLowerCase().includes(searchQuery.trim().toLowerCase())).length === 0 ? (
+                      <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-slate-500">
+                        <p className="text-sm font-semibold text-slate-700">No messages match &ldquo;{searchQuery.trim()}&rdquo;</p>
+                        <button
+                          type="button"
+                          onClick={() => setSearchQuery('')}
+                          className="mt-2 text-xs font-semibold text-indigo-600 hover:text-indigo-800 cursor-pointer"
+                        >
+                          Clear search
+                        </button>
+                      </div>
+                    ) : (
+                      <MessageList
+                        ref={messagesContainerRef}
+                        conversation={selectedConversation}
+                        messages={
+                          searchQuery.trim()
+                            ? messages.filter((m) => (m.body || '').toLowerCase().includes(searchQuery.trim().toLowerCase()))
+                            : messages
+                        }
+                        currentUserId={currentUserId}
+                        loading={messagesLoading}
+                        error={messagesError}
+                        onRetry={() => {
+                          setMessagesError('');
+                          setMessagesRetryToken((prev) => prev + 1);
+                        }}
+                        hasOlder={nextCursor !== null}
+                        loadingOlder={loadingOlder}
+                        onLoadOlder={() => void handleLoadOlder()}
+                        getSenderName={getSenderName}
+                      />
+                    )}
+                    {unreadWhileScrolledUp > 0 && (
+                      <button
+                        type="button"
+                        data-testid="jump-to-latest-btn"
+                        onClick={() => {
+                          const container = messagesContainerRef.current;
+                          if (container) container.scrollTop = container.scrollHeight;
+                          setUnreadWhileScrolledUp(0);
+                        }}
+                        className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 px-3.5 py-1.5 rounded-full bg-indigo-600 text-white text-xs font-semibold shadow-lg hover:bg-indigo-700 transition-colors cursor-pointer flex items-center gap-1.5"
+                      >
+                        <span aria-hidden="true">↓</span>
+                        <span>
+                          {unreadWhileScrolledUp} new {unreadWhileScrolledUp === 1 ? 'message' : 'messages'}
+                        </span>
+                      </button>
+                    )}
+                  </div>
+                  <ChatComposer
+                    onSend={handleSend}
+                    disabled={messagesLoading}
+                    onLoadProjects={() =>
+                      Promise.resolve(api.getMyProjects?.() as any).then((res: any) => res?.data?.data ?? [])
+                    }
+                  />
                 </>
               )}
             </div>
 
-            {/* Right Column: Context Panel (Desktop & Toggleable) */}
+            {/* Right Column: Context Panel (Desktop & Responsive Slide-over) */}
             {selectedConversationId && selectedConversation && !conversationUnavailable && showDetailsPanel && (
-              <ConversationContextPanel
-                conversation={selectedConversation}
-                onClose={() => setShowDetailsPanel(false)}
-                className="w-72 xl:w-80 shrink-0 hidden xl:flex"
-              />
+              <>
+                <div
+                  className="fixed inset-0 bg-slate-900/20 z-30 xl:hidden"
+                  onClick={() => setShowDetailsPanel(false)}
+                  aria-hidden="true"
+                />
+                <ConversationContextPanel
+                  conversation={selectedConversation}
+                  onClose={() => setShowDetailsPanel(false)}
+                  className="w-72 xl:w-80 shrink-0 flex fixed inset-y-0 right-0 z-40 shadow-2xl xl:static xl:z-auto xl:shadow-none"
+                />
+              </>
             )}
           </div>
         )}

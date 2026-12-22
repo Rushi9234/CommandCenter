@@ -1,0 +1,16 @@
+{
+  "name": "CommandCenter",
+  "short_name": "CommandCenter",
+  "description": "Team Productivity, Execution & Coordination Ecosystem",
+  "start_url": "/overview",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#2563eb",
+  "icons": [
+    {
+      "src": "/vite.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

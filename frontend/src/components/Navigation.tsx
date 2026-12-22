@@ -4,6 +4,8 @@ import { useAuth } from '../hooks/useAuth';
 import NotificationBell from './NotificationBell';
 import Avatar from './common/Avatar';
 import AIAssistantDrawer from './ai/AIAssistantDrawer';
+import GlobalSearchModal from './GlobalSearchModal';
+import { useUITheme } from '../context/UIThemeContext';
 
 interface NavigationProps {
   onToggleMobileSidebar?: () => void;
@@ -12,9 +14,22 @@ interface NavigationProps {
 
 export default function Navigation({ onToggleMobileSidebar, isMobileSidebarOpen }: NavigationProps = {}) {
   const { user, logout } = useAuth();
+  const { uiTheme, setUITheme, savingTheme } = useUITheme();
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [isAIDrawerOpen, setIsAIDrawerOpen] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsSearchOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -66,22 +81,57 @@ export default function Navigation({ onToggleMobileSidebar, isMobileSidebarOpen 
           </Link>
         </div>
 
-        {/* Center: Space for header content / breadcrumbs */}
-        <div className="flex-1 hidden md:flex items-center" />
+        {/* Center: Global Search (Ctrl+K) */}
+        <div className="flex-1 hidden md:flex items-center max-w-md">
+          <button
+            type="button"
+            onClick={() => setIsSearchOpen(true)}
+            data-testid="global-search-trigger"
+            className={`w-full flex items-center justify-between px-3 py-1.5 rounded-lg border text-xs transition-colors ${
+              uiTheme === 'midnight'
+                ? 'bg-slate-800/70 border-slate-700 text-slate-300 hover:bg-slate-800'
+                : 'bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100'
+            }`}
+          >
+            <span>Search workspace...</span>
+            <kbd className="text-[10px] font-mono opacity-75">Ctrl+K</kbd>
+          </button>
+        </div>
 
-        {/* Right: AI Assistant + Notification Bell + User Menu */}
-        <div className="flex items-center gap-3 sm:gap-4">
+        {/* Right: UI Theme Toggle + AI Assistant + Notification Bell + User Menu */}
+        <div className="flex items-center gap-1.5 sm:gap-3.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => setUITheme(uiTheme === 'midnight' ? 'classic' : 'midnight')}
+            disabled={savingTheme}
+            data-testid="ui-theme-toggle"
+            className={`inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+              uiTheme === 'midnight'
+                ? 'bg-blue-500/20 text-blue-100 border-blue-400/40 hover:bg-blue-500/30'
+                : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+            }`}
+            title={uiTheme === 'midnight' ? 'Switch to Classic UI' : 'Switch to New UI'}
+          >
+            <span className={`w-2 h-2 rounded-full ${uiTheme === 'midnight' ? 'bg-blue-400' : 'bg-slate-400'}`} />
+            <span className="hidden sm:inline">{uiTheme === 'midnight' ? 'New UI' : 'Classic UI'}</span>
+          </button>
+
           <button
             onClick={() => {
               window.dispatchEvent(new CustomEvent('commandcenter:close-floating-ai'));
               setIsAIDrawerOpen(true);
             }}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-semibold shadow-xs transition-colors"
+            className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold shadow-xs transition-colors ${
+              uiTheme === 'midnight'
+                ? 'bg-blue-600 hover:bg-blue-500 text-white'
+                : 'bg-slate-900 hover:bg-slate-800 text-white'
+            }`}
             title="Open AI Assistant"
             aria-label="Open AI Assistant"
           >
             <span className="w-2 h-2 rounded-full bg-blue-400 animate-pulse" />
-            AI Assistant
+            <span className="hidden sm:inline">AI Assistant</span>
+            <span className="sm:hidden">AI</span>
           </button>
 
           <div data-tour-target="notifications">
@@ -129,6 +179,7 @@ export default function Navigation({ onToggleMobileSidebar, isMobileSidebarOpen 
       </div>
 
       <AIAssistantDrawer isOpen={isAIDrawerOpen} onClose={() => setIsAIDrawerOpen(false)} />
+      <GlobalSearchModal isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} />
     </header>
   );
 }
