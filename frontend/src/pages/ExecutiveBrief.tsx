@@ -6,6 +6,7 @@ import { useRealtime, type RealtimeEvent } from '../hooks/useRealtime';
 import * as api from '../services/api';
 import Avatar from '../components/common/Avatar';
 import StatusBadge from '../components/common/StatusBadge';
+import AuditReportModal from '../components/AuditReportModal';
 import {
   InteractiveProgressRing,
   InteractiveTaskDonut,
@@ -32,6 +33,24 @@ export default function ExecutiveBrief() {
 
   // Member analytics state
   const [memberData, setMemberData] = useState<any>(null);
+  const [isClassAuditOpen, setIsClassAuditOpen] = useState(false);
+
+  const downloadCsv = (filename: string, rows: Array<Array<string | number | null | undefined>>) => {
+    const escapeCell = (val: string | number | null | undefined) => {
+      const s = val === null || val === undefined ? '' : String(val);
+      return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+    const csv = rows.map((row) => row.map(escapeCell).join(',')).join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', filename);
+    document.body.appendChild(link);
+    link.click();
+    link.parentNode?.removeChild(link);
+    window.URL.revokeObjectURL(url);
+  };
 
   useEffect(() => {
     loadData();
@@ -162,7 +181,39 @@ export default function ExecutiveBrief() {
               </div>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 flex-wrap">
+              <button
+                type="button"
+                data-testid="analytics-export-member-csv-btn"
+                onClick={() => {
+                  const rows: Array<Array<string | number | null | undefined>> = [
+                    ['Member Report (Team-Scoped)'],
+                    ['Member', member_info.full_name, 'Username', `@${member_info.username}`, 'Role', member_info.role],
+                    ['Team Context', params.teamId || 'All Accessible', 'Overall Progress %', progress.overall_progress],
+                    ['Assigned Tasks', progress.assigned, 'Completed', progress.completed, 'Pending Review', progress.pending_review, 'In Progress', progress.in_progress],
+                    [],
+                    ['Tasks Under This Team'],
+                    ['Title', 'Status', 'Priority', 'Due Date'],
+                    ...((tasks || []).map((t: any) => [t.title, t.status, t.priority, t.due_date || ''])),
+                    [],
+                    ['Goals Under This Team'],
+                    ['Title', 'Status', 'Progress %'],
+                    ...((goals || []).map((g: any) => [g.title, g.status, g.progress ?? 0])),
+                  ];
+                  const safeName = String(member_info.full_name || 'member').replace(/[^a-zA-Z0-9_-]/g, '_');
+                  downloadCsv(`CommandCenter_Member_${safeName}_${new Date().toISOString().slice(0, 10)}.csv`, rows);
+                }}
+                className="btn-secondary text-xs py-1.5 px-3"
+              >
+                📊 Export Member CSV
+              </button>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="btn-secondary text-xs py-1.5 px-3"
+              >
+                🖨️ Print / PDF
+              </button>
               <InteractiveProgressRing percent={progress.overall_progress} completed={progress.completed} total={progress.assigned} size={85} stroke={8} label="Work" />
             </div>
           </div>
@@ -313,7 +364,42 @@ export default function ExecutiveBrief() {
               </div>
             </div>
 
-            <InteractiveProgressRing percent={progress.overall_progress} completed={progress.completed} total={progress.assigned} size={110} stroke={10} label="Team Progress" />
+            <div className="flex items-center gap-3 flex-wrap">
+              <button
+                type="button"
+                data-testid="analytics-export-team-csv-btn"
+                onClick={() => {
+                  const rows: Array<Array<string | number | null | undefined>> = [
+                    ['Team Analytics Report'],
+                    ['Team', team_info.team_name, 'Leader', team_info.leader_name, 'Members', team_info.member_count],
+                    ['Overall Progress %', progress.overall_progress, 'Completed', progress.completed, 'Assigned', progress.assigned],
+                    [],
+                    ['Member Breakdown'],
+                    ['Member', 'Role', 'Assigned Tasks', 'Completed Tasks', 'Completion %'],
+                    ...((members || []).map((m: any) => [
+                      m.full_name,
+                      m.role,
+                      m.assigned_count ?? m.total_tasks ?? 0,
+                      m.completed_count ?? m.completed_tasks ?? 0,
+                      m.completion_rate ?? m.progress ?? 0,
+                    ])),
+                  ];
+                  const safeName = String(team_info.team_name || 'team').replace(/[^a-zA-Z0-9_-]/g, '_');
+                  downloadCsv(`CommandCenter_Team_${safeName}_${new Date().toISOString().slice(0, 10)}.csv`, rows);
+                }}
+                className="btn-secondary text-xs py-1.5 px-3"
+              >
+                📊 Export Team CSV
+              </button>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="btn-secondary text-xs py-1.5 px-3"
+              >
+                🖨️ Print / PDF
+              </button>
+              <InteractiveProgressRing percent={progress.overall_progress} completed={progress.completed} total={progress.assigned} size={110} stroke={10} label="Team Progress" />
+            </div>
           </div>
 
           {/* Row 1: KPI Cards */}
@@ -473,7 +559,23 @@ export default function ExecutiveBrief() {
               </div>
             </div>
 
-            <InteractiveProgressRing percent={metrics.overall_progress} completed={metrics.completed_tasks} total={metrics.assigned_tasks} size={110} stroke={10} label="Class Progress" />
+            <div className="flex items-center gap-3 flex-wrap">
+              <button
+                type="button"
+                data-testid="analytics-export-class-btn"
+                onClick={() => setIsClassAuditOpen(true)}
+                className="btn-primary text-xs py-2 px-3.5"
+              >
+                📊 Export Class Audit (CSV / PDF)
+              </button>
+              <InteractiveProgressRing percent={metrics.overall_progress} completed={metrics.completed_tasks} total={metrics.assigned_tasks} size={110} stroke={10} label="Class Progress" />
+            </div>
+            <AuditReportModal
+              isOpen={isClassAuditOpen}
+              onClose={() => setIsClassAuditOpen(false)}
+              teamId={params.classId}
+              teamName={class_info.class_name}
+            />
           </div>
 
           {/* Class Metrics Strip */}
