@@ -21,6 +21,17 @@ export const testPool = new Pool({
 // cascade-reachable table already listed here for clarity (e.g.
 // `messages` is likewise redundant with `blockers`'s cascade).
 const TABLES = [
+  'report_audit_logs',
+  'report_reviews',
+  'report_artifacts',
+  'report_artifact_blobs',
+  'report_job_outbox',
+  'report_generation_jobs',
+  'report_evidence',
+  'report_snapshots',
+  'reports',
+  'report_template_versions',
+  'report_templates',
   'feedback_audit_logs',
   'feedback_attachments',
   'feedback_messages',

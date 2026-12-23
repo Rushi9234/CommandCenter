@@ -60,7 +60,15 @@ export const env = {
   autoVerify: !isProduction && process.env.AUTO_VERIFY === 'true',
   isProduction,
   frontendUrl: process.env.FRONTEND_URL || 'http://localhost:3000',
+  backendPublicUrl:
+    process.env.BACKEND_PUBLIC_URL ||
+    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : `http://localhost:${process.env.PORT || '30018'}`),
   vercelBlobToken: process.env.VERCEL_BLOB_READ_WRITE_TOKEN || process.env.BLOB_READ_WRITE_TOKEN,
+  qstashUrl: process.env.QSTASH_URL || 'https://qstash.upstash.io',
+  qstashToken: process.env.QSTASH_TOKEN || '',
+  qstashCurrentSigningKey: process.env.QSTASH_CURRENT_SIGNING_KEY || '',
+  qstashNextSigningKey: process.env.QSTASH_NEXT_SIGNING_KEY || '',
+  cronSecret: process.env.CRON_SECRET || '',
   // Google & Microsoft OAuth 2.0 / OIDC configuration (Phase 2)
   googleClientId: process.env.GOOGLE_CLIENT_ID || '',
   googleClientSecret: process.env.GOOGLE_CLIENT_SECRET || '',

@@ -58,6 +58,7 @@ export default function Sidebar({ isOpenMobile, onCloseMobile, onToggleMobile }:
         { path: '/help', label: 'SOS Hub', tourTarget: 'sos-hub' },
         { path: '/leaderboard', label: 'Leaderboard', tourTarget: 'leaderboard' },
         { path: '/analytics', label: 'Analytics', tourTarget: 'analytics' },
+        { path: '/reports', label: 'Reports', tourTarget: 'reports' },
       ],
     },
     {
@@ -71,7 +72,7 @@ export default function Sidebar({ isOpenMobile, onCloseMobile, onToggleMobile }:
       items: [
         { path: '#how-to-use', label: 'How to Use', isButton: true },
         { path: '/help-center', label: 'Help Center' },
-        { path: '/my-feedback', label: 'My Reports' },
+        { path: '/my-feedback', label: 'Support Tickets' },
       ],
     },
     ...(user?.role === 'admin'
@@ -90,6 +91,9 @@ export default function Sidebar({ isOpenMobile, onCloseMobile, onToggleMobile }:
   const isActive = (path: string) => {
     if (path === '/analytics') {
       return location.pathname.startsWith('/analytics');
+    }
+    if (path === '/reports') {
+      return location.pathname.startsWith('/reports');
     }
     if (path === '/overview') {
       return location.pathname === '/overview';

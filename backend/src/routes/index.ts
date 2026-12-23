@@ -44,6 +44,8 @@ import adminAnalyticsRoutes from '../modules/admin/adminAnalytics.routes';
 import searchRoutes from '../modules/search/search.routes';
 import livingCommandCenterRoutes from '../modules/livingCommandCenter/livingCommandCenter.routes';
 import connectorsRoutes from '../modules/connectors/connectors.routes';
+import reportsRoutes from '../modules/reports/reports.routes';
+import { reportsJobsService } from '../modules/reports/reports.jobs.service';
 
 import { authenticate } from '../middleware/auth';
 
@@ -122,6 +124,7 @@ router.use('/', adminAnalyticsRoutes);
 router.use('/', searchRoutes);
 router.use('/', livingCommandCenterRoutes);
 router.use('/', connectorsRoutes);
+router.use('/', reportsRoutes);
 
 // BUG-11: Vercel Cron maintenance endpoint (fail-closed if CRON_SECRET is unset)
 router.get(
@@ -141,7 +144,8 @@ router.get(
 
     const summary = await runMaintenanceCleanup();
     const dueReminders = await projectsService.sendDueDateReminders();
-    return res.json({ success: true, data: { ...summary, dueReminders } });
+    const reportRecovery = await reportsJobsService.runRecoverySweeper();
+    return res.json({ success: true, data: { ...summary, dueReminders, reportRecovery } });
   })
 );
 

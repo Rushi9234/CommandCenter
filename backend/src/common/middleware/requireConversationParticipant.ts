@@ -47,8 +47,8 @@ export const requireConversationParticipant = () => {
           return res.status(404).json({ error: 'Conversation not found' });
         }
       } else {
-        const isCurrentTeamMember = await teamsRepository.canAccessTeam(userId, conversation.team_id!);
-        if (!isCurrentTeamMember) {
+        const directRole = await teamsRepository.getMemberRole(userId, conversation.team_id!);
+        if (!directRole) {
           return res.status(404).json({ error: 'Conversation not found' });
         }
       }
