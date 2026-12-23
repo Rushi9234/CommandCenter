@@ -325,48 +325,7 @@
   }
 }
 
-/* Parallax floral artwork */
-.cc-landing-root .flower {
-  position: absolute;
-  z-index: -1;
-  pointer-events: none;
-  user-select: none;
-  will-change: translate, rotate;
-  max-width: none;
-  height: auto;
-}
-
-.cc-landing-root .flower--cosmos {
-  width: clamp(380px, 42vw, 760px);
-  left: -21vw;
-  top: 64vh;
-  transform-origin: 60% 40%;
-  filter: drop-shadow(0 30px 40px rgba(80, 50, 160, 0.18));
-}
-
-.cc-landing-root .flower--hang {
-  width: clamp(380px, 40vw, 720px);
-  left: -11vw;
-  top: -14vw;
-  transform-origin: 50% 0;
-}
-
-.cc-landing-root .flower--iris {
-  width: clamp(380px, 46vw, 820px);
-  right: -12vw;
-  bottom: -18vw;
-  transform-origin: 30% 30%;
-  filter: drop-shadow(0 40px 60px rgba(20, 0, 60, 0.45));
-}
-
-.cc-landing-root .flower--passion {
-  width: clamp(360px, 42vw, 760px);
-  left: -18vw;
-  top: 6vh;
-  transform-origin: 40% 50%;
-}
-
-/* 3D Bee canvas */
+/* Masked headline rise */
 .cc-landing-root #cc-bee {
   position: fixed;
   inset: 0;
@@ -393,15 +352,6 @@
   }
   .cc-landing-root .inner-canvas > header > a:first-child > span:nth-child(2) {
     font-size: 16px;
-  }
-  .cc-landing-root .flower--cosmos {
-    width: 110vw;
-    left: -48vw;
-    top: 62vh;
-  }
-  .cc-landing-root .flower--passion {
-    width: 90vw;
-    left: -40vw;
   }
 }
 
@@ -488,11 +438,16 @@
   }
 }
 
-/* Video */
-.cc-landing-root .product-video {
+/* Video + Common Questions paired grid */
+.cc-landing-root .cc-video-faq {
   margin-top: 36px !important;
   padding: 0 var(--pad);
-  max-width: 1000px !important;
+}
+
+.cc-landing-root .product-video {
+  margin-top: 0 !important;
+  padding: 0;
+  max-width: none !important;
 }
 
 .cc-landing-root .product-video video {
@@ -555,25 +510,30 @@
   }
 }
 
-/* FAQ */
+/* FAQ paired with video */
 .cc-landing-root .faq {
-  max-width: 760px !important;
-  margin-bottom: 64px !important;
+  max-width: none !important;
+  margin-bottom: 0 !important;
+  text-align: left;
 }
 
 .cc-landing-root .faq h2 {
-  text-align: center;
-  font-size: clamp(1.8rem, 3.2vw, 2.5rem);
+  text-align: left;
+  font-size: clamp(1.35rem, 2.2vw, 1.8rem);
   font-weight: 700;
   letter-spacing: -0.03em;
-  margin-bottom: 24px;
+  margin-bottom: 14px;
 }
 
 .cc-landing-root .faq details {
   background: rgba(255, 255, 255, 0.62);
   border: 1px solid rgba(255, 255, 255, 0.8);
-  border-radius: 18px;
+  border-radius: 16px;
   margin-bottom: 10px;
+}
+
+.cc-landing-root .faq details:last-child {
+  margin-bottom: 0;
 }
 
 .cc-landing-root .faq summary {
@@ -581,9 +541,10 @@
   list-style: none;
   display: flex;
   justify-content: space-between;
-  gap: 16px;
-  padding: 16px 20px;
-  font-size: 15px;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 18px;
+  font-size: 14px;
   font-weight: 600;
 }
 

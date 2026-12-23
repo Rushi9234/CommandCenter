@@ -1125,18 +1125,6 @@ export default function Landing() {
                   </motion.div>
                 </motion.div>
               </div>
-
-              <img
-                src={`${CF_CDN}hf_20261017_132919_c994332b-7f9d-43b5-933d-1e94faa91dd4.png`}
-                alt=""
-                aria-hidden="true"
-                className="flower flower--cosmos"
-                data-speed="-0.25"
-                data-rot="8"
-                onError={(e) => {
-                  e.currentTarget.style.display = 'none';
-                }}
-              />
             </section>
 
             {/* 3. BREATHER TRANSITION HEADER + VIDEO + STEPS */}
@@ -1164,24 +1152,42 @@ export default function Landing() {
                 </p>
               </motion.div>
 
-              <motion.figure
-                className="product-video"
-                initial={{ opacity: 0, y: 40 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.2 }}
-                transition={SPRING_REVEAL}
-              >
-                <video
-                  src={ASSETS.demoVideo}
-                  poster={ASSETS.demoPoster}
-                  controls
-                  playsInline
-                  preload="metadata"
-                  onPlay={() => setVideoPlaying(true)}
-                  onPause={() => setVideoPlaying(false)}
-                  onEnded={() => setVideoPlaying(false)}
-                />
-              </motion.figure>
+              <div className="cc-video-faq grid grid-cols-1 lg:grid-cols-[1.28fr_0.92fr] gap-6 lg:gap-8 items-start">
+                <motion.figure
+                  className="product-video"
+                  initial={{ opacity: 0, y: 40 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.2 }}
+                  transition={SPRING_REVEAL}
+                >
+                  <video
+                    src={ASSETS.demoVideo}
+                    poster={ASSETS.demoPoster}
+                    controls
+                    playsInline
+                    preload="metadata"
+                    onPlay={() => setVideoPlaying(true)}
+                    onPause={() => setVideoPlaying(false)}
+                    onEnded={() => setVideoPlaying(false)}
+                  />
+                </motion.figure>
+
+                <motion.div
+                  className="faq"
+                  initial={{ opacity: 0, y: 28 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.2 }}
+                  transition={{ ...SPRING_REVEAL, delay: 0.08 }}
+                >
+                  <h2>Common questions</h2>
+                  {FAQ_ITEMS.map(([q, a]) => (
+                    <details key={q}>
+                      <summary>{q}</summary>
+                      <p>{a}</p>
+                    </details>
+                  ))}
+                </motion.div>
+              </div>
 
               <ol className="steps" aria-label="How it works">
                 {[
@@ -1203,18 +1209,6 @@ export default function Landing() {
                   </motion.li>
                 ))}
               </ol>
-
-              <img
-                src={`${CF_CDN}hf_20261017_132924_764b726d-d37a-44cc-8eba-662d823d9a4c.png`}
-                alt=""
-                aria-hidden="true"
-                className="flower flower--hang"
-                data-speed="0.35"
-                data-rot="-6"
-                onError={(e) => {
-                  e.currentTarget.style.display = 'none';
-                }}
-              />
             </section>
 
             {/* 4. UPGRADED ASYMMETRIC BENTO ROW (35% / 65% Split) */}
@@ -1625,18 +1619,6 @@ export default function Landing() {
                   </motion.div>
                 </AnimatePresence>
               </div>
-
-              <img
-                src={`${CF_CDN}hf_20261017_132926_a7892ae5-8052-4e4b-96a8-ccbdcaaaa5ad.png`}
-                alt=""
-                aria-hidden="true"
-                className="flower flower--iris"
-                data-speed="-0.3"
-                data-rot="10"
-                onError={(e) => {
-                  e.currentTarget.style.display = 'none';
-                }}
-              />
             </section>
 
             {/* 6. 2x2 FEATURE BENTO GRID */}
@@ -1812,31 +1794,10 @@ export default function Landing() {
                   </div>
                 </motion.article>
               </div>
-
-              <img
-                src={`${CF_CDN}hf_20261017_132921_d71538ea-5066-4372-963a-2f2d6468374f.png`}
-                alt=""
-                aria-hidden="true"
-                className="flower flower--passion"
-                data-speed="-0.2"
-                data-rot="-10"
-                onError={(e) => {
-                  e.currentTarget.style.display = 'none';
-                }}
-              />
             </section>
 
-            {/* 7. FAQ & CTA BANNER */}
+            {/* 7. CTA BANNER */}
             <section id="cta" className="px-5 sm:px-9 lg:px-14 pt-6 pb-12 sm:pb-16">
-              <div className="faq">
-                <h2>Common questions</h2>
-                {FAQ_ITEMS.map(([q, a]) => (
-                  <details key={q}>
-                    <summary>{q}</summary>
-                    <p>{a}</p>
-                  </details>
-                ))}
-              </div>
 
               <motion.div
                 initial={{ opacity: 0, y: 24, scale: 0.97 }}
