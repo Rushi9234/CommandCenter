@@ -96,7 +96,9 @@ jobs:
 
       - name: Test
         working-directory: backend
-        run: npm test 2>&1 | tee test-output.log
+        run: |
+          set -o pipefail
+          npm test 2>&1 | tee test-output.log
 
       - name: Report Backend Test Summary
         if: always()
@@ -142,7 +144,9 @@ jobs:
 
       - name: Test
         working-directory: frontend
-        run: npm test -- --no-file-parallelism 2>&1 | tee test-output.log
+        run: |
+          set -o pipefail
+          npm test -- --no-file-parallelism 2>&1 | tee test-output.log
 
       - name: Report Frontend Test Summary
         if: always()

@@ -2,7 +2,9 @@
 .env
 .env.local
 .env.production
-data/
+data/*
+!data/help/
+!data/help/*.md
 dist/
 node_modules/
 
