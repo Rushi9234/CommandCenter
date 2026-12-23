@@ -27,7 +27,7 @@ const ALL_QUICK_CARDS: QuickActionItem[] = [
     title: 'My tasks for today',
     desc: 'See assigned tasks and priorities',
     prompt: 'My tasks for today',
-    iconBg: 'bg-indigo-50 text-indigo-600 border-indigo-100',
+    iconBg: 'bg-[#F2EEFC] text-[#4E4380] border-[#C1B7E6]/80',
     icon: (
       <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
@@ -39,7 +39,7 @@ const ALL_QUICK_CARDS: QuickActionItem[] = [
     title: 'What needs attention?',
     desc: 'High priority & overdue work',
     prompt: 'What needs my attention?',
-    iconBg: 'bg-red-50 text-red-600 border-red-100',
+    iconBg: 'bg-[#FEF6DF] text-[#9A6010] border-[#F3D98E]/80',
     icon: (
       <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
@@ -51,7 +51,7 @@ const ALL_QUICK_CARDS: QuickActionItem[] = [
     title: 'Project summary',
     desc: 'Status & progress overview',
     prompt: 'Project summary',
-    iconBg: 'bg-emerald-50 text-emerald-600 border-emerald-100',
+    iconBg: 'bg-[#EAF7EE] text-[#28734B] border-[#B8DFC6]/80',
     icon: (
       <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
@@ -64,7 +64,7 @@ const ALL_QUICK_CARDS: QuickActionItem[] = [
     desc: 'See how your team is progressing',
     prompt: 'How is my team progressing?',
     leaderOnly: true,
-    iconBg: 'bg-blue-50 text-blue-600 border-blue-100',
+    iconBg: 'bg-[#E6F2FC] text-[#2E5B84] border-[#A9CFEF]/80',
     icon: (
       <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
@@ -167,21 +167,17 @@ export default function AIAssistantView() {
   return (
     <div className="flex flex-col h-full bg-slate-50/60 overflow-hidden">
       {/* AI Assistant Header */}
-      <div className="px-4 py-3 bg-white border-b border-slate-200/80 flex items-center justify-between shadow-2xs shrink-0">
+      <div className="px-4 py-3 bg-white border-b border-slate-200/80 flex items-center justify-between shrink-0">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
-            <svg className="w-4.5 h-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-            </svg>
-          </div>
+          <img src="/illustrations/copilot-rocket.png" alt="AI Copilot" className="w-9 h-9 rounded-xl object-contain bg-[#F2EEFC] p-1 border border-[#C1B7E6]/70 shrink-0" />
           <div>
             <div className="flex items-center gap-1.5">
-              <h2 className="text-sm font-extrabold text-slate-900 leading-none">AI Assistant</h2>
-              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-100">
+              <h2 className="text-sm font-semibold text-[#3B3552] leading-none">AI Assistant</h2>
+              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#F2EEFC] text-[#4E4380] border border-[#C1B7E6]/70">
                 Copilot
               </span>
             </div>
-            <p className="text-[11px] text-slate-500 font-medium mt-0.5">Your CommandCenter Work Copilot</p>
+            <p className="text-[11px] text-[#5A5373] font-medium mt-0.5">Your CommandCenter Work Copilot</p>
           </div>
         </div>
 
@@ -189,7 +185,7 @@ export default function AIAssistantView() {
           <button
             type="button"
             onClick={clearChat}
-            className="px-2.5 py-1 rounded-lg border border-slate-200 text-[11px] font-bold text-slate-600 hover:bg-slate-100 transition-colors flex items-center gap-1 cursor-pointer"
+            className="px-3 py-1.5 rounded-full border border-slate-200 text-[11px] font-semibold text-[#5A5373] hover:bg-slate-100 transition-colors flex items-center gap-1 cursor-pointer"
           >
             <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
@@ -200,32 +196,31 @@ export default function AIAssistantView() {
       </div>
 
       {/* Main Body */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-4">
+      <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5">
         {/* COMPACT HERO PANEL */}
         {messages.length === 0 && (
-          <div className="bg-gradient-to-r from-indigo-600 via-indigo-600 to-indigo-700 rounded-xl p-4 text-white shadow-xs relative overflow-hidden shrink-0">
+          <div className="bg-[#1F1D2B] rounded-xl p-5 sm:p-6 text-white shadow-clean-raised relative overflow-hidden shrink-0">
             <div className="relative z-10 flex items-center justify-between gap-4">
-              <div className="space-y-1 max-w-xl">
-                <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/20 backdrop-blur-xs text-white text-[10px] font-extrabold uppercase tracking-wider">
-                  <svg className="w-3 h-3 text-amber-300" fill="currentColor" viewBox="0 0 24 24">
+              <div className="space-y-1.5 max-w-xl">
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/10 text-[#F3D98E] text-[10px] font-semibold uppercase tracking-wider">
+                  <svg className="w-3 h-3 text-[#F3D98E]" fill="currentColor" viewBox="0 0 24 24">
                     <path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8l-6.2 4.5 2.4-7.4L2 9.4h7.6z" />
                   </svg>
                   WORK COPILOT
                 </div>
-                <h1 className="text-lg sm:text-xl font-extrabold tracking-tight leading-tight">
+                <h1 className="text-[20px] sm:text-2xl font-semibold tracking-tight leading-tight text-white">
                   Hi {firstName}! What do you need to know about your work?
                 </h1>
-                <p className="text-xs text-indigo-100/90 leading-normal">
+                <p className="text-xs sm:text-sm text-slate-300 leading-normal">
                   Ask about your tasks, projects, teams, classes, or CommandCenter guidance.
                 </p>
               </div>
 
-              {/* Robot Vector Artwork */}
-              <div className="hidden sm:flex items-center justify-center shrink-0 w-14 h-14 rounded-xl bg-white/15 border border-white/20 text-amber-300">
-                <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                </svg>
-              </div>
+              <img
+                src="/illustrations/copilot-rocket.png"
+                alt="CommandCenter Work Copilot"
+                className="hidden sm:block w-20 h-20 object-contain shrink-0"
+              />
             </div>
           </div>
         )}
@@ -304,10 +299,10 @@ export default function AIAssistantView() {
 
                   {/* Message Bubble */}
                   <div
-                    className={`max-w-[85%] rounded-2xl p-3.5 shadow-2xs text-xs leading-relaxed ${
+                    className={`max-w-[85%] rounded-2xl p-3.5 text-xs leading-relaxed ${
                       isUser
-                        ? 'bg-indigo-600 text-white font-medium rounded-tr-xs'
-                        : 'bg-white border border-slate-200/90 text-slate-800 rounded-tl-xs space-y-2'
+                        ? 'bg-[#1F1D2B] text-white font-medium rounded-tr-xs'
+                        : 'bg-white border border-slate-200/90 text-[#3B3552] rounded-tl-xs space-y-2'
                     }`}
                   >
                     <div className="whitespace-pre-wrap">{msg.text}</div>
@@ -384,7 +379,7 @@ export default function AIAssistantView() {
           <button
             type="submit"
             disabled={!inputMessage.trim() || loading}
-            className="w-8 h-8 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 text-white flex items-center justify-center shrink-0 shadow-xs transition-colors cursor-pointer"
+            className="w-9 h-9 rounded-full bg-[#1F1D2B] hover:bg-[#3B3552] disabled:opacity-40 text-white flex items-center justify-center shrink-0 transition-colors cursor-pointer"
             title="Send prompt"
           >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">

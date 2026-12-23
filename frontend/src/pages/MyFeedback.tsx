@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import * as api from '../services/api';
 import TicketDetailDrawer from '../components/TicketDetailDrawer';
 
@@ -149,66 +148,71 @@ export default function MyFeedback() {
   });
 
   return (
-    <div className="p-6 max-w-6xl mx-auto space-y-6">
+    <div className="px-6 sm:px-8 py-6 max-w-clean mx-auto space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-slate-200 pb-4">
-        <div>
-          <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">My Support & Feedback Reports</h1>
-          <p className="text-xs text-slate-600 mt-1">
-            Track the status of bug reports, feature suggestions, and support requests you have submitted.
-          </p>
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <div className="hidden sm:flex w-14 h-14 rounded-2xl bg-[#FEF6DF] border border-[#F3D98E]/80 p-1.5 items-center justify-center shrink-0">
+            <img src="/illustrations/card-suggestions.png" alt="My Reports" className="w-full h-full object-contain" />
+          </div>
+          <div>
+            <h1 className="text-[28px] font-semibold text-[#3B3552] tracking-tight leading-tight">My Support &amp; Feedback Reports</h1>
+            <p className="text-sm text-[#5A5373] mt-1">
+              Track the status of bug reports, feature suggestions, and support requests you have submitted.
+            </p>
+          </div>
         </div>
       </div>
 
       {/* Filter Tabs & Search Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 bg-white p-3 rounded-xl border border-slate-200 shadow-2xs">
-        <div className="flex flex-wrap items-center gap-1">
+      <div className="cc-card-clean flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 p-4">
+        <div className="flex flex-wrap items-center gap-1.5">
           <button
             onClick={() => setStatusFilter('all')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+            className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors ${
               statusFilter === 'all'
-                ? 'bg-blue-600 text-white'
-                : 'text-slate-600 hover:bg-slate-100'
+                ? 'bg-[#1F1D2B] text-white'
+                : 'text-[#5A5373] hover:bg-[#F7F9FC]'
             }`}
           >
             All ({reports.length})
           </button>
           <button
             onClick={() => setStatusFilter('open')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+            className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors ${
               statusFilter === 'open'
-                ? 'bg-blue-600 text-white'
-                : 'text-slate-600 hover:bg-slate-100'
+                ? 'bg-[#2E5B84] text-white'
+                : 'text-[#5A5373] hover:bg-[#E6F2FC]'
             }`}
           >
             Open ({reports.filter((r) => ['submitted', 'under_review', 'in_progress', 'reopened'].includes(r.status)).length})
           </button>
           <button
             onClick={() => setStatusFilter('waiting')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+            className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors ${
               statusFilter === 'waiting'
-                ? 'bg-amber-600 text-white'
-                : 'text-slate-600 hover:bg-slate-100'
+                ? 'bg-[#9A6010] text-white'
+                : 'text-[#5A5373] hover:bg-[#FEF6DF]'
             }`}
           >
             Waiting for Me ({reports.filter((r) => r.status === 'waiting_for_user').length})
           </button>
           <button
             onClick={() => setStatusFilter('resolved')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+            className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors ${
               statusFilter === 'resolved'
-                ? 'bg-emerald-600 text-white'
-                : 'text-slate-600 hover:bg-slate-100'
+                ? 'bg-[#28734B] text-white'
+                : 'text-[#5A5373] hover:bg-[#EAF7EE]'
             }`}
           >
             Resolved ({reports.filter((r) => r.status === 'resolved').length})
           </button>
           <button
             onClick={() => setStatusFilter('closed')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+            className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors ${
               statusFilter === 'closed'
-                ? 'bg-slate-700 text-white'
-                : 'text-slate-600 hover:bg-slate-100'
+                ? 'bg-[#4E4380] text-white'
+                : 'text-[#5A5373] hover:bg-[#F2EEFC]'
             }`}
           >
             Closed ({reports.filter((r) => r.status === 'closed').length})
@@ -221,7 +225,7 @@ export default function MyFeedback() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search tickets by subject or ID..."
-            className="input-field text-xs w-full py-1.5 bg-slate-50"
+            className="input-field text-xs w-full py-2 bg-[#F7F9FC]"
           />
         </div>
       </div>
@@ -243,10 +247,10 @@ export default function MyFeedback() {
           ))}
         </div>
       ) : filteredReports.length === 0 ? (
-        <div className="text-center py-12 bg-white rounded-2xl border border-slate-200 p-8 space-y-3">
-          <div className="text-4xl">📥</div>
-          <h3 className="text-lg font-bold text-slate-900">No submitted reports found</h3>
-          <p className="text-xs text-slate-500">
+        <div className="cc-card-clean text-center py-12 p-8 space-y-3">
+          <img src="/illustrations/empty-tasks.png" alt="No submitted reports" className="w-28 h-28 object-contain mx-auto" />
+          <h3 className="text-[20px] font-semibold text-[#3B3552]">No submitted reports found</h3>
+          <p className="text-sm text-[#5A5373]">
             {searchQuery || statusFilter !== 'all'
               ? 'No tickets match the selected filter criteria.'
               : 'You have not submitted any support tickets or feedback reports yet.'}
@@ -255,11 +259,10 @@ export default function MyFeedback() {
       ) : (
         <div className="space-y-4">
           {filteredReports.map((report) => (
-            <motion.div
+            <div
               key={report.reference_id}
-              whileHover={{ y: -2 }}
               onClick={() => handleOpenTicket(report.reference_id)}
-              className="pro-card p-5 border border-slate-200 hover:border-blue-400 transition-all shadow-xs space-y-3 cursor-pointer group bg-white"
+              className="cc-card-clean p-5 space-y-3 cursor-pointer group"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
@@ -297,7 +300,7 @@ export default function MyFeedback() {
                   </span>
                 </div>
               </div>
-            </motion.div>
+            </div>
           ))}
         </div>
       )}

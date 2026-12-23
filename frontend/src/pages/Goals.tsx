@@ -172,11 +172,17 @@ export default function Goals() {
   const renderGoalTree = (goal: any, level: number = 0) => {
     if (!filterGoalTree(goal)) return null;
 
-    const typeIcons: any = {
+    const typeIcons: Record<string, string> = {
       company: '🏢',
       department: '🏛️',
       project: '📁',
       milestone: '🎯',
+    };
+    const levelTint: Record<string, string> = {
+      company: 'bg-[#F2EEFC] border-[#C1B7E6]/80 text-[#4E4380]',
+      department: 'bg-[#E6F2FC] border-[#A9CFEF]/80 text-[#2E5B84]',
+      project: 'bg-[#FEF6DF] border-[#F3D98E]/80 text-[#9A6010]',
+      milestone: 'bg-[#EAF7EE] border-[#B8DFC6]/80 text-[#28734B]',
     };
 
     return (
@@ -184,33 +190,35 @@ export default function Goals() {
         key={goal.goal_id}
         initial={{ opacity: 0, x: -20 }}
         animate={{ opacity: 1, x: 0 }}
-        className={`mb-3 ${level > 0 ? 'ml-6 sm:ml-8 border-l-2 border-blue-100 pl-3 sm:pl-4' : ''}`}
+        className={`mb-3 ${level > 0 ? 'ml-6 sm:ml-8 border-l-2 border-[#C1B7E6]/60 pl-3 sm:pl-4' : ''}`}
       >
-        <div className="pro-card p-4 hover:shadow-md transition-shadow bg-white rounded-xl border border-gray-200">
+        <div className="cc-card-clean p-5 transition-all">
           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
             <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2 mb-2 flex-wrap">
-                <span className="text-xl shrink-0">{typeIcons[goal.goal_type] || '🎯'}</span>
-                <h3 className="text-base font-semibold text-gray-900 truncate">{goal.title}</h3>
+              <div className="flex items-center gap-2.5 mb-2 flex-wrap">
+                <span className={`w-8 h-8 rounded-lg border flex items-center justify-center text-base shrink-0 ${levelTint[goal.goal_type] || 'bg-[#F2EEFC] border-[#C1B7E6]/80'}`}>
+                  {typeIcons[goal.goal_type] || '🎯'}
+                </span>
+                <h3 className="text-base font-semibold text-[#3B3552] truncate">{goal.title}</h3>
                 <StatusBadge status={goal.status} />
                 {goal.creation_status === 'pending_approval' && (
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 font-semibold">
+                  <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#FEF6DF] text-[#9A6010] border border-[#F3D98E]/80 font-semibold">
                     ⏳ Proposed (Pending Approval)
                   </span>
                 )}
                 {goal.creation_status === 'rejected' && (
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-rose-100 text-rose-900 border border-rose-300 font-semibold">
+                  <span className="text-xs px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-800 border border-rose-200 font-semibold">
                     ❌ Proposal Rejected
                   </span>
                 )}
                 {goal.status === 'pending_review' && (
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-blue-100 text-blue-900 border border-blue-300 font-semibold">
+                  <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#E6F2FC] text-[#2E5B84] border border-[#A9CFEF]/80 font-semibold">
                     ◐ Pending Review
                   </span>
                 )}
               </div>
               {goal.description && (
-                <p className="text-sm text-gray-600 mb-3 line-clamp-2">{goal.description}</p>
+                <p className="text-sm text-[#5A5373] mb-3 line-clamp-2">{goal.description}</p>
               )}
 
               {goal.success_criteria && (
@@ -233,13 +241,13 @@ export default function Goals() {
 
               <div className="flex items-center gap-4 text-xs sm:text-sm flex-wrap mt-2">
                 <div className="flex items-center gap-2">
-                  <div className="w-28 sm:w-36 h-2 bg-gray-100 rounded-full overflow-hidden border border-gray-200">
+                  <div className="w-28 sm:w-36 h-2 bg-slate-100 rounded-full overflow-hidden border border-slate-200/70">
                     <div
-                      className="h-full bg-gradient-to-r from-blue-500 to-indigo-600 transition-all duration-300"
+                      className="h-full bg-[#8C7FD4] rounded-full transition-all duration-300"
                       style={{ width: `${goal.progress || 0}%` }}
                     />
                   </div>
-                  <span className="text-gray-700 font-semibold">{goal.progress || 0}%</span>
+                  <span className="text-[#3B3552] font-semibold">{goal.progress || 0}%</span>
                 </div>
 
                 {goal.target_date && (
@@ -257,14 +265,14 @@ export default function Goals() {
               </div>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0 self-end sm:self-start">
+            <div className="flex items-center gap-2 shrink-0 self-end sm:self-start flex-wrap">
               <button
                 type="button"
                 onClick={() => setSelectedDetailGoalId(goal.goal_id)}
                 data-testid={`goal-detail-btn-${goal.goal_id}`}
                 title="View Goal Details & Evidence"
                 aria-label={`View details and evidence for ${goal.title}`}
-                className="text-xs text-indigo-700 hover:text-indigo-900 font-medium px-2.5 py-1 rounded-lg border border-indigo-200 hover:border-indigo-400 bg-indigo-50 hover:bg-indigo-100 transition-colors flex items-center gap-1 shadow-2xs"
+                className="text-xs text-[#4E4380] hover:bg-[#E7E0FB] font-semibold px-3 py-1.5 rounded-full border border-[#C1B7E6]/80 bg-[#F2EEFC] transition-colors flex items-center gap-1"
               >
                 <span>🛡️</span>
                 <span>Details & Evidence</span>
@@ -275,7 +283,7 @@ export default function Goals() {
                 data-testid={`goal-timeline-btn-${goal.goal_id}`}
                 title="View Timeline"
                 aria-label={`View timeline for ${goal.title}`}
-                className="text-xs text-gray-600 hover:text-indigo-600 font-medium px-2 py-1 rounded border border-gray-200 hover:border-indigo-300 bg-gray-50 hover:bg-indigo-50 transition-colors flex items-center gap-1"
+                className="text-xs text-[#2E5B84] hover:bg-[#D7EAF9] font-semibold px-3 py-1.5 rounded-full border border-[#A9CFEF]/80 bg-[#E6F2FC] transition-colors flex items-center gap-1"
               >
                 <span>📜</span>
                 <span>Timeline</span>
@@ -283,7 +291,7 @@ export default function Goals() {
               <select
                 value={goal.status}
                 onChange={(e) => updateGoalStatus(goal.goal_id, e.target.value)}
-                className="input-field text-xs sm:text-sm py-1 px-2 border-gray-300 rounded-lg bg-gray-50 hover:bg-white transition-colors"
+                className="input-field text-xs sm:text-sm py-1.5 px-3 border-slate-200 rounded-full bg-slate-50 hover:bg-white transition-colors"
               >
                 <option value="planning">Planning</option>
                 <option value="active">Active</option>
@@ -317,22 +325,83 @@ export default function Goals() {
     );
   };
 
+  const activeGoalCount = goals.filter((g) => g.status === 'active').length;
+  const completedGoalCount = goals.filter((g) => g.status === 'completed').length;
+  const atRiskGoalCount = goals.filter((g) => g.status === 'at_risk' || g.status === 'blocked').length;
+
   return (
-    <div className="max-w-7xl mx-auto p-6">
-      <div className="flex items-center justify-between mb-8">
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">Strategic Goals</h1>
-          <p className="text-gray-600">Connect tasks to company objectives</p>
+    <div className="max-w-clean mx-auto px-6 sm:px-8 py-6">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+        <div className="flex items-center gap-4">
+          <div className="hidden sm:flex w-14 h-14 rounded-2xl bg-[#FEF6DF] border border-[#F3D98E]/80 p-1.5 items-center justify-center shrink-0">
+            <img src="/illustrations/goals-target.png" alt="Strategic Goals" className="w-full h-full object-contain" />
+          </div>
+          <div>
+            <h1 className="text-[28px] font-semibold text-[#3B3552] tracking-tight leading-tight">Strategic Goals</h1>
+            <p className="text-sm text-[#5A5373] mt-1">Connect tasks to company objectives and cohort milestones</p>
+          </div>
         </div>
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2.5 shrink-0">
           <ContextualQuickGuide pageKey="goals" />
-          <button onClick={() => setShowCreateModal(true)} className="btn-primary">
+          <button onClick={() => setShowCreateModal(true)} className="btn-primary rounded-full min-h-[44px] px-5 shrink-0">
             + Create Goal
           </button>
         </div>
       </div>
 
-      <div className="mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
+      {/* Featured Hero Banner */}
+      <div className="rounded-xl bg-[#1F1D2B] p-6 text-white shadow-clean-raised mb-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+        <div className="flex-1 min-w-0">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#F3D98E]">Outcome Alignment</p>
+          <h2 className="text-[20px] font-semibold text-white mt-1">Keep every milestone measurable and on track</h2>
+          <p className="text-sm text-slate-300 mt-1 max-w-2xl">
+            Link team tasks and daily work directly to company, department, or milestone targets with live progress rollups.
+          </p>
+        </div>
+        <div className="flex items-center gap-4 shrink-0 self-end md:self-center">
+          <div className="rounded-2xl bg-[#FEF6DF] border border-[#F3D98E]/80 p-2">
+            <img src="/illustrations/goals-target.png" alt="Goal alignment artwork" className="w-20 h-20 object-contain" />
+          </div>
+        </div>
+      </div>
+
+      {/* Pastel KPI Strip */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+        <div className="rounded-xl border border-[#A9CFEF]/80 bg-[#E6F2FC] p-5 flex items-center justify-between gap-3 shadow-clean-raised">
+          <div>
+            <p className="text-xs font-semibold text-[#2E5B84] uppercase tracking-wider">Total Goals</p>
+            <p className="text-[28px] font-semibold text-[#3B3552] mt-1 leading-none">{goals.length}</p>
+            <p className="text-xs text-[#2E5B84] mt-1">Across all levels</p>
+          </div>
+          <img src="/illustrations/goals-target.png" alt="" aria-hidden="true" className="w-12 h-12 object-contain shrink-0" />
+        </div>
+        <div className="rounded-xl border border-[#C1B7E6]/80 bg-[#F2EEFC] p-5 flex items-center justify-between gap-3 shadow-clean-raised">
+          <div>
+            <p className="text-xs font-semibold text-[#4E4380] uppercase tracking-wider">Active</p>
+            <p className="text-[28px] font-semibold text-[#3B3552] mt-1 leading-none">{activeGoalCount}</p>
+            <p className="text-xs text-[#4E4380] mt-1">Currently moving</p>
+          </div>
+          <img src="/illustrations/copilot-rocket.png" alt="" aria-hidden="true" className="w-12 h-12 object-contain shrink-0" />
+        </div>
+        <div className="rounded-xl border border-[#B8DFC6]/80 bg-[#EAF7EE] p-5 flex items-center justify-between gap-3 shadow-clean-raised">
+          <div>
+            <p className="text-xs font-semibold text-[#28734B] uppercase tracking-wider">Completed</p>
+            <p className="text-[28px] font-semibold text-[#3B3552] mt-1 leading-none">{completedGoalCount}</p>
+            <p className="text-xs text-[#28734B] mt-1">Milestones hit</p>
+          </div>
+          <img src="/illustrations/card-analytics.png" alt="" aria-hidden="true" className="w-12 h-12 object-contain shrink-0" />
+        </div>
+        <div className="rounded-xl border border-[#F3D98E]/80 bg-[#FEF6DF] p-5 flex items-center justify-between gap-3 shadow-clean-raised">
+          <div>
+            <p className="text-xs font-semibold text-[#9A6010] uppercase tracking-wider">Attention</p>
+            <p className="text-[28px] font-semibold text-[#3B3552] mt-1 leading-none">{atRiskGoalCount}</p>
+            <p className="text-xs text-[#9A6010] mt-1">At risk or blocked</p>
+          </div>
+          <img src="/illustrations/card-suggestions.png" alt="" aria-hidden="true" className="w-12 h-12 object-contain shrink-0" />
+        </div>
+      </div>
+
+      <div className="cc-card-clean mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4 p-4">
         <div className="flex flex-wrap items-center gap-3 flex-1">
           <CompactTeamSelector
             teams={[{ team_id: '', team_name: '👤 Personal Goals' }, ...teams]}
@@ -349,7 +418,7 @@ export default function Goals() {
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 overflow-x-auto pb-1 md:pb-0">
+        <div className="flex flex-wrap items-center gap-2 overflow-x-auto pb-1 md:pb-0">
           {[
             { id: 'all', label: `All Types (${goals.length})`, icon: '🎯' },
             { id: 'company', label: `Company (${goals.filter((g) => g.goal_type === 'company').length})`, icon: '🏢' },
@@ -363,10 +432,10 @@ export default function Goals() {
             <button
               key={type.id}
               onClick={() => setActiveTypeFilter(type.id)}
-              className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition-all flex items-center gap-1 ${
+              className={`px-3.5 py-2 text-xs font-semibold rounded-full border transition-all flex items-center gap-1.5 ${
                 activeTypeFilter === type.id
-                  ? 'bg-blue-50 text-blue-700 border-blue-300 shadow-xs'
-                  : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
+                  ? 'bg-[#E6F2FC] text-[#2E5B84] border-[#75AEE0]'
+                  : 'bg-white text-[#5A5373] border-slate-200 hover:bg-[#F7F9FC]'
               }`}
             >
               <span>{type.icon}</span>
@@ -380,9 +449,13 @@ export default function Goals() {
         {hierarchy.length > 0 ? (
           hierarchy.map((goal) => renderGoalTree(goal))
         ) : (
-          <div className="text-center py-12 text-gray-500">
-            <p className="text-lg mb-2">No goals yet</p>
-            <p className="text-sm">Create your first goal to get started</p>
+          <div className="cc-card-clean p-12 text-center text-[#5A5373]">
+            <img src="/illustrations/goals-target.png" alt="No goals yet" className="w-28 h-28 object-contain mx-auto mb-4" />
+            <p className="text-lg font-semibold text-[#3B3552] mb-1">No goals yet</p>
+            <p className="text-sm mb-5">Create your first goal to get started</p>
+            <button type="button" onClick={() => setShowCreateModal(true)} className="btn-primary rounded-full min-h-[44px] px-6">
+              + Create Goal
+            </button>
           </div>
         )}
       </div>

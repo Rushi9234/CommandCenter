@@ -40,13 +40,9 @@ const MessageList = forwardRef<HTMLDivElement, Props>(function MessageList(
 
       {!loading && !error && messages.length === 0 && (
         <div className="flex flex-col items-center justify-center h-full text-center py-16 px-4">
-          <div className="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center mb-3 text-blue-600">
-            <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-            </svg>
-          </div>
-          <h3 className="text-sm font-medium text-gray-900 mb-1">No messages yet</h3>
-          <p className="text-xs text-gray-500 max-w-sm">Send a message below to start the conversation.</p>
+          <img src="/illustrations/card-ai-chat.png" alt="No messages" className="w-20 h-20 object-contain mb-3" />
+          <h3 className="text-sm font-semibold text-[#3B3552] mb-1">No messages yet</h3>
+          <p className="text-xs text-[#5A5373] max-w-sm">Send a message below to start the conversation.</p>
         </div>
       )}
 

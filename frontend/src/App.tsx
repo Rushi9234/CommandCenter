@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useState, useEffect, lazy, Suspense } from 'react';
 import { AuthProvider, useAuth } from './hooks/useAuth';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -9,10 +9,12 @@ import { useQuickOverview } from './hooks/useQuickOverview';
 import GlobalAIAssistant from './components/GlobalAIAssistant';
 import { ToastProvider } from './hooks/useToast';
 import { ToastContainer } from './components/common/ToastContainer';
-import { UIThemeProvider } from './context/UIThemeContext';
+import { UIThemeProvider } from './hooks/useUITheme';
+import { PerspectiveProvider } from './hooks/usePerspective';
 
 // Lazy-loaded route pages for code-splitting (FE-01)
 const Login = lazy(() => import('./pages/Login'));
+const Landing = lazy(() => import('./pages/Landing'));
 const Register = lazy(() => import('./pages/Register'));
 const VerifyEmail = lazy(() => import('./pages/VerifyEmail'));
 const VerifyOtp = lazy(() => import('./pages/VerifyOtp'));
@@ -49,7 +51,9 @@ export function PageLoader() {
 export function ProtectedLayoutWithWalkthrough({ children }: { children: React.ReactNode }) {
   const { isOpen, onClose } = useQuickOverview();
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
 
   // Close mobile sidebar on route changes
   useEffect(() => {
@@ -67,24 +71,62 @@ export function ProtectedLayoutWithWalkthrough({ children }: { children: React.R
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [mobileSidebarOpen]);
 
+  const mobileNavItems = [
+    { path: '/overview', label: 'Overview' },
+    { path: '/teams', label: 'Teams' },
+    { path: '/projects', label: 'Projects' },
+    { path: '/help', label: 'SOS' },
+    { path: '/profile', label: 'Settings' },
+  ];
+
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col lg:flex-row cc-shell-root">
+    <div className="cc-frame cc-shell-root min-h-screen flex flex-col lg:flex-row">
       <SpotlightTour isOpen={isOpen} onClose={onClose} />
       <Sidebar
         isOpenMobile={mobileSidebarOpen}
+        isOpenDesktop={desktopSidebarOpen}
         onCloseMobile={() => setMobileSidebarOpen(false)}
         onToggleMobile={() => setMobileSidebarOpen((prev) => !prev)}
       />
-      <div className="flex-1 flex flex-col min-w-0 lg:ml-64 h-screen overflow-hidden">
+      <div
+        className={`flex-1 flex flex-col min-w-0 transition-[margin] duration-300 ease-in-out ${
+          desktopSidebarOpen ? 'lg:ml-64' : 'lg:ml-0'
+        } h-screen overflow-hidden`}
+      >
         <Navigation
           onToggleMobileSidebar={() => setMobileSidebarOpen((prev) => !prev)}
           isMobileSidebarOpen={mobileSidebarOpen}
+          onToggleDesktopSidebar={() => setDesktopSidebarOpen((prev) => !prev)}
+          isDesktopSidebarOpen={desktopSidebarOpen}
         />
-        <main className="flex-1 overflow-auto bg-gray-50">
+        <main className="cc-main-canvas flex-1 overflow-auto pb-24 lg:pb-0">
           <Suspense fallback={<PageLoader />}>
             {children}
           </Suspense>
         </main>
+        <nav
+          className="lg:hidden fixed bottom-0 left-0 right-0 h-16 bg-white border-t border-slate-200 flex items-center justify-around px-1 z-40"
+          aria-label="Mobile bottom navigation"
+        >
+          {mobileNavItems.map((item) => {
+            const active =
+              location.pathname === item.path ||
+              (item.path === '/overview' && location.pathname.startsWith('/overview')) ||
+              (item.path === '/teams' && location.pathname.startsWith('/teams'));
+            return (
+              <button
+                key={item.path}
+                type="button"
+                onClick={() => navigate(item.path)}
+                className={`flex-1 min-h-[44px] flex flex-col items-center justify-center px-1.5 py-2 rounded-lg text-[11px] font-medium transition-colors ${
+                  active ? 'text-blue-600 font-semibold' : 'text-slate-500'
+                }`}
+              >
+                {item.label}
+              </button>
+            );
+          })}
+        </nav>
         <GlobalAIAssistant />
       </div>
     </div>
@@ -113,6 +155,12 @@ function PublicOnlyRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isInitializing } = useAuth();
   if (isInitializing) return null;
   return isAuthenticated ? <Navigate to="/pulse" /> : <>{children}</>;
+}
+
+function HomeRoute() {
+  const { isAuthenticated, isInitializing } = useAuth();
+  if (isInitializing) return <PageLoader />;
+  return isAuthenticated ? <Navigate to="/pulse" replace /> : <Landing />;
 }
 
 function AppRoutes() {
@@ -437,7 +485,8 @@ function AppRoutes() {
         }
       />
 
-      <Route path="/" element={<Navigate to="/pulse" />} />
+      <Route path="/landing" element={<Landing />} />
+      <Route path="/" element={<HomeRoute />} />
     </Routes>
     </Suspense>
   );
@@ -447,14 +496,16 @@ export default function App() {
   return (
     <ErrorBoundary>
       <BrowserRouter>
-        <AuthProvider>
-          <UIThemeProvider>
-            <ToastProvider>
-              <ToastContainer />
-              <AppRoutes />
-            </ToastProvider>
-          </UIThemeProvider>
-        </AuthProvider>
+        <UIThemeProvider>
+          <AuthProvider>
+            <PerspectiveProvider>
+              <ToastProvider>
+                <ToastContainer />
+                <AppRoutes />
+              </ToastProvider>
+            </PerspectiveProvider>
+          </AuthProvider>
+        </UIThemeProvider>
       </BrowserRouter>
     </ErrorBoundary>
   );

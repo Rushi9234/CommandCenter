@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 280" fill="none">
+  <rect width="400" height="280" fill="#1F1D2B"/>
+  <circle cx="320" cy="60" r="88" fill="#2A263D"/>
+  <circle cx="95" cy="220" r="72" fill="#262338"/>
+  <!-- Floating Analytics Card -->
+  <rect x="64" y="48" width="272" height="184" rx="18" fill="#2B273F" stroke="#3F395C" stroke-width="2"/>
+  <!-- Mini Bar Chart -->
+  <rect x="92" y="156" width="24" height="48" rx="8" fill="#A9CFEF"/>
+  <rect x="128" y="128" width="24" height="76" rx="8" fill="#C1B7E6"/>
+  <rect x="164" y="100" width="24" height="104" rx="8" fill="#88C8A1"/>
+  <rect x="200" y="118" width="24" height="86" rx="8" fill="#F3D98E"/>
+  <!-- Trend Line -->
+  <path d="M100 132 C128 118, 146 92, 176 82 C198 75, 212 92, 232 70" stroke="#F6BE9A" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="232" cy="70" r="6" fill="#F6BE9A"/>
+  <!-- Mini Donut Ring -->
+  <circle cx="282" cy="144" r="34" stroke="#3D3759" stroke-width="12"/>
+  <circle cx="282" cy="144" r="34" stroke="#C1B7E6" stroke-width="12" stroke-dasharray="120 214" stroke-linecap="round" transform="rotate(-90 282 144)"/>
+  <circle cx="282" cy="144" r="34" stroke="#88C8A1" stroke-width="12" stroke-dasharray="60 214" stroke-dashoffset="-128" stroke-linecap="round" transform="rotate(-90 282 144)"/>
+  <circle cx="282" cy="144" r="10" fill="#F3D98E"/>
+  <!-- Header Dots & Stars -->
+  <circle cx="94" cy="72" r="5" fill="#F6BE9A"/>
+  <circle cx="110" cy="72" r="5" fill="#F3D98E"/>
+  <circle cx="126" cy="72" r="5" fill="#88C8A1"/>
+  <path d="M352 44 L356 54 L366 58 L356 62 L352 72 L348 62 L338 58 L348 54 Z" fill="#F3D98E"/>
+  <path d="M44 96 L47 103 L54 106 L47 109 L44 116 L41 109 L34 106 L41 103 Z" fill="#A9CFEF"/>
+  <circle cx="348" cy="210" r="4" fill="#C1B7E6"/>
+</svg>

@@ -79,14 +79,21 @@ describe('GlobalShell Phase 1 Repair Verification', () => {
     const nav = container.querySelector('nav');
     expect(nav).toBeInTheDocument();
 
-    // Main content area has lg:ml-64 wrapper
-    const mainWrapper = container.querySelector('div.lg\\:ml-64');
+    // Main content area starts collapsed (lg:ml-0) under the Menu button and expands to lg:ml-64 when opened
+    const mainWrapper = container.querySelector('div.lg\\:ml-0');
     expect(mainWrapper).toBeInTheDocument();
 
     // Header sits inside main wrapper above main content
     const header = container.querySelector('header');
     expect(header).toBeInTheDocument();
     expect(mainWrapper).toContainElement(header);
+
+    // Desktop Menu button toggles the sidebar options in and out
+    const desktopMenuBtn = screen.getByRole('button', { name: /open menu/i });
+    fireEvent.click(desktopMenuBtn);
+    expect(container.querySelector('div.lg\\:ml-64')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /hide menu/i }));
+    expect(container.querySelector('div.lg\\:ml-0')).toBeInTheDocument();
 
     // Header contains mobile hamburger button with aria-label
     const hamburgerBtn = screen.getByRole('button', { name: /toggle navigation menu|toggle sidebar/i });

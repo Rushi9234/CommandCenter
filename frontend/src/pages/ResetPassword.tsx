@@ -37,24 +37,27 @@ export default function ResetPassword() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 via-white to-indigo-50 p-4">
+    <div className="min-h-screen flex items-center justify-center bg-[var(--canvas-bg)] p-4">
       <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
+        initial={{ opacity: 0, scale: 0.97 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="w-full max-w-md pro-card p-8 shadow-xl text-center"
+        className="w-full max-w-md cc-card-clean p-8 text-center"
       >
+        <div className="w-16 h-16 rounded-2xl bg-[#F2EEFC] border border-[#C1B7E6]/80 p-2 mx-auto mb-4 flex items-center justify-center">
+          <img src="/illustrations/profile-settings.svg" alt="Password reset" className="w-full h-full object-contain" />
+        </div>
         {success ? (
           <>
-            <h1 className="text-2xl font-bold text-gray-900 mb-3">Password reset</h1>
-            <p className="text-gray-600 mb-6">Your password has been changed successfully. Please sign in using your new password.</p>
-            <Link to="/login?password_reset=success" className="btn-primary inline-block">
+            <h1 className="text-2xl font-semibold text-[#3B3552] mb-3">Password reset</h1>
+            <p className="text-[#5A5373] mb-6 text-sm">Your password has been changed successfully. Please sign in using your new password.</p>
+            <Link to="/login?password_reset=success" className="btn-primary rounded-full inline-block px-6 py-2.5">
               Go to sign in
             </Link>
           </>
         ) : (
           <>
-            <h1 className="text-2xl font-bold text-gray-900 mb-2">Set a new password</h1>
-            <p className="text-sm text-gray-600 mb-4">
+            <h1 className="text-2xl font-semibold text-[#3B3552] mb-2">Set a new password</h1>
+            <p className="text-sm text-[#5A5373] mb-4">
               {tokenParam
                 ? 'Enter your new password below to reset your account credentials.'
                 : 'Enter your 6-digit OTP recovery code and choose a new password.'}

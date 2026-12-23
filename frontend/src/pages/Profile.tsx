@@ -78,6 +78,7 @@ const isPhoneNumberPlausible = (value: string): boolean => /^\+?\d{7,15}$/.test(
 export default function Profile() {
   const { updateUser } = useAuth();
   const { uiTheme, setUITheme, savingTheme } = useUITheme();
+  const [settingsTab, setSettingsTab] = useState<'all' | 'profile' | 'security' | 'connectors' | 'notifications'>('all');
   const [profile, setProfile] = useState<ProfileData | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -668,8 +669,41 @@ export default function Profile() {
     );
   }
 
+  const showSection = (section: 'profile' | 'security' | 'connectors' | 'notifications') =>
+    settingsTab === 'all' || settingsTab === section;
+
   return (
-    <div className="max-w-5xl mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
+    <div className="max-w-clean mx-auto px-6 sm:px-8 py-6 space-y-6">
+      {/* Settings Header Banner */}
+      <div className="rounded-xl bg-[#1F1D2B] p-6 text-white shadow-clean-raised flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#F3D98E]">Workspace Preferences</p>
+          <h1 className="text-[28px] font-semibold text-white tracking-tight leading-tight mt-1">Account &amp; Workspace Settings</h1>
+          <p className="text-sm text-slate-300 mt-1">
+            Manage your profile identity, active devices, verified connectors, and notification categories.
+          </p>
+        </div>
+        <img src="/illustrations/profile-settings.svg" alt="Account and Settings" className="hidden sm:block w-28 h-24 object-contain shrink-0" />
+      </div>
+
+      <div className="cc-subtabs">
+        {[
+          { id: 'all', label: 'All Settings' },
+          { id: 'profile', label: 'Profile Settings' },
+          { id: 'security', label: 'Security & Sessions' },
+          { id: 'connectors', label: 'Connectors & Integrations' },
+          { id: 'notifications', label: 'Notifications' },
+        ].map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => setSettingsTab(tab.id as any)}
+            className={`cc-subtab ${settingsTab === tab.id ? 'cc-subtab-active' : ''}`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
       {/* Global Floating Toast Stack */}
       <div className="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none">
         <AnimatePresence>
@@ -711,8 +745,11 @@ export default function Profile() {
       </div>
 
       {/* Hero Profile Identity Card */}
-      <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="pro-card overflow-hidden">
-        <div className="h-32 bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 relative" />
+      {showSection('profile') && (
+      <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="cc-card-clean overflow-hidden">
+        <div className="h-28 bg-[#E6F2FC] border-b border-[#A9CFEF]/70 relative flex items-center justify-end px-6 overflow-hidden">
+          <img src="/illustrations/hero-workspace.png" alt="" aria-hidden="true" className="hidden sm:block h-20 w-auto object-contain rounded-xl bg-white/85 p-1 border border-[#A9CFEF]/70" />
+        </div>
 
         <div className="px-6 pb-6 pt-0 relative">
           <div className="flex flex-col sm:flex-row items-center sm:items-end gap-5 pt-3 mb-4">
@@ -764,7 +801,7 @@ export default function Profile() {
                 <span>📅 Joined {new Date(profile.created_at).toLocaleDateString()}</span>
               </div>
 
-              <div className="pt-2 flex gap-3 justify-center sm:justify-start">
+              <div className="pt-2 flex flex-wrap gap-2 sm:gap-3 justify-center sm:justify-start">
                 <button
                   type="button"
                   onClick={() => openAvatarModal('upload')}
@@ -812,9 +849,11 @@ export default function Profile() {
           </div>
         </div>
       </motion.div>
+      )}
 
       {/* Profile Form / View Sections */}
-      <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="pro-card p-6">
+      {showSection('profile') && (
+      <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="cc-card-clean p-6">
         <h2 className="text-lg font-bold text-gray-900 mb-4 pb-2 border-b border-gray-100">Personal Information</h2>
 
         {editMode ? (
@@ -895,6 +934,7 @@ export default function Profile() {
           </div>
         )}
       </motion.div>
+      )}
 
       {/* Per-User Workspace Appearance Card */}
       <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="pro-card p-6">
@@ -956,7 +996,8 @@ export default function Profile() {
       </motion.div>
 
       {/* Contact & Verification Card */}
-      <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }} className="pro-card p-6">
+      {showSection('profile') && (
+      <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }} className="cc-card-clean p-6">
         <h2 className="text-lg font-bold text-gray-900 mb-4 pb-2 border-b border-gray-100">Contact & Verification</h2>
 
         <div className="space-y-6">
@@ -1128,9 +1169,11 @@ export default function Profile() {
           </div>
         </div>
       </motion.div>
+      )}
 
       {/* Security & Password Section */}
-      <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="pro-card p-6">
+      {showSection('security') && (
+      <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="cc-card-clean p-6">
         <div className="flex items-center justify-between mb-4 pb-2 border-b border-gray-100">
           <div>
             <h2 className="text-lg font-bold text-gray-900">Security & Password</h2>
@@ -1223,12 +1266,14 @@ export default function Profile() {
           </div>
         )}
       </motion.div>
+      )}
 
       {/* Two-Factor Authentication (TOTP 2FA - PRIV-05) */}
       <TwoFactorAuthCard />
 
       {/* Active Sessions & Devices Section (PRIV-04) */}
-      <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.21 }} className="pro-card p-6" data-testid="active-sessions-section">
+      {showSection('security') && (
+      <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.21 }} className="cc-card-clean p-6" data-testid="active-sessions-section">
         <div className="flex items-center justify-between mb-4 pb-2 border-b border-gray-100">
           <div>
             <h2 className="text-lg font-bold text-gray-900">Active Sessions &amp; Devices</h2>
@@ -1279,9 +1324,84 @@ export default function Profile() {
           </div>
         )}
       </motion.div>
+      )}
+
+      {/* Connectors & Integrations Section */}
+      {showSection('connectors') && (
+      <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.215 }} className="cc-card-clean p-6 space-y-5">
+        <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+          <div>
+            <h2 className="text-[20px] font-semibold text-[#3B3552]">Connectors &amp; Integrations</h2>
+            <p className="text-sm text-[#5A5373] mt-0.5">
+              Connected authentication providers and external workflow status
+            </p>
+          </div>
+          <span className="cc-pill cc-pill-blue text-[11px]">Live Status</span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="rounded-xl border border-[#B8DFC6]/80 bg-[#EAF7EE] p-4 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <img src="/illustrations/profile-settings.svg" alt="" aria-hidden="true" className="w-11 h-11 rounded-lg object-contain shrink-0" />
+              <div>
+                <div className="text-sm font-semibold text-[#3B3552]">Google &amp; Microsoft OAuth SSO</div>
+                <p className="text-xs text-[#28734B] mt-0.5">
+                  PKCE OAuth authentication supported for workspace sign-in.
+                </p>
+              </div>
+            </div>
+            <span className="cc-pill cc-pill-green text-[11px] shrink-0">Active</span>
+          </div>
+
+          <div className="rounded-xl border border-[#F3D98E]/80 bg-[#FEF6DF] p-4 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <img src="/illustrations/card-ai-chat.png" alt="" aria-hidden="true" className="w-11 h-11 object-contain shrink-0" />
+              <div>
+                <div className="text-sm font-semibold text-[#3B3552]">Phone SMS Alerts</div>
+                <p className="text-xs text-[#9A6010] mt-0.5">
+                  {profile.phone_verified
+                    ? 'Phone number verified for account alerts.'
+                    : 'Verify your phone number above to enable SMS delivery.'}
+                </p>
+              </div>
+            </div>
+            <span className={`cc-pill text-[11px] shrink-0 ${profile.phone_verified ? 'cc-pill-green' : 'cc-pill-amber'}`}>
+              {profile.phone_verified ? 'Verified' : 'Unverified'}
+            </span>
+          </div>
+
+          <div className="rounded-xl border border-[#A9CFEF]/80 bg-[#E6F2FC] p-4 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <img src="/illustrations/projects-board.png" alt="" aria-hidden="true" className="w-11 h-11 object-contain shrink-0" />
+              <div>
+                <div className="text-sm font-semibold text-[#3B3552]">GitHub PR &amp; Commit Webhooks</div>
+                <p className="text-xs text-[#2E5B84] mt-0.5">
+                  Automated commit/PR proof syncing requires backend webhook endpoints (not yet provisioned).
+                </p>
+              </div>
+            </div>
+            <span className="cc-pill cc-pill-slate text-[11px] shrink-0">Backend Pending</span>
+          </div>
+
+          <div className="rounded-xl border border-[#C1B7E6]/80 bg-[#F2EEFC] p-4 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <img src="/illustrations/card-analytics.png" alt="" aria-hidden="true" className="w-11 h-11 object-contain shrink-0" />
+              <div>
+                <div className="text-sm font-semibold text-[#3B3552]">Google Calendar &amp; Slack Connectors</div>
+                <p className="text-xs text-[#4E4380] mt-0.5">
+                  Internal calendar deadlines and team chat are active; external FreeBusy &amp; Slack bots require backend API routes.
+                </p>
+              </div>
+            </div>
+            <span className="cc-pill cc-pill-slate text-[11px] shrink-0">Backend Pending</span>
+          </div>
+        </div>
+      </motion.div>
+      )}
 
       {/* Notification Settings Card with 8 Expandable Category Accordions */}
-      <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.22 }} className="pro-card p-6 space-y-4" data-testid="notification-preferences-settings">
+      {showSection('notifications') && (
+      <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.22 }} className="cc-card-clean p-6 space-y-4" data-testid="notification-preferences-settings">
         <div className="flex items-center justify-between pb-2 border-b border-gray-100">
           <div>
             <h2 className="text-lg font-bold text-gray-900">Notification Preferences</h2>
@@ -1416,9 +1536,11 @@ export default function Profile() {
           })}
         </div>
       </motion.div>
+      )}
 
       {/* Privacy Settings Card */}
-      <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }} className="pro-card p-6">
+      {showSection('profile') && (
+      <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }} className="cc-card-clean p-6">
         <h2 className="text-lg font-bold text-gray-900 mb-4 pb-2 border-b border-gray-100">Privacy & Visibility</h2>
         <div className="flex items-center justify-between">
           <div>
@@ -1443,6 +1565,7 @@ export default function Profile() {
           />
         </div>
       </motion.div>
+      )}
 
       {/* Unified Avatar Modal (Crop & Pan + Preset Gallery) */}
       <AnimatePresence>

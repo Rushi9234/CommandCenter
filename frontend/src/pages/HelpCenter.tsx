@@ -129,20 +129,21 @@ export default function HelpCenter() {
   };
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-8 bg-slate-50 min-h-screen">
+    <div className="px-6 sm:px-8 py-6 max-w-clean mx-auto space-y-6 min-h-full">
       {/* Header Banner */}
-      <div className="bg-gradient-to-r from-blue-700 via-indigo-700 to-purple-800 text-white p-8 rounded-2xl shadow-lg relative overflow-hidden">
-        <div className="relative z-10 max-w-3xl space-y-3">
-          <div className="inline-flex items-center gap-2 bg-white/15 px-3 py-1 rounded-full text-xs font-medium backdrop-blur-xs">
-            <span>📖 Official Documentation & Support</span>
-          </div>
-          <h1 className="text-3xl font-extrabold tracking-tight">CommandCenter Help Center & How-to-Use</h1>
-          <p className="text-blue-100 text-sm leading-relaxed">
-            Find step-by-step guides, workflow instructions, system roles reference, and launch interactive walkthroughs.
-          </p>
+      <div className="bg-[#1F1D2B] text-white p-6 sm:p-8 rounded-xl shadow-clean-raised relative overflow-hidden">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="relative z-10 max-w-2xl space-y-3">
+            <div className="inline-flex items-center gap-2 bg-white/10 px-3 py-1 rounded-full text-xs font-semibold text-[#F3D98E]">
+              <span>Official Documentation &amp; Support</span>
+            </div>
+            <h1 className="text-[28px] font-semibold tracking-tight text-white leading-tight">CommandCenter Help Center &amp; How-to-Use</h1>
+            <p className="text-slate-300 text-sm leading-relaxed">
+              Find step-by-step guides, workflow instructions, system roles reference, and launch interactive walkthroughs.
+            </p>
 
-          {/* Search Bar */}
-          <div className="pt-2 relative max-w-xl">
+            {/* Search Bar */}
+            <div className="pt-2 relative max-w-xl">
             <div className="relative flex items-center">
               <input
                 type="text"
@@ -209,109 +210,119 @@ export default function HelpCenter() {
               </div>
             )}
           </div>
+          </div>
+
+          <img
+            src="/illustrations/help-guide.svg"
+            alt="CommandCenter Help Guide"
+            className="hidden md:block w-40 h-32 object-contain shrink-0"
+          />
         </div>
       </div>
 
       {/* Prominent How to Use Quick Launchers */}
-      <section className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-5">
+      <section className="cc-card-clean p-6 space-y-6">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <h2 className="text-xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
-            <span>🚀 How to Use CommandCenter — Quick Tools</span>
+          <h2 className="text-[20px] font-semibold text-[#3B3552] tracking-tight flex items-center gap-2">
+            <span>How to Use CommandCenter — Quick Tools</span>
           </h2>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-3">
             <button
               onClick={() => {
                 setFeedbackType('suggestion');
                 setIsFeedbackOpen(true);
               }}
-              className="btn-primary text-xs px-3.5 py-2 flex items-center gap-1.5 shadow-xs"
+              className="btn-primary rounded-full min-h-[44px] text-xs px-4 py-2 flex items-center gap-1.5"
             >
-              <span>💬 Submit Feedback / Bug Report</span>
+              <span>Submit Feedback / Bug Report</span>
             </button>
             <button
               onClick={() => navigate('/my-feedback')}
-              className="bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold rounded-lg text-xs px-3.5 py-2 transition-colors border border-slate-300"
+              className="btn-secondary rounded-full min-h-[44px] text-xs px-4 py-2"
             >
-              <span>📋 My Reports</span>
+              <span>My Reports</span>
             </button>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {/* Card 1: Spotlight Tour */}
-          <motion.div
-            whileHover={{ y: -3 }}
-            className="bg-white p-6 rounded-xl border border-slate-200 border-l-4 border-l-blue-600 shadow-xs hover:shadow-md transition-all flex flex-col justify-between"
+          <div
+            onClick={onReopenGuide}
+            className="rounded-xl border border-[#A9CFEF]/80 bg-[#E6F2FC] p-6 cursor-pointer flex flex-col justify-between shadow-clean-raised transition-transform hover:-translate-y-0.5"
           >
             <div className="space-y-3">
-              <div className="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-lg">
-                🎬
-              </div>
-              <h3 className="font-bold text-slate-900 text-base">Take Guided Feature Tour</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
+              <img src="/illustrations/hero-workspace.png" alt="Guided Feature Tour" className="w-16 h-16 object-contain" />
+              <h3 className="font-semibold text-[#3B3552] text-base">Take Guided Feature Tour</h3>
+              <p className="text-sm text-[#2E5B84] leading-relaxed">
                 Launch the step-by-step interactive walkthrough showcasing primary workspace features and navigation targets.
               </p>
             </div>
             <button
-              onClick={onReopenGuide}
-              className="mt-5 btn-primary text-xs py-2 w-full flex items-center justify-center gap-2"
+              onClick={(e) => {
+                e.stopPropagation();
+                onReopenGuide();
+              }}
+              className="mt-5 rounded-full bg-[#1F1D2B] hover:bg-[#3B3552] text-white font-semibold text-xs py-2.5 min-h-[44px] w-full flex items-center justify-center gap-2 transition-colors"
             >
               <span>Start Interactive Tour</span>
               <span>&rarr;</span>
             </button>
-          </motion.div>
+          </div>
 
           {/* Card 2: AI Assistant */}
-          <motion.div
-            whileHover={{ y: -3 }}
-            className="bg-white p-6 rounded-xl border border-slate-200 border-l-4 border-l-indigo-600 shadow-xs hover:shadow-md transition-all flex flex-col justify-between"
+          <div
+            onClick={handleOpenAiAssistant}
+            className="rounded-xl border border-[#C1B7E6]/80 bg-[#F2EEFC] p-6 cursor-pointer flex flex-col justify-between shadow-clean-raised transition-transform hover:-translate-y-0.5"
           >
             <div className="space-y-3">
-              <div className="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-lg">
-                🤖
-              </div>
-              <h3 className="font-bold text-slate-900 text-base">Ask AI Copilot</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
+              <img src="/illustrations/copilot-rocket.png" alt="Ask AI Copilot" className="w-16 h-16 object-contain" />
+              <h3 className="font-semibold text-[#3B3552] text-base">Ask AI Copilot</h3>
+              <p className="text-sm text-[#4E4380] leading-relaxed">
                 Ask our AI assistant questions directly. RAG tools retrieve live feature knowledge and answers for you.
               </p>
             </div>
             <button
-              onClick={handleOpenAiAssistant}
-              className="mt-5 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg text-xs py-2 w-full transition-colors flex items-center justify-center gap-2"
+              onClick={(e) => {
+                e.stopPropagation();
+                handleOpenAiAssistant();
+              }}
+              className="mt-5 bg-[#4E4380] hover:bg-[#3B3552] text-white font-semibold rounded-full text-xs py-2.5 min-h-[44px] w-full transition-colors flex items-center justify-center gap-2"
             >
               <span>Open AI Help Chat</span>
               <span>💬</span>
             </button>
-          </motion.div>
+          </div>
 
           {/* Card 3: SOS Hub */}
-          <motion.div
-            whileHover={{ y: -3 }}
-            className="bg-white p-6 rounded-xl border border-slate-200 border-l-4 border-l-amber-600 shadow-xs hover:shadow-md transition-all flex flex-col justify-between"
+          <div
+            onClick={() => navigate('/help')}
+            className="rounded-xl border border-[#F3D98E]/80 bg-[#FEF6DF] p-6 cursor-pointer flex flex-col justify-between shadow-clean-raised transition-transform hover:-translate-y-0.5"
           >
             <div className="space-y-3">
-              <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center font-bold text-lg">
-                🚨
-              </div>
-              <h3 className="font-bold text-slate-900 text-base">SOS Blocker Help Hub</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
+              <img src="/illustrations/sos-support.png" alt="SOS Blocker Hub" className="w-16 h-16 object-contain" />
+              <h3 className="font-semibold text-[#3B3552] text-base">SOS Blocker Help Hub</h3>
+              <p className="text-sm text-[#9A6010] leading-relaxed">
                 Stuck on a task or blocker? Post guidance requests to team leads and peers on the active SOS Hub.
               </p>
             </div>
             <button
-              onClick={() => navigate('/help')}
-              className="mt-5 bg-amber-600 hover:bg-amber-700 text-white font-medium rounded-lg text-xs py-2 w-full transition-colors flex items-center justify-center gap-2"
+              onClick={(e) => {
+                e.stopPropagation();
+                navigate('/help');
+              }}
+              className="mt-5 bg-[#9A6010] hover:bg-[#7A4A0B] text-white font-semibold rounded-full text-xs py-2.5 min-h-[44px] w-full transition-colors flex items-center justify-center gap-2"
             >
               <span>Go to SOS Hub</span>
               <span>&rarr;</span>
             </button>
-          </motion.div>
+          </div>
         </div>
       </section>
 
       {/* Main Documentation Articles Grid */}
-      <section className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-5">
-        <h2 className="text-xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
+      <section className="cc-card-clean p-6 space-y-6">
+        <h2 className="text-[20px] font-semibold text-[#3B3552] tracking-tight flex items-center gap-2">
           <span>📚 Product Documentation & Guides</span>
         </h2>
 
@@ -322,7 +333,7 @@ export default function HelpCenter() {
         )}
 
         {loading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {[1, 2].map((n) => (
               <div key={n} className="bg-white p-6 rounded-xl border border-slate-200 space-y-3 animate-pulse">
                 <div className="h-4 bg-slate-200 rounded w-1/4"></div>
@@ -333,13 +344,13 @@ export default function HelpCenter() {
             ))}
           </div>
         ) : filteredDocs.length === 0 && searchQuery ? (
-          <div className="text-center py-12 bg-white rounded-2xl border border-slate-200 p-8 space-y-3">
-            <div className="text-3xl">🔍</div>
-            <h3 className="text-lg font-bold text-slate-900">No articles found matching "{searchQuery}"</h3>
-            <p className="text-sm text-slate-500">Try searching for broader terms like "task", "team", or "review".</p>
+          <div className="text-center py-12 bg-[#F7F9FC] rounded-xl border border-slate-200 p-8 space-y-3">
+            <img src="/illustrations/empty-tasks.png" alt="No articles found" className="w-24 h-24 object-contain mx-auto" />
+            <h3 className="text-lg font-semibold text-[#3B3552]">No articles found matching "{searchQuery}"</h3>
+            <p className="text-sm text-[#5A5373]">Try searching for broader terms like "task", "team", or "review".</p>
             <button
               onClick={() => setSearchQuery('')}
-              className="btn-primary text-xs px-4 py-2 mt-2"
+              className="btn-primary rounded-full text-xs px-5 py-2.5 min-h-[44px] mt-2"
             >
               Clear Search
             </button>
@@ -347,36 +358,51 @@ export default function HelpCenter() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Available Official Documentation Articles */}
-            {filteredDocs.map((doc) => (
-              <motion.div
-                key={doc.id}
-                whileHover={{ y: -2 }}
-                className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs hover:shadow-md hover:border-blue-400 transition-all flex flex-col justify-between"
-              >
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold px-2.5 py-1 bg-blue-50 text-blue-700 rounded-full border border-blue-100">
-                      {doc.category}
-                    </span>
-                    <span className="text-xs text-slate-400 font-mono">{doc.sourceFile}</span>
+            {filteredDocs.map((doc, idx) => {
+              const cardAccents = [
+                { bg: 'bg-[#E6F2FC] border-[#A9CFEF]/70 text-[#2E5B84]', img: '/illustrations/card-daily-log.png' },
+                { bg: 'bg-[#F2EEFC] border-[#C1B7E6]/70 text-[#4E4380]', img: '/illustrations/team-hub.png' },
+                { bg: 'bg-[#EAF7EE] border-[#B8DFC6]/70 text-[#28734B]', img: '/illustrations/projects-board.png' },
+                { bg: 'bg-[#FEF6DF] border-[#F3D98E]/80 text-[#9A6010]', img: '/illustrations/card-suggestions.png' },
+              ];
+              const accent = cardAccents[idx % cardAccents.length];
+              return (
+                <div
+                  key={doc.id}
+                  onClick={() => setSelectedDoc(doc)}
+                  className="cc-card-clean p-6 cursor-pointer flex flex-col justify-between transition-transform hover:-translate-y-0.5"
+                >
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <img src={accent.img} alt="" aria-hidden="true" className="w-10 h-10 object-contain rounded-lg bg-[#F7F9FC] p-1 border border-slate-100 shrink-0" />
+                        <span className={`text-xs font-semibold px-3 py-1 rounded-full border ${accent.bg}`}>
+                          {doc.category}
+                        </span>
+                      </div>
+                      <span className="text-xs text-[#5A5373] font-mono">{doc.sourceFile}</span>
+                    </div>
+                    <h3 className="text-lg font-semibold text-[#3B3552]">{highlightText(doc.title, searchQuery)}</h3>
+                    <p className="text-sm text-[#5A5373] line-clamp-3 leading-relaxed">
+                      {highlightText(doc.summary || stripMarkdown(doc.content).slice(0, 180), searchQuery)}...
+                    </p>
                   </div>
-                  <h3 className="text-lg font-bold text-slate-900">{highlightText(doc.title, searchQuery)}</h3>
-                  <p className="text-xs text-slate-600 line-clamp-3 leading-relaxed">
-                    {highlightText(doc.summary || stripMarkdown(doc.content).slice(0, 180), searchQuery)}...
-                  </p>
+                  <div className="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between">
+                    <span className="text-xs text-[#5A5373]">Single Source of Truth</span>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedDoc(doc);
+                      }}
+                      className="text-xs font-semibold text-[#2E5B84] hover:text-[#1F1D2B] transition-colors flex items-center gap-1"
+                    >
+                      <span>Read Full Guide</span>
+                      <span>&rarr;</span>
+                    </button>
+                  </div>
                 </div>
-                <div className="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between">
-                  <span className="text-xs text-slate-500">Single Source of Truth</span>
-                  <button
-                    onClick={() => setSelectedDoc(doc)}
-                    className="text-xs font-semibold text-blue-600 hover:text-blue-800 transition-colors flex items-center gap-1"
-                  >
-                    <span>Read Full Guide</span>
-                    <span>&rarr;</span>
-                  </button>
-                </div>
-              </motion.div>
-            ))}
+              );
+            })}
 
             {/* Planned Documentation Topics (Explicitly Marked) */}
             {!searchQuery &&

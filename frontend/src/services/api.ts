@@ -332,7 +332,7 @@ export const deleteProject = (projectId: string) =>
   api.delete(`/projects/${projectId}`);
 
 export const analyzeProject = (data: any) =>
-  api.post('/projects/analyze', data);
+  api.post('/projects/analyze', data, { timeout: 30000 });
 
 export const createTask = (projectId: string, data: any) =>
   api.post(`/projects/${projectId}/tasks`, data);

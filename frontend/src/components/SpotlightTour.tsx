@@ -387,8 +387,8 @@ export default function SpotlightTour({ isOpen, onClose, steps = DEFAULT_TOUR_ST
                   width: targetRect.width + 12,
                   height: targetRect.height + 12,
                   borderRadius: '12px',
-                  border: '2px solid #2563eb',
-                  boxShadow: '0 0 0 4px rgba(37, 99, 235, 0.25), 0 0 20px rgba(37, 99, 235, 0.35)',
+                  border: '2px solid #4E4380',
+                  boxShadow: '0 0 0 4px rgba(193, 183, 230, 0.45), 0 0 20px rgba(60, 40, 80, 0.22)',
                 }}
               />
             )}

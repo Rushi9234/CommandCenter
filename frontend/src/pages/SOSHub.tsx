@@ -399,17 +399,22 @@ export default function SOSHub() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="bg-white border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-6 py-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900">SOS Hub</h1>
-              <p className="text-gray-600 mt-1">Get help with blockers and challenges</p>
+    <div className="min-h-full pb-12">
+      <div className="bg-white/95 border-b border-slate-200/80">
+        <div className="max-w-clean mx-auto px-6 sm:px-8 py-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <div className="hidden sm:flex w-14 h-14 rounded-2xl bg-[#FEF6DF] border border-[#F3D98E]/80 p-1.5 items-center justify-center shrink-0">
+                <img src="/illustrations/sos-support.png" alt="SOS Hub" className="w-full h-full object-contain" />
+              </div>
+              <div>
+                <h1 className="text-[28px] font-semibold text-[#3B3552] tracking-tight leading-tight">SOS Hub</h1>
+                <p className="text-sm text-[#5A5373] mt-1">Resolve blockers fast, review AI auto-solutions, and unblock team workflows</p>
+              </div>
             </div>
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2.5 shrink-0">
               <ContextualQuickGuide pageKey="sos" />
-              <button onClick={() => setShowCreateModal(true)} className="btn-primary">
+              <button onClick={() => setShowCreateModal(true)} className="btn-primary rounded-full min-h-[44px] px-5">
                 🆘 Report Blocker
               </button>
             </div>
@@ -417,22 +422,22 @@ export default function SOSHub() {
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-6 py-8">
+      <div className="max-w-clean mx-auto px-6 sm:px-8 py-6">
         {(teamDeepLinkError || blockerDeepLinkError) && (
-          <div role="alert" className="mb-6 p-3 bg-yellow-50 border border-yellow-200 rounded-lg text-yellow-800 text-sm flex items-center justify-between">
+          <div role="alert" className="mb-6 p-3 bg-[#FEF6DF] border border-[#F3D98E] rounded-xl text-[#9A6010] text-sm flex items-center justify-between">
             <span>{teamDeepLinkError || blockerDeepLinkError}</span>
             <button
               type="button"
               onClick={() => { setTeamDeepLinkError(''); setBlockerDeepLinkError(''); }}
-              className="text-yellow-700 hover:text-yellow-900 text-xs underline"
+              className="text-[#9A6010] hover:underline text-xs font-semibold"
             >
               Dismiss
             </button>
           </div>
         )}
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-          <div className="lg:col-span-1">
-            <div className="pro-card p-4 mb-4">
+          <div className="lg:col-span-1 space-y-4">
+            <div className="cc-card-clean p-4">
               <div className="flex items-center justify-between mb-2">
                 <h2 className="text-sm font-semibold text-gray-900">Your Teams ({teams.length})</h2>
               </div>
@@ -465,10 +470,10 @@ export default function SOSHub() {
                       <button
                         key={team.team_id}
                         onClick={() => { setSelectedTeam(team); setSelectedBlocker(null); }}
-                        className={`w-full text-left p-2.5 rounded-lg transition-all text-xs ${
+                        className={`w-full text-left p-2.5 rounded-xl transition-all text-xs ${
                           selectedTeam?.team_id === team.team_id
-                            ? 'bg-blue-50 border-2 border-blue-500 font-semibold'
-                            : 'hover:bg-gray-50 border-2 border-transparent'
+                            ? 'bg-[#E6F2FC] border-2 border-[#75AEE0] font-semibold'
+                            : 'hover:bg-[#F7F9FC] border-2 border-transparent'
                         }`}
                       >
                         <div className="font-medium text-gray-900 truncate flex items-center gap-1.5">
@@ -484,15 +489,15 @@ export default function SOSHub() {
               )}
             </div>
 
-            <div className="pro-card p-4">
-              <div className="flex items-center justify-between mb-3">
-                <h2 className="text-sm font-semibold text-gray-900">Blockers</h2>
-                <div className="flex bg-gray-100 p-0.5 rounded-lg text-[11px]">
+            <div className="cc-card-clean p-4">
+              <div className="flex items-center justify-between mb-3 gap-2">
+                <h2 className="text-sm font-semibold text-[#3B3552]">Blockers</h2>
+                <div className="flex bg-[#F7F9FC] p-0.5 rounded-full border border-slate-200/80 text-[11px]">
                   <button
                     type="button"
                     onClick={() => setBlockerFilter('open')}
-                    className={`px-2 py-0.5 rounded-md font-medium transition-all ${
-                      blockerFilter === 'open' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-800'
+                    className={`px-2.5 py-1 rounded-full font-semibold transition-all ${
+                      blockerFilter === 'open' ? 'bg-white text-[#3B3552] shadow-xs' : 'text-[#5A5373] hover:text-[#3B3552]'
                     }`}
                   >
                     Open ({blockers.filter((b) => b.status !== 'resolved').length})
@@ -500,8 +505,8 @@ export default function SOSHub() {
                   <button
                     type="button"
                     onClick={() => setBlockerFilter('resolved')}
-                    className={`px-2 py-0.5 rounded-md font-medium transition-all ${
-                      blockerFilter === 'resolved' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-800'
+                    className={`px-2.5 py-1 rounded-full font-semibold transition-all ${
+                      blockerFilter === 'resolved' ? 'bg-white text-[#3B3552] shadow-xs' : 'text-[#5A5373] hover:text-[#3B3552]'
                     }`}
                   >
                     Solved ({blockers.filter((b) => b.status === 'resolved').length})
@@ -509,8 +514,8 @@ export default function SOSHub() {
                   <button
                     type="button"
                     onClick={() => setBlockerFilter('all')}
-                    className={`px-2 py-0.5 rounded-md font-medium transition-all ${
-                      blockerFilter === 'all' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-800'
+                    className={`px-2.5 py-1 rounded-full font-semibold transition-all ${
+                      blockerFilter === 'all' ? 'bg-white text-[#3B3552] shadow-xs' : 'text-[#5A5373] hover:text-[#3B3552]'
                     }`}
                   >
                     All ({blockers.length})
@@ -548,10 +553,10 @@ export default function SOSHub() {
                           setSelectedBlocker(blocker);
                           setActiveBlockerTab('discussion');
                         }}
-                        className={`w-full text-left p-3 rounded-lg transition-all ${
+                        className={`w-full text-left p-3 rounded-xl transition-all ${
                           selectedBlocker?.blocker_id === blocker.blocker_id
-                            ? 'bg-blue-50 border-2 border-blue-500'
-                            : 'hover:bg-gray-50 border-2 border-transparent'
+                            ? 'bg-[#E6F2FC] border-2 border-[#75AEE0]'
+                            : 'hover:bg-[#F7F9FC] border-2 border-transparent'
                         }`}
                       >
                         <div className="flex items-start justify-between gap-1">
@@ -575,7 +580,10 @@ export default function SOSHub() {
                     if (blockerFilter === 'resolved') return b.status === 'resolved';
                     return true;
                   }).length === 0 && (
-                    <p className="text-sm text-gray-500 text-center py-4">No {blockerFilter} blockers found.</p>
+                    <div className="text-center py-5">
+                      <img src="/illustrations/empty-tasks.png" alt="No blockers" className="w-16 h-16 object-contain mx-auto mb-2 opacity-90" />
+                      <p className="text-sm text-[#5A5373]">No {blockerFilter} blockers found.</p>
+                    </div>
                   )}
                 </div>
               )}
@@ -585,7 +593,7 @@ export default function SOSHub() {
           <div className="lg:col-span-3">
             {selectedBlocker ? (
               <div className="space-y-6">
-                <div className="pro-card p-6">
+                <div className="cc-card-clean p-6">
                   <div className="flex items-start justify-between mb-4">
                     <div className="flex-1">
                       <h2 className="text-2xl font-bold text-gray-900">{selectedBlocker.title}</h2>
@@ -698,12 +706,12 @@ export default function SOSHub() {
 
                   {/* Quick AI Diagnosis Callout Banner */}
                   {selectedBlocker.ai_suggestions && typeof selectedBlocker.ai_suggestions === 'object' && !Array.isArray(selectedBlocker.ai_suggestions) && (
-                    <div className="p-3.5 bg-gradient-to-r from-indigo-50/90 to-purple-50/90 border border-indigo-200/80 rounded-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                      <div className="flex items-center gap-2.5">
-                        <span className="text-xl">🤖</span>
+                    <div className="p-4 bg-[#F2EEFC] border border-[#C1B7E6]/80 rounded-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <img src="/illustrations/copilot-rocket.png" alt="AI Auto-Resolver" className="w-10 h-10 object-contain shrink-0" />
                         <div>
-                          <span className="text-xs font-bold text-indigo-950 block">AI Auto-Resolver Diagnosis Ready</span>
-                          <p className="text-[11px] text-gray-600 line-clamp-1">
+                          <span className="text-xs font-semibold text-[#4E4380] block">AI Auto-Resolver Diagnosis Ready</span>
+                          <p className="text-xs text-[#5A5373] line-clamp-1">
                             {selectedBlocker.ai_suggestions.root_cause || 'Actionable fix steps synthesized from workspace history'}
                           </p>
                         </div>
@@ -711,7 +719,7 @@ export default function SOSHub() {
                       <button
                         type="button"
                         onClick={() => setActiveBlockerTab(activeBlockerTab === 'ai_resolver' ? 'discussion' : 'ai_resolver')}
-                        className="text-xs px-3 py-1 bg-purple-600 hover:bg-purple-700 text-white font-semibold rounded-lg shadow-xs transition-colors whitespace-nowrap self-end sm:self-auto flex items-center gap-1"
+                        className="text-xs px-4 py-2 rounded-full bg-[#1F1D2B] hover:bg-[#3B3552] text-white font-semibold transition-colors whitespace-nowrap self-end sm:self-auto flex items-center gap-1"
                       >
                         <span>{activeBlockerTab === 'ai_resolver' ? 'Switch to Discussion' : 'View Fix Steps & Past Solutions'}</span>
                         <span>→</span>
@@ -800,7 +808,7 @@ export default function SOSHub() {
                 {activeBlockerTab === 'split' ? (
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
                     {/* Left Column: Discussion */}
-                    <div className="pro-card p-6">
+                    <div className="cc-card-clean p-6">
                       <h3 className="text-lg font-semibold text-gray-900 mb-4">Discussion</h3>
                       <div className="space-y-3 mb-4 max-h-[400px] overflow-y-auto">
                         {messagesLoading ? (
@@ -865,11 +873,11 @@ export default function SOSHub() {
                     </div>
 
                     {/* Right Column: AI Auto-Resolver */}
-                    <div className="pro-card p-6">
-                      <div className="flex items-center justify-between mb-4 pb-3 border-b border-gray-100">
-                        <div className="flex items-center gap-2">
-                          <span className="text-xl">🤖</span>
-                          <h4 className="font-bold text-gray-900 text-sm">Groq AI Auto-Resolver</h4>
+                    <div className="cc-card-clean p-6">
+                      <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+                        <div className="flex items-center gap-2.5">
+                          <img src="/illustrations/copilot-rocket.png" alt="AI Resolver" className="w-8 h-8 object-contain" />
+                          <h4 className="font-semibold text-[#3B3552] text-sm">Groq AI Auto-Resolver</h4>
                         </div>
                         <button
                           type="button"
@@ -952,20 +960,20 @@ export default function SOSHub() {
                   </div>
                 ) : activeBlockerTab === 'ai_resolver' ? (
                   /* AI Auto-Resolver Tab View */
-                  <div className="pro-card p-6" data-testid="ai-resolver-panel">
-                    <div className="flex items-center justify-between mb-4 pb-3 border-b border-gray-100">
-                      <div className="flex items-center gap-2.5">
-                        <span className="text-2xl">🤖</span>
+                  <div className="cc-card-clean p-6" data-testid="ai-resolver-panel">
+                    <div className="rounded-xl bg-[#1F1D2B] text-white p-4 mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <img src="/illustrations/copilot-rocket.png" alt="Groq AI Auto-Resolver" className="w-12 h-12 rounded-xl object-contain bg-white/10 p-1 shrink-0" />
                         <div>
-                          <h3 className="font-bold text-gray-900 text-base">Groq AI Auto-Resolver & Knowledge Match</h3>
-                          <p className="text-xs text-gray-500">Synthesized against past resolved tickets and institutional memory</p>
+                          <h3 className="font-semibold text-white text-base">Groq AI Auto-Resolver & Knowledge Match</h3>
+                          <p className="text-xs text-slate-300">Synthesized against past resolved tickets and institutional memory</p>
                         </div>
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 shrink-0">
                         <button
                           type="button"
                           onClick={() => setActiveBlockerTab('discussion')}
-                          className="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1"
+                          className="px-3.5 py-2 bg-white/10 hover:bg-white/20 text-white rounded-full text-xs font-semibold transition-colors flex items-center gap-1"
                         >
                           <span>💬</span>
                           <span>Team Discussion</span>
@@ -974,7 +982,7 @@ export default function SOSHub() {
                           type="button"
                           onClick={handleAutoResolve}
                           disabled={autoResolving}
-                          className="px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-xs font-semibold shadow-xs transition-colors flex items-center gap-1 disabled:opacity-50"
+                          className="px-4 py-2 bg-white text-[#1F1D2B] hover:bg-[#F3D98E] rounded-full text-xs font-semibold transition-colors flex items-center gap-1 disabled:opacity-50"
                         >
                           {autoResolving ? 'Analyzing...' : '⚡ Re-run AI Resolver'}
                         </button>
@@ -1059,16 +1067,16 @@ export default function SOSHub() {
                       </div>
                     ) : (
                       <div className="text-center py-10 space-y-3">
-                        <span className="text-3xl block">🤖</span>
-                        <h4 className="font-bold text-gray-900 text-sm">No AI suggestions generated yet</h4>
-                        <p className="text-xs text-gray-500 max-w-sm mx-auto">
+                        <img src="/illustrations/copilot-rocket.png" alt="Run AI Resolver" className="w-20 h-20 object-contain mx-auto" />
+                        <h4 className="font-semibold text-[#3B3552] text-sm">No AI suggestions generated yet</h4>
+                        <p className="text-xs text-[#5A5373] max-w-sm mx-auto">
                           Synthesize root cause analysis and actionable fix steps against past resolved tickets in your workspace.
                         </p>
                         <button
                           type="button"
                           onClick={handleAutoResolve}
                           disabled={autoResolving}
-                          className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-xs shadow-md shadow-indigo-600/20 transition-all"
+                          className="btn-primary rounded-full text-xs min-h-[44px] px-5"
                         >
                           {autoResolving ? 'Analyzing...' : 'Run AI Auto-Resolver 🚀'}
                         </button>
@@ -1077,7 +1085,7 @@ export default function SOSHub() {
                   </div>
                 ) : (
                   /* Default Tab: Discussion & Team Collaboration */
-                  <div className="pro-card p-6" data-testid="blocker-discussion-panel">
+                  <div className="cc-card-clean p-6" data-testid="blocker-discussion-panel">
                     <div className="flex items-center justify-between mb-4 pb-3 border-b border-gray-100">
                       <div>
                         <h3 className="text-base font-bold text-gray-900 flex items-center gap-2">
@@ -1163,10 +1171,13 @@ export default function SOSHub() {
                 )}
               </div>
             ) : (
-              <div className="pro-card p-12 text-center">
-                <div className="text-6xl mb-4">💬</div>
-                <h3 className="text-xl font-semibold text-gray-900 mb-2">No Blocker Selected</h3>
-                <p className="text-gray-600">Select a blocker or create a new one</p>
+              <div className="cc-card-clean p-12 text-center">
+                <img src="/illustrations/sos-support.png" alt="SOS Hub" className="w-32 h-32 object-contain mx-auto mb-4" />
+                <h3 className="text-[20px] font-semibold text-[#3B3552] mb-2">No Blocker Selected</h3>
+                <p className="text-sm text-[#5A5373] mb-6">Select a blocker or create a new one</p>
+                <button type="button" onClick={() => setShowCreateModal(true)} className="btn-primary rounded-full min-h-[44px] px-6">
+                  🆘 Report Blocker
+                </button>
               </div>
             )}
           </div>

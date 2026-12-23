@@ -18,7 +18,7 @@ export const LineChart: React.FC<LineChartProps> = ({
   data = [],
   title = 'Work Trend',
   height = 200,
-  color = '#6366f1', // indigo-500
+  color = '#4E4380', // snoozy moon-deep
   className = '',
 }) => {
   if (!data || data.length === 0) {
@@ -61,20 +61,20 @@ export const LineChart: React.FC<LineChartProps> = ({
       },
     },
     grid: {
-      borderColor: '#F1F5F9',
+      borderColor: '#E2DDF0',
       strokeDashArray: 4,
     },
     xaxis: {
       categories,
       labels: {
-        style: { colors: '#64748B', fontSize: '10px', fontWeight: 600 },
+        style: { colors: '#61597E', fontSize: '10px', fontWeight: 600 },
       },
       axisBorder: { show: false },
       axisTicks: { show: false },
     },
     yaxis: {
       labels: {
-        style: { colors: '#64748B', fontSize: '10px', fontWeight: 600 },
+        style: { colors: '#61597E', fontSize: '10px', fontWeight: 600 },
       },
     },
     tooltip: {

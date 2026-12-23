@@ -322,7 +322,7 @@ export default function Chat() {
   });
 
   return (
-    <div className="flex h-[calc(100vh-4rem)] overflow-hidden bg-white">
+    <div className="flex h-[calc(100vh-3.5rem)] overflow-hidden bg-white border-t border-slate-200/60">
       <div aria-live="polite" role="status" className="sr-only">
         {announcement}
       </div>
@@ -357,21 +357,22 @@ export default function Chat() {
             {/* Center Main Chat Panel */}
             <div className="flex-1 min-w-0 flex flex-col">
               {!selectedConversationId && (
-                <div className="flex-1 flex flex-col items-center justify-center text-center p-8 bg-slate-50/40">
-                  <div className="w-14 h-14 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-3 shadow-xs border border-indigo-100">
-                    <svg className="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-                    </svg>
-                  </div>
-                  <h3 className="text-base font-extrabold text-slate-900 mb-1">Select a conversation</h3>
-                  <p className="text-xs text-slate-500 max-w-xs">Choose a direct or team chat from the sidebar to start messaging.</p>
+                <div className="flex-1 flex flex-col items-center justify-center text-center p-8 bg-[#F7F9FC]">
+                  <img
+                    src="/illustrations/card-ai-chat.png"
+                    alt="Team Chat"
+                    className="w-28 h-28 object-contain mb-3"
+                  />
+                  <h3 className="text-[20px] font-semibold text-[#3B3552] mb-1">Select a conversation</h3>
+                  <p className="text-sm text-[#5A5373] max-w-xs">Choose a direct or team chat from the sidebar to start messaging.</p>
                 </div>
               )}
 
               {selectedConversationId && conversationUnavailable && (
-                <div className="flex-1 flex flex-col items-center justify-center text-center px-4 bg-slate-50/40">
-                  <p className="text-sm font-semibold text-slate-700 mb-3">This conversation is unavailable.</p>
-                  <button type="button" onClick={handleBackToList} className="btn-secondary text-xs px-3.5 py-2">
+                <div className="flex-1 flex flex-col items-center justify-center text-center px-4 bg-[#F7F9FC]">
+                  <img src="/illustrations/empty-tasks.png" alt="Unavailable" className="w-20 h-20 object-contain mb-3" />
+                  <p className="text-sm font-semibold text-[#3B3552] mb-3">This conversation is unavailable.</p>
+                  <button type="button" onClick={handleBackToList} className="btn-secondary rounded-full text-xs px-4 py-2 min-h-[44px]">
                     Back to conversations
                   </button>
                 </div>

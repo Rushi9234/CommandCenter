@@ -126,30 +126,25 @@ export default function VerifyOtp() {
   const isComplete = digits.join('').length === 6;
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-50 via-white to-blue-50 p-4">
+    <div className="min-h-screen flex items-center justify-center bg-[var(--canvas-bg)] p-4">
       <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
+        initial={{ opacity: 0, scale: 0.97 }}
         animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.4, ease: 'easeOut' }}
+        transition={{ duration: 0.35, ease: 'easeOut' }}
         className="w-full max-w-md"
       >
-        <div className="text-center mb-8">
-          <motion.div
-            initial={{ scale: 0, rotate: 180 }}
-            animate={{ scale: 1, rotate: 0 }}
-            transition={{ type: 'spring', stiffness: 200 }}
-            className="w-16 h-16 bg-gradient-to-br from-indigo-600 to-blue-600 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg"
-          >
-            <span className="text-white font-bold text-2xl">CC</span>
-          </motion.div>
-          <h1 className="text-3xl font-bold text-gray-900">Enter Verification Code</h1>
-          <p className="text-gray-600 mt-2 text-sm">
+        <div className="text-center mb-6">
+          <div className="w-16 h-16 rounded-2xl bg-[#F2EEFC] border border-[#C1B7E6]/80 p-2 mx-auto mb-3 flex items-center justify-center">
+            <img src="/logo-512.png" alt="CommandCenter logo" className="w-full h-full object-contain" />
+          </div>
+          <h1 className="text-2xl font-semibold text-[#3B3552] tracking-tight">Enter Verification Code</h1>
+          <p className="text-[#5A5373] mt-1 text-sm">
             We sent a 6-digit verification code to{' '}
-            <strong className="text-gray-900">{email || 'your email'}</strong>
+            <strong className="text-[#3B3552]">{email || 'your email'}</strong>
           </p>
         </div>
 
-        <div className="pro-card p-8 shadow-xl">
+        <div className="cc-card-clean p-6 sm:p-8">
           {mappedError && (
             <motion.div
               initial={{ opacity: 0, x: -10 }}

@@ -159,7 +159,7 @@ export default function CompactCalendarWidget({
 
   return (
     <div
-      className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-2xs flex flex-col justify-between space-y-4"
+      className="cc-card p-5 flex flex-col justify-between space-y-4"
       data-testid="compact-calendar-widget"
     >
       <div>
@@ -173,7 +173,7 @@ export default function CompactCalendarWidget({
             >
               ‹
             </button>
-            <h2 className="text-sm font-bold text-slate-900 tracking-tight">{monthLabel}</h2>
+            <h2 className="text-[13.5px] font-semibold text-slate-900 tracking-tight">{monthLabel}</h2>
             <button
               type="button"
               onClick={() => shiftMonth(1)}
@@ -183,7 +183,7 @@ export default function CompactCalendarWidget({
               ›
             </button>
           </div>
-          <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-blue-50 text-blue-600 border border-blue-100">
+          <span className="cc-pill cc-pill-blue text-[10.5px]">
             Deadlines
           </span>
         </div>
@@ -227,7 +227,7 @@ export default function CompactCalendarWidget({
         </div>
       </div>
 
-      <div className="bg-slate-50/80 border border-slate-200/70 rounded-xl p-3.5 space-y-2.5">
+      <div className="cc-well p-3 space-y-2.5">
         <div className="flex items-center justify-between">
           <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
             {selectedTasks.length > 0 ? `Deadlines on ${selectedLabel}` : 'Upcoming Deadlines'}

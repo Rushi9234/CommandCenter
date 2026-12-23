@@ -6,7 +6,7 @@ import * as api from '../services/api';
 import AttentionActionCenter from '../components/AttentionActionCenter';
 import CompactTeamSelector from '../components/common/CompactTeamSelector';
 import WorkPulseFeed from '../components/WorkPulseFeed';
-import { useUITheme } from '../context/UIThemeContext';
+import { useUITheme } from '../hooks/useUITheme';
 import { useRealtime, type RealtimeEvent } from '../hooks/useRealtime';
 import LineChart from '../components/charts/LineChart';
 import DonutChart from '../components/charts/DonutChart';
@@ -363,7 +363,7 @@ export default function Pulse() {
     }
   };
 
-  const isMidnight = uiTheme === 'midnight';
+  const isMidnight = (uiTheme as string) === 'midnight';
   const showPulseSection = (sec: 'log' | 'tasks' | 'feed' | 'trends') =>
     !isMidnight || activePulseTab === 'all' || activePulseTab === sec;
 
@@ -388,21 +388,21 @@ export default function Pulse() {
   ];
 
   return (
-    <div className={`min-h-screen pb-16 font-sans ${isMidnight ? 'bg-transparent' : 'bg-slate-50/60'}`} data-testid="pulse-page">
+    <div className="min-h-full pb-12 font-sans" data-testid="pulse-page">
       {/* LEVEL 1 — INDIVIDUAL HIERARCHICAL CONTEXT BAR */}
-      <div className="bg-slate-900 text-slate-100 border-b border-slate-800 px-6 py-2.5 text-xs" data-testid="individual-hierarchy-bar">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+      <div className="bg-[var(--frame-bg)] text-[var(--frame-text)] border-b border-[var(--frame-border)] px-6 py-3 text-xs" data-testid="individual-hierarchy-bar">
+        <div className="max-w-clean mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="font-semibold text-slate-400">Context:</span>
-            <span className="bg-blue-900/60 border border-blue-700/60 text-blue-200 px-2.5 py-0.5 rounded-md font-bold flex items-center gap-1">
-              <svg className="w-3.5 h-3.5 inline mr-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <span className="font-semibold text-[var(--frame-muted)]">Context:</span>
+            <span className="bg-white/75 border border-white/80 text-slate-900 px-3 py-1 rounded-full font-semibold flex items-center gap-1">
+              <svg className="w-4 h-4 inline" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
               </svg>
               Individual (My Work)
             </span>
             {myTeams.length > 0 && (
               <>
-                <span className="text-slate-500 font-mono">›</span>
+                <span className="text-[var(--frame-muted)] font-mono">›</span>
                 <CompactTeamSelector
                   teams={myTeams}
                   selectedTeamId={selectedTeam || null}
@@ -413,8 +413,8 @@ export default function Pulse() {
               </>
             )}
           </div>
-          <div className="text-[11px] text-slate-400 flex items-center gap-1">
-            <svg className="w-3.5 h-3.5 inline text-slate-400 mr-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+          <div className="text-xs text-[var(--frame-muted)] flex items-center gap-2">
+            <svg className="w-4 h-4 text-[var(--frame-muted)] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
             </svg>
             <span>Personal logs are private to you.</span>
@@ -422,65 +422,58 @@ export default function Pulse() {
         </div>
       </div>
 
-      {/* WORK ACTIVITY HEADER (LIGHT SAAS DESIGN) */}
-      <div className="bg-white border-b border-gray-200/80 shadow-xs">
-        <div className="max-w-7xl mx-auto px-6 py-6">
+      {/* WORK ACTIVITY HEADER */}
+      <div className="bg-white border-b border-slate-200/80">
+        <div className="max-w-clean mx-auto px-6 sm:px-8 py-6">
           <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
             <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shadow-xs shrink-0">
-                <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
-                </svg>
-              </div>
+              <img
+                src="/illustrations/pulse-activity.png"
+                alt="Daily work activity illustration"
+                className="w-16 h-16 rounded-xl object-contain shrink-0 bg-[#F2EEFC]/50 p-1"
+              />
               <div>
-                <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Work Activity</h1>
-                <p className="text-sm text-slate-500 mt-0.5">Stay updated, track your work, and make meaningful progress.</p>
+                <h1 className="text-[28px] font-semibold text-slate-900 tracking-tight leading-tight">Work Activity</h1>
+                <p className="text-sm font-normal text-slate-500 mt-1">Track your daily work and log team progress.</p>
+                <span className="inline-flex items-center gap-2 mt-2 text-xs font-normal text-slate-500">
+                  <svg className="w-4 h-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                  </svg>
+                  {currentDateFormatted}
+                </span>
               </div>
             </div>
 
-            <div className="flex items-center gap-4 sm:gap-6 flex-wrap self-stretch justify-between lg:self-auto lg:justify-end">
-              <ContextualQuickGuide pageKey="pulse" />
-              <div className="hidden sm:flex items-center gap-2 px-3.5 py-2 bg-slate-50 border border-slate-200/70 rounded-xl text-xs font-semibold text-slate-700">
-                <svg className="w-4 h-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                </svg>
-                <span>{currentDateFormatted}</span>
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full lg:w-auto">
+              <div className="self-start sm:self-center">
+                <ContextualQuickGuide pageKey="pulse" />
               </div>
-
-              <div className="flex items-center gap-2 px-3.5 py-2 bg-amber-50/70 border border-amber-200/60 rounded-xl text-xs font-medium text-amber-900">
-                <svg className="w-4 h-4 text-amber-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
-                </svg>
-                <span className="hidden sm:inline">Small steps every day lead to big results.</span>
-                <span className="sm:hidden">Keep pushing forward.</span>
-              </div>
-
-              <div className="flex items-center gap-4 border-l border-slate-200 pl-4 sm:pl-6">
-                <div className="text-center">
-                  <div className="text-xl sm:text-2xl font-black bg-gradient-to-r from-orange-500 to-amber-500 bg-clip-text text-transparent">
+              <div className="grid grid-cols-3 gap-3 w-full lg:w-auto">
+                <div className="rounded-xl bg-[#FEF6DF] border border-[#F3D98E]/80 px-4 py-3 text-center">
+                  <div className="text-[20px] sm:text-[24px] font-semibold text-[#3B3552]">
                     {user?.streak_count || 0}
                   </div>
-                  <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Streak</div>
+                  <div className="text-xs font-semibold text-[#7A5D12]">Streak</div>
                 </div>
-                <div className="text-center">
-                  <div className="text-xl sm:text-2xl font-black bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
-                    {user?.impact_score || 0}
-                  </div>
-                  <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Impact</div>
+              <div className="rounded-xl bg-[#E6F2FC] border border-[#A9CFEF]/80 px-4 py-3 text-center">
+                <div className="text-[20px] sm:text-[24px] font-semibold text-[#3B3552]">
+                  {user?.impact_score || 0}
                 </div>
-                <div className="text-center">
-                  <div className="text-xl sm:text-2xl font-black text-emerald-600">
-                    {todayLogs.length}
-                  </div>
-                  <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Today's Logs</div>
+                <div className="text-xs font-semibold text-[#2E5B84]">Impact</div>
+              </div>
+              <div className="rounded-xl bg-[#EAF7EE] border border-[#B8DFC6]/80 px-4 py-3 text-center">
+                <div className="text-[20px] sm:text-[24px] font-semibold text-[#3B3552]">
+                  {todayLogs.length}
                 </div>
+                <div className="text-xs font-semibold text-[#28734B]">Today&apos;s Logs</div>
+              </div>
               </div>
             </div>
           </div>
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-6 py-6 space-y-6">
+      <div className="max-w-clean mx-auto px-6 sm:px-8 py-6 space-y-6">
         {/* ZERO-DOOM-SCROLL SUB-SECTION SWITCHER (New UI / Midnight) */}
         {isMidnight && (
           <div
@@ -532,101 +525,131 @@ export default function Pulse() {
           </div>
         )}
 
-        {/* QUICK ACTION CARDS (4 CARD GRID — Classic UI) */}
+        {/* QUICK ACTION CARDS (4 PASTEL CARDS WITH ILLUSTRATIONS) */}
         {!isMidnight && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {/* Card 1: Add Daily Log */}
-          <div className="bg-blue-50/60 border border-blue-100 rounded-2xl p-5 transition-all hover:shadow-md hover:border-blue-200 flex flex-col justify-between group">
-            <div className="space-y-2">
-              <div className="w-10 h-10 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center">
-                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z" />
-                </svg>
+          <div
+            onClick={() => {
+              const el = document.getElementById('new-log-section');
+              if (el) el.scrollIntoView({ behavior: 'smooth' });
+            }}
+            className="rounded-xl bg-[#E6F2FC] border border-[#A9CFEF]/80 p-6 cursor-pointer hover:-translate-y-0.5 hover:shadow-clean-raised transition-all flex flex-col justify-between gap-4"
+          >
+            <div className="space-y-3">
+              <img
+                src="/illustrations/card-daily-log.png"
+                alt="Add daily log illustration"
+                className="w-full h-28 object-contain rounded-xl"
+              />
+              <div>
+                <h3 className="font-semibold text-slate-900 text-[20px] leading-snug">Add Daily Log</h3>
+                <p className="text-xs font-normal text-slate-600 mt-1">Record what you worked on today.</p>
               </div>
-              <h3 className="font-bold text-slate-900 text-base">Add Daily Log</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">Record what you worked on today.</p>
             </div>
-            <div className="pt-4">
-              <button
-                onClick={() => {
-                  const el = document.getElementById('new-log-section');
-                  if (el) el.scrollIntoView({ behavior: 'smooth' });
-                }}
-                className="w-full py-2 px-3 text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white rounded-xl shadow-xs shadow-blue-600/20 transition-all flex items-center justify-center gap-1.5"
-              >
-                <span>+ Add Daily Log</span>
-                <span>→</span>
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                const el = document.getElementById('new-log-section');
+                if (el) el.scrollIntoView({ behavior: 'smooth' });
+              }}
+              className="w-full min-h-[44px] py-2 px-4 text-sm font-semibold bg-white hover:bg-[#F3D98E] text-[#1F1D2B] border border-[#A9CFEF]/80 rounded-full transition-colors flex items-center justify-center"
+            >
+              + Add Daily Log
+            </button>
           </div>
 
           {/* Card 2: AI Chat */}
-          <div className="bg-purple-50/60 border border-purple-100 rounded-2xl p-5 transition-all hover:shadow-md hover:border-purple-200 flex flex-col justify-between group">
-            <div className="space-y-2">
-              <div className="w-10 h-10 rounded-xl bg-purple-100 text-purple-600 flex items-center justify-center">
-                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M5 3v4M3 5h4M6 17v4M4 19h4M13 3l1.5 4.5L19 9l-4.5 1.5L13 15l-1.5-4.5L7 9l4.5-1.5L13 3z" />
-                </svg>
+          <div
+            onClick={() => setShowAIChat((visible) => !visible)}
+            className={`rounded-xl bg-[#F2EEFC] border p-6 cursor-pointer hover:-translate-y-0.5 hover:shadow-clean-raised transition-all flex flex-col justify-between gap-4 ${
+              showAIChat ? 'border-[#4E4380] ring-2 ring-[#C1B7E6]/50' : 'border-[#C1B7E6]/80'
+            }`}
+          >
+            <div className="space-y-3">
+              <img
+                src="/illustrations/card-ai-chat.png"
+                alt="AI Chat illustration"
+                className="w-full h-28 object-contain rounded-xl"
+              />
+              <div>
+                <h3 className="font-semibold text-slate-900 text-[20px] leading-snug">AI Chat</h3>
+                <p className="text-xs font-normal text-slate-600 mt-1">Get help, ideas, and suggestions.</p>
               </div>
-              <h3 className="font-bold text-slate-900 text-base">AI Chat</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">Get help, ideas, and suggestions.</p>
             </div>
-            <div className="pt-4">
-              <button
-                onClick={() => setShowAIChat((visible) => !visible)}
-                className="w-full py-2 px-3 text-xs font-bold bg-purple-600 hover:bg-purple-700 text-white rounded-xl shadow-xs shadow-purple-600/20 transition-all flex items-center justify-center gap-1.5"
-              >
-                <span>{showAIChat ? 'Hide AI Chat' : 'Open AI Chat'}</span>
-                <span>→</span>
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setShowAIChat((visible) => !visible);
+              }}
+              className="w-full min-h-[44px] py-2 px-4 text-sm font-semibold bg-white hover:bg-[#C1B7E6]/35 text-[#1F1D2B] border border-[#C1B7E6]/80 rounded-full transition-colors flex items-center justify-center"
+            >
+              {showAIChat ? 'Hide AI Chat' : 'Open AI Chat'}
+            </button>
           </div>
 
           {/* Card 3: Get Suggestions */}
-          <div className="bg-emerald-50/60 border border-emerald-100 rounded-2xl p-5 transition-all hover:shadow-md hover:border-emerald-200 flex flex-col justify-between group">
-            <div className="space-y-2">
-              <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center">
-                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9.663 17h4.673M12 3a7 7 0 00-7 7c0 2.38 1.156 4.49 2.94 5.819.516.384.82.997.82 1.641V18a1 1 0 001 1h4a1 1 0 001-1v-.54c0-.644.304-1.257.82-1.641C17.844 14.49 19 12.38 19 10a7 7 0 00-7-7z" />
-                </svg>
+          <div
+            onClick={() => {
+              if (!suggestions) loadSuggestions();
+              setShowSuggestions((visible) => !visible);
+            }}
+            className={`rounded-xl bg-[#EAF7EE] border p-6 cursor-pointer hover:-translate-y-0.5 hover:shadow-clean-raised transition-all flex flex-col justify-between gap-4 ${
+              showSuggestions ? 'border-[#28734B] ring-2 ring-[#B8DFC6]/60' : 'border-[#B8DFC6]/80'
+            }`}
+          >
+            <div className="space-y-3">
+              <img
+                src="/illustrations/card-suggestions.png"
+                alt="Suggestions illustration"
+                className="w-full h-28 object-contain rounded-xl"
+              />
+              <div>
+                <h3 className="font-semibold text-slate-900 text-[20px] leading-snug">Get Suggestions</h3>
+                <p className="text-xs font-normal text-slate-600 mt-1">Find focus areas and next steps.</p>
               </div>
-              <h3 className="font-bold text-slate-900 text-base">Get Suggestions</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">Find focus areas and next steps.</p>
             </div>
-            <div className="pt-4">
-              <button
-                onClick={() => {
-                  if (!suggestions) loadSuggestions();
-                  setShowSuggestions(!showSuggestions);
-                }}
-                className="w-full py-2 px-3 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-xs shadow-emerald-600/20 transition-all flex items-center justify-center gap-1.5"
-              >
-                <span>{showSuggestions ? 'Hide Suggestions' : 'View Suggestions'}</span>
-                <span>→</span>
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                if (!suggestions) loadSuggestions();
+                setShowSuggestions(!showSuggestions);
+              }}
+              className="w-full min-h-[44px] py-2 px-4 text-sm font-semibold bg-white hover:bg-[#B8DFC6]/40 text-[#1F1D2B] border border-[#B8DFC6]/80 rounded-full transition-colors flex items-center justify-center"
+            >
+              {showSuggestions ? 'Hide Suggestions' : 'View Suggestions'}
+            </button>
           </div>
 
           {/* Card 4: View Reports */}
-          <div className="bg-amber-50/60 border border-amber-100 rounded-2xl p-5 transition-all hover:shadow-md hover:border-amber-200 flex flex-col justify-between group">
-            <div className="space-y-2">
-              <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center">
-                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-                </svg>
+          <div
+            onClick={() => navigate('/analytics')}
+            className="rounded-xl bg-[#FEF6DF] border border-[#F3D98E]/80 p-6 cursor-pointer hover:-translate-y-0.5 hover:shadow-clean-raised transition-all flex flex-col justify-between gap-4"
+          >
+            <div className="space-y-3">
+              <img
+                src="/illustrations/card-analytics.png"
+                alt="Analytics reports illustration"
+                className="w-full h-28 object-contain rounded-xl"
+              />
+              <div>
+                <h3 className="font-semibold text-slate-900 text-[20px] leading-snug">View Reports</h3>
+                <p className="text-xs font-normal text-slate-600 mt-1">See your work insights and progress.</p>
               </div>
-              <h3 className="font-bold text-slate-900 text-base">View Reports</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">See your work insights and progress.</p>
             </div>
-            <div className="pt-4">
-              <button
-                onClick={() => navigate('/analytics')}
-                className="w-full py-2 px-3 text-xs font-bold bg-white hover:bg-amber-100/60 text-amber-800 border border-amber-300/80 rounded-xl transition-all flex items-center justify-center gap-1.5"
-              >
-                <span>View Analytics</span>
-                <span>→</span>
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                navigate('/analytics');
+              }}
+              className="w-full min-h-[44px] py-2 px-4 text-sm font-semibold bg-white hover:bg-[#F3D98E]/45 text-[#1F1D2B] border border-[#F3D98E]/80 rounded-full transition-colors flex items-center justify-center"
+            >
+              View Analytics
+            </button>
           </div>
         </div>
         )}
@@ -638,32 +661,32 @@ export default function Pulse() {
           <div className="lg:col-span-7 space-y-6">
             {/* MY ASSIGNED WORK CARD */}
             {showPulseSection('tasks') && (
-            <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-xs space-y-4">
+            <div className="cc-card-clean p-6 space-y-4">
               <div className="flex items-center justify-between border-b border-slate-100 pb-4">
                 <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-base">
+                  <div className="w-10 h-10 rounded-xl bg-[#E6F2FC] text-[#2E5B84] flex items-center justify-center shrink-0">
                     <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                       <path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
                     </svg>
                   </div>
                   <div>
-                    <h2 className="font-bold text-slate-900 text-lg tracking-tight">My Assigned Work</h2>
-                    <p className="text-xs text-slate-500">Tasks assigned to you from all your teams and projects.</p>
+                    <h2 className="font-semibold text-slate-900 text-[20px] tracking-tight">My Assigned Work</h2>
+                    <p className="text-xs font-normal text-slate-500">Tasks assigned to you across your teams.</p>
                   </div>
                 </div>
                 <button
+                  type="button"
                   onClick={() => navigate('/projects')}
-                  className="text-xs font-bold text-blue-600 hover:text-blue-700 flex items-center gap-1"
+                  className="btn-ghost text-xs font-semibold text-blue-600 hover:text-blue-700"
                 >
-                  <span>View All</span>
-                  <span>→</span>
+                  View All
                 </button>
               </div>
 
               {assignedTasksLoading ? (
                 <div className="space-y-3 py-2">
                   {[1, 2].map((i) => (
-                    <div key={i} className="animate-pulse bg-slate-50 rounded-xl p-4 border border-slate-100 flex items-center justify-between">
+                    <div key={i} className="animate-pulse bg-slate-50 rounded-xl p-4 flex items-center justify-between">
                       <div className="space-y-2 flex-1">
                         <div className="h-4 bg-slate-200 rounded w-1/2"></div>
                         <div className="h-3 bg-slate-200 rounded w-1/3"></div>
@@ -673,57 +696,57 @@ export default function Pulse() {
                   ))}
                 </div>
               ) : assignedTasks.length === 0 ? (
-                <div className="py-8 text-center bg-slate-50/50 rounded-xl border border-dashed border-slate-200 space-y-2">
-                  <div className="w-8 h-8 text-slate-400 mx-auto flex items-center justify-center">
-                    <svg className="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-                    </svg>
-                  </div>
-                  <p className="text-sm font-semibold text-slate-700">No tasks currently assigned to you</p>
-                  <p className="text-xs text-slate-500">Tasks assigned to you across teams will appear here automatically.</p>
+                <div className="cc-card-bordered py-8 px-6 text-center space-y-2">
+                  <img
+                    src="/illustrations/empty-tasks.png"
+                    alt="No assigned tasks illustration"
+                    className="w-24 h-24 mx-auto object-contain mb-2 rounded-xl"
+                  />
+                  <p className="text-sm font-semibold text-slate-800">No tasks currently assigned to you</p>
+                  <p className="text-xs font-normal text-slate-500">Tasks assigned to you across teams will appear here automatically.</p>
                 </div>
               ) : (
                 <div className="space-y-3 max-h-[420px] overflow-y-auto pr-1">
                   {assignedTasks.slice(0, 6).map((task) => (
                     <div
                       key={task.task_id}
-                      className="p-4 rounded-xl border border-slate-200/80 bg-white hover:border-blue-300 transition-all flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-2xs"
+                      className="p-4 rounded-xl border border-slate-200 bg-white hover:border-[#C1B7E6] transition-colors flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3"
                     >
-                      <div className="space-y-1.5 flex-1">
+                      <div className="space-y-2 flex-1">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-bold text-slate-900 text-sm">{task.title}</span>
-                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${getPriorityBadgeClass(task.priority)}`}>
+                          <span className="font-semibold text-slate-900 text-sm">{task.title}</span>
+                          <span className={`text-xs font-semibold px-3 py-0.5 rounded-full border ${getPriorityBadgeClass(task.priority)}`}>
                             {task.priority || 'Medium'}
                           </span>
                         </div>
                         <div className="flex items-center gap-2 text-xs text-slate-500 flex-wrap">
-                          <span className="bg-slate-100 text-slate-700 font-semibold px-2 py-0.5 rounded text-[11px] flex items-center gap-1">
-                            <svg className="w-3 h-3 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                          <span className="bg-slate-100 text-slate-700 font-semibold px-2 py-0.5 rounded-full text-xs flex items-center gap-1">
+                            <svg className="w-3.5 h-3.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                               <path strokeLinecap="round" strokeLinejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
                             </svg>
                             {task.project_name || 'Project'}
                           </span>
                           {task.team_name && (
-                            <span className="bg-slate-100 text-slate-700 font-semibold px-2 py-0.5 rounded text-[11px] flex items-center gap-1">
-                              <svg className="w-3 h-3 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                            <span className="bg-slate-100 text-slate-700 font-semibold px-2 py-0.5 rounded-full text-xs flex items-center gap-1">
+                              <svg className="w-3.5 h-3.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
                               </svg>
                               {task.team_name}
                             </span>
                           )}
                         </div>
-                        <p className="text-[11px] text-slate-400">
-                          Assigned by <strong className="text-slate-600">{task.reviewer_name || task.assigned_by || 'Team Leader'}</strong>
+                        <p className="text-xs font-normal text-slate-500">
+                          Assigned by <strong className="font-semibold text-slate-700">{task.reviewer_name || task.assigned_by || 'Team Leader'}</strong>
                           {task.created_at && ` · ${new Date(task.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`}
                         </p>
                       </div>
 
                       <button
+                        type="button"
                         onClick={() => handleOpenTask(task.project_id, task.task_id)}
-                        className="px-3.5 py-1.5 text-xs font-bold text-blue-600 hover:text-blue-700 bg-blue-50/70 hover:bg-blue-100/80 border border-blue-200/80 rounded-xl transition-all self-end sm:self-center shrink-0 flex items-center gap-1"
+                        className="btn-secondary rounded-full self-end sm:self-center shrink-0"
                       >
-                        <span>Open Task</span>
-                        <span>→</span>
+                        Open Task
                       </button>
                     </div>
                   ))}
@@ -737,17 +760,22 @@ export default function Pulse() {
 
             {/* ADD NEW LOG ENTRY SECTION */}
             {showPulseSection('log') && (
-            <div id="new-log-section" className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-xs space-y-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h2 className="text-lg font-bold text-slate-900 tracking-tight">Add New Log</h2>
+            <div id="new-log-section" className="cc-card-clean p-6 space-y-4">
+              <div className="flex items-center gap-3">
+                <img
+                  src="/illustrations/card-daily-log.png"
+                  alt="New log illustration"
+                  className="w-11 h-11 rounded-xl object-contain shrink-0"
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h2 className="text-[20px] font-semibold text-slate-900 tracking-tight">Add New Log</h2>
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600">
                       Personal Work Log
                     </span>
                     <PrivacyVisibilityBadge scope="private" />
                   </div>
-                  <p className="text-xs text-slate-500 mt-0.5">Private personal reflection with AI analysis — separate from team standup submissions.</p>
+                  <p className="text-xs font-normal text-slate-500 mt-1">Record what you accomplished today.</p>
                 </div>
               </div>
 
@@ -760,19 +788,19 @@ export default function Pulse() {
               />
 
               {charCount > 0 && (
-                <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
                   <motion.div initial={{ width: 0 }} animate={{ width: `${progress}%` }} className="h-full bg-blue-600" />
                 </div>
               )}
 
-              <div className="flex items-center justify-between pt-1">
-                <div className="text-xs text-slate-500">
+              <div className="flex items-center justify-between pt-2">
+                <div className="text-xs font-normal text-slate-500">
                   <span className={wordCount < 10 ? 'text-rose-600 font-semibold' : 'text-slate-900 font-semibold'}>{wordCount} words</span>
                   {' • '}
                   <span>{charCount}/5000 characters</span>
                 </div>
 
-                <button onClick={handleSubmit} disabled={loading || charCount < 10} className="btn-primary text-xs disabled:opacity-50">
+                <button onClick={handleSubmit} disabled={loading || charCount < 10} className="btn-primary rounded-full disabled:opacity-50">
                   {loading ? 'Submitting...' : 'Submit Log'}
                 </button>
               </div>
@@ -784,39 +812,39 @@ export default function Pulse() {
           {showPulseSection('log') && (
           <div className="lg:col-span-5 space-y-6">
             {/* TODAY'S DAILY WORK CARD */}
-            <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-xs space-y-4">
+            <div className="cc-card-clean p-6 space-y-4">
               <div className="flex items-center justify-between border-b border-slate-100 pb-4">
                 <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold text-base">
+                  <div className="w-10 h-10 rounded-xl bg-[#EAF7EE] text-[#28734B] flex items-center justify-center shrink-0">
                     <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                       <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                     </svg>
                   </div>
                   <div>
-                    <div className="flex items-center gap-2">
-                      <h2 className="font-bold text-slate-900 text-lg tracking-tight">Today's Daily Work</h2>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h2 className="font-semibold text-slate-900 text-[20px] tracking-tight">Today&apos;s Daily Work</h2>
                       <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/70">
                         Team Standup
                       </span>
                       <PrivacyVisibilityBadge scope="team" />
                     </div>
-                    <p className="text-xs text-slate-500">Team-scoped entries &amp; AI summary submitted for your selected team.</p>
+                    <p className="text-xs font-normal text-slate-500">Your submitted work for today.</p>
                   </div>
                 </div>
-                <button onClick={() => handleToggleHistory()} className="text-xs font-bold text-blue-600 hover:text-blue-700 flex items-center gap-1">
-                  <span>View All</span>
-                  <span>→</span>
+                <button type="button" onClick={() => handleToggleHistory()} className="btn-ghost text-xs font-semibold text-blue-600 hover:text-blue-700">
+                  View All
                 </button>
               </div>
 
               {/* Team Selector Combobox */}
-              <div className="space-y-1.5">
-                <label className="block text-xs font-bold text-slate-700">Team Context</label>
+              <div className="space-y-2">
+                <label htmlFor="pulse-team-select" className="block text-sm font-semibold text-slate-800">Team Context</label>
                 <select
+                  id="pulse-team-select"
                   aria-label="Select a team"
                   value={selectedTeam}
                   onChange={(e) => handleSelectTeam(e.target.value)}
-                  className="input-field text-xs py-2"
+                  className="input-field"
                   disabled={teamsLoading}
                 >
                   <option value="">{teamsLoading ? 'Loading teams...' : 'Select a team'}</option>
@@ -831,26 +859,26 @@ export default function Pulse() {
               {selectedTeam && <MemberCheckInBar teamId={selectedTeam} />}
 
               {/* Submission Ring / Metrics Banner */}
-              <div className="p-4 rounded-xl bg-emerald-50/50 border border-emerald-100 flex items-center gap-4">
-                <div className="w-12 h-12 rounded-full border-4 border-emerald-500 flex items-center justify-center text-emerald-800 font-black text-lg bg-white shrink-0">
+              <div className="p-4 rounded-xl bg-[#EAF7EE] border border-[#B8DFC6]/80 flex items-center gap-4">
+                <div className="w-12 h-12 rounded-full border-4 border-[#28734B] flex items-center justify-center text-[#28734B] font-semibold text-[20px] bg-white shrink-0">
                   {todaysSubmission ? 1 : workEntries.length}
                 </div>
                 <div>
-                  <div className="font-bold text-emerald-900 text-sm">Logs submitted</div>
-                  <div className="text-xs text-emerald-700 mt-0.5">Keep going! Great progress.</div>
+                  <div className="font-semibold text-slate-900 text-sm">Logs submitted</div>
+                  <div className="text-xs font-normal text-slate-600 mt-1">Keep going! Great progress.</div>
                 </div>
               </div>
 
               {/* Empty / Loading States */}
               {!teamsLoading && myTeams.length === 0 && (
-                <p className="text-xs text-slate-500 bg-slate-50 p-3 rounded-xl border border-slate-200">
-                  You're not on any team yet. Join or create one from the Teams page to log team work.
+                <p className="text-xs font-normal text-slate-600 bg-slate-50 p-4 rounded-xl border border-slate-200">
+                  You&apos;re not on any team yet. Join or create one from the Teams page to log team work.
                 </p>
               )}
 
               {myTeams.length > 0 && !selectedTeam && (
-                <p className="text-xs text-slate-500 bg-slate-50 p-3 rounded-xl border border-slate-200">
-                  Select a team above to log or view today's work.
+                <p className="text-xs font-normal text-slate-600 bg-slate-50 p-4 rounded-xl border border-slate-200">
+                  Select a team above to log or view today&apos;s work.
                 </p>
               )}
 
@@ -858,16 +886,16 @@ export default function Pulse() {
 
               {/* Submitted Work Display */}
               {selectedTeam && !teamDataLoading && todaysSubmission && (
-                <div className="p-4 bg-emerald-50/70 border border-emerald-200 rounded-xl space-y-2">
+                <div className="p-4 bg-[#EAF7EE] border border-[#B8DFC6] rounded-xl space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-emerald-900 text-xs">Today's work submitted</span>
+                    <span className="font-semibold text-[#28734B] text-xs">Today&apos;s work submitted</span>
                     {todaysSubmission.confirmed_at && (
-                      <span className="text-[11px] font-semibold text-emerald-700">
+                      <span className="text-xs font-semibold text-[#28734B]">
                         {new Date(todaysSubmission.confirmed_at).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-emerald-800 whitespace-pre-wrap leading-relaxed">{todaysSubmission.confirmed_summary}</p>
+                  <p className="text-sm font-normal text-slate-800 whitespace-pre-wrap leading-relaxed">{todaysSubmission.confirmed_summary}</p>
                 </div>
               )}
 
@@ -875,11 +903,11 @@ export default function Pulse() {
               {selectedTeam && !teamDataLoading && !todaysSubmission && (
                 <div className="space-y-3">
                   {workEntries.length === 0 ? (
-                    <p className="text-xs text-slate-500 py-1">No entries yet today for this team.</p>
+                    <p className="text-xs font-normal text-slate-500 py-1">No entries yet today for this team.</p>
                   ) : (
                     <div className="space-y-2 max-h-40 overflow-y-auto pr-1">
                       {workEntries.map((entry) => (
-                        <div key={entry.entry_id} className="text-xs text-slate-700 p-2.5 bg-slate-50 rounded-lg border border-slate-200/70">
+                        <div key={entry.entry_id} className="text-sm font-normal text-slate-700 p-3 bg-slate-50 rounded-xl border border-slate-200">
                           {entry.entry_text}
                         </div>
                       ))}
@@ -893,31 +921,31 @@ export default function Pulse() {
                       onChange={(e) => setNewEntryText(e.target.value)}
                       onKeyPress={(e) => e.key === 'Enter' && handleAddEntry()}
                       placeholder="What did you work on?"
-                      className="input-field flex-1 text-xs"
+                      className="input-field flex-1"
                       maxLength={1000}
                       disabled={addingEntry}
                     />
-                    <button onClick={handleAddEntry} disabled={addingEntry || newEntryText.trim().length === 0} className="btn-secondary text-xs disabled:opacity-50">
+                    <button onClick={handleAddEntry} disabled={addingEntry || newEntryText.trim().length === 0} className="btn-secondary rounded-xl shrink-0">
                       {addingEntry ? 'Adding...' : 'Add Entry'}
                     </button>
                   </div>
 
                   {workEntries.length > 0 && draftSummary === null && (
-                    <button onClick={handleSummarizeWork} disabled={summarizing} className="w-full btn-secondary text-xs disabled:opacity-50">
+                    <button onClick={handleSummarizeWork} disabled={summarizing} className="w-full btn-secondary rounded-xl">
                       {summarizing ? 'Generating...' : 'Get AI Summary'}
                     </button>
                   )}
 
                   {draftSummary !== null && (
-                    <div className="space-y-2 pt-2 border-t border-slate-100">
-                      <label className="block text-xs font-bold text-slate-700">Review and confirm your summary</label>
+                    <div className="space-y-2 pt-3 border-t border-slate-100">
+                      <label className="block text-sm font-semibold text-slate-800">Review and confirm your summary</label>
                       <textarea
                         value={confirmedSummary}
                         onChange={(e) => setConfirmedSummary(e.target.value)}
-                        className="input-field min-h-[100px] text-xs resize-none"
+                        className="input-field min-h-[100px] resize-none"
                         maxLength={5000}
                       />
-                      <button onClick={handleSubmitWork} disabled={submittingWork || confirmedSummary.trim().length < 10} className="w-full btn-primary text-xs disabled:opacity-50">
+                      <button onClick={handleSubmitWork} disabled={submittingWork || confirmedSummary.trim().length < 10} className="w-full btn-primary rounded-full">
                         {submittingWork ? 'Submitting...' : "Submit Today's Work"}
                       </button>
                     </div>
@@ -928,7 +956,7 @@ export default function Pulse() {
               {/* Past History Toggle */}
               {selectedTeam && !teamDataLoading && (
                 <div className="pt-3 border-t border-slate-100">
-                  <button onClick={handleToggleHistory} className="text-xs font-bold text-blue-600 hover:text-blue-700">
+                  <button type="button" onClick={handleToggleHistory} className="text-xs font-semibold text-blue-600 hover:text-blue-700 min-h-[44px] inline-flex items-center">
                     {showHistory ? 'Hide past submissions' : 'View past submissions'}
                   </button>
 
@@ -940,11 +968,11 @@ export default function Pulse() {
                         <p className="text-xs text-slate-500">No past submissions yet for this team.</p>
                       ) : (
                         historyRecords.map((record) => (
-                          <div key={record.work_date} className="p-3 bg-slate-50 rounded-xl border border-slate-200/70">
-                            <div className="text-xs font-bold text-slate-900 mb-1">
+                          <div key={record.work_date} className="p-3 bg-slate-50 rounded-xl border border-slate-200">
+                            <div className="text-xs font-semibold text-slate-900 mb-1">
                               {new Date(record.work_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                             </div>
-                            <p className="text-xs text-slate-600 whitespace-pre-wrap">{record.confirmed_summary}</p>
+                            <p className="text-xs font-normal text-slate-600 whitespace-pre-wrap">{record.confirmed_summary}</p>
                           </div>
                         ))
                       )}
@@ -952,99 +980,115 @@ export default function Pulse() {
                   )}
                 </div>
               )}
+            </div>
 
-              {/* AI ASSISTANT — PERSISTENT WORK COMPANION (Classic UI) */}
-              {!isMidnight && (
-              <motion.div
-                ref={aiChatPanelRef}
-                id="ai-assistant-panel"
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="bg-gradient-to-br from-purple-50 via-white to-blue-50 border border-purple-200/80 rounded-2xl p-5 shadow-sm space-y-4 scroll-mt-24"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-start gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-purple-100 text-purple-600 flex items-center justify-center shrink-0">
-                      <span className="text-lg">✦</span>
+            {/* AI ASSISTANT — SOFT LAVENDER CARD */}
+            <motion.div
+              ref={aiChatPanelRef}
+              id="ai-assistant-panel"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="bg-[#F2EEFC] border border-[#C1B7E6]/80 rounded-xl p-6 space-y-4 scroll-mt-24"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <img
+                    src="/illustrations/copilot-rocket.png"
+                    alt="AI Assistant rocket badge"
+                    className="w-12 h-12 rounded-full object-cover shrink-0 ring-2 ring-white"
+                  />
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h2 className="font-semibold text-slate-900 text-[20px]">AI Assistant</h2>
+                      <span className="cc-pill cc-pill-blue">Beta</span>
                     </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h2 className="font-bold text-slate-900 text-base">AI Assistant</h2>
-                        <span className="text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">Beta</span>
-                      </div>
-                      <p className="text-xs text-slate-500 mt-0.5">Your intelligent work companion</p>
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => {
-                      setAiChatMessage('How do I use CommandCenter?');
-                      requestAnimationFrame(() => aiChatPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
-                    }}
-                    className="text-xs font-bold text-purple-700 hover:text-purple-900"
-                  >
-                    Help Center
-                  </button>
-                </div>
-
-                <div className="p-3.5 bg-white/80 border border-purple-100 rounded-xl">
-                  <div className="flex gap-3">
-                    <div className="w-8 h-8 rounded-full bg-purple-100 text-purple-600 flex items-center justify-center text-sm shrink-0">🤖</div>
-                    <div className="text-xs text-slate-700 leading-relaxed">
-                      <p className="font-semibold text-slate-900 mb-1">Hi! 👋</p>
-                      <p>I can help with your work, answer questions, suggest next steps, draft updates, and explain CommandCenter features.</p>
-                    </div>
+                    <p className="text-xs font-normal text-slate-600">Your work companion</p>
                   </div>
                 </div>
-
-                {aiChatHistory.length > 0 && (
-                  <div className="space-y-2 max-h-44 overflow-y-auto pr-1">
-                    {aiChatHistory.map((msg, i) => (
-                      <div key={i} className={`p-2.5 rounded-xl text-xs ${msg.role === 'user' ? 'bg-blue-100 text-blue-900 ml-6' : 'bg-purple-100 text-purple-900 mr-6'}`}>
-                        {msg.content}
-                      </div>
-                    ))}
-                    {aiChatLoading && <div className="p-2.5 bg-purple-100 text-purple-900 mr-6 rounded-xl text-xs italic">Thinking...</div>}
-                  </div>
-                )}
-
-                <div className="flex flex-wrap gap-2">
-                  <button onClick={() => { setShowSuggestions(true); loadSuggestions(); }} className="px-2.5 py-1.5 text-[11px] font-semibold text-emerald-700 bg-white border border-emerald-200 rounded-full hover:bg-emerald-50">
-                    💡 Suggest next steps
-                  </button>
-                  <button onClick={() => setAiChatMessage('Draft a status update from my recent work.')} className="px-2.5 py-1.5 text-[11px] font-semibold text-blue-700 bg-white border border-blue-200 rounded-full hover:bg-blue-50">
-                    📝 Draft a status update
-                  </button>
-                  <button onClick={() => setAiChatMessage('Summarize my recent tasks.')} className="px-2.5 py-1.5 text-[11px] font-semibold text-blue-700 bg-white border border-blue-200 rounded-full hover:bg-blue-50">
-                    🔎 Summarize my tasks
-                  </button>
-                  <button onClick={() => setAiChatMessage('How do I use CommandCenter?')} className="px-2.5 py-1.5 text-[11px] font-semibold text-purple-700 bg-white border border-purple-200 rounded-full hover:bg-purple-50">
-                    ❓ Help Center
-                  </button>
-                </div>
-
-                <div className="flex gap-2">
-                  <input type="text" value={aiChatMessage} onChange={(e) => setAiChatMessage(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleAIChat()} placeholder="Ask me anything about your work..." className="input-field flex-1 text-xs bg-white" disabled={aiChatLoading} />
-                  <button onClick={handleAIChat} disabled={aiChatLoading || !aiChatMessage.trim()} className="w-10 shrink-0 rounded-xl bg-blue-600 hover:bg-blue-700 text-white flex items-center justify-center disabled:opacity-50" aria-label="Send message">
-                    {aiChatLoading ? '…' : '➤'}
-                  </button>
-                </div>
-                <p className="text-[10px] text-slate-400 text-center">AI can make mistakes. Verify important information.</p>
-              </motion.div>
-              )}
-
-              {/* Add Another Log Trigger */}
-              <div className="pt-2">
                 <button
+                  type="button"
                   onClick={() => {
-                    const el = document.getElementById('new-log-section');
-                    if (el) el.scrollIntoView({ behavior: 'smooth' });
+                    setAiChatMessage('How do I use CommandCenter?');
+                    requestAnimationFrame(() => aiChatPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
                   }}
-                  className="w-full py-2 px-3 text-xs font-bold text-blue-600 bg-blue-50/50 hover:bg-blue-100/60 border border-blue-200 rounded-xl transition-all"
+                  className="text-xs font-semibold text-[#4E4380] hover:underline min-h-[44px] inline-flex items-center"
                 >
-                  + Add Another Log
+                  Help Center
                 </button>
               </div>
-            </div>
+
+              <div className="p-4 bg-white rounded-xl border border-[#C1B7E6]/50">
+                <p className="text-sm font-normal text-slate-700 leading-relaxed">
+                  I can help summarize tasks, suggest next steps, draft updates, or explain CommandCenter.
+                </p>
+              </div>
+
+              {aiChatHistory.length > 0 && (
+                <div className="space-y-2 max-h-44 overflow-y-auto pr-1">
+                  {aiChatHistory.map((msg, i) => (
+                    <div key={i} className={`p-3 rounded-xl text-sm font-normal ${msg.role === 'user' ? 'bg-[#E6F2FC] text-slate-900 ml-6' : 'bg-white text-slate-800 mr-6'}`}>
+                      {msg.content}
+                    </div>
+                  ))}
+                  {aiChatLoading && <div className="p-3 bg-white text-slate-600 mr-6 rounded-xl text-xs">Thinking...</div>}
+                </div>
+              )}
+
+              <div className="flex flex-wrap gap-2">
+                <button type="button" onClick={() => { setShowSuggestions(true); loadSuggestions(); }} className="px-3 py-2 text-xs font-semibold text-[#28734B] bg-white border border-[#B8DFC6] rounded-full hover:bg-[#EAF7EE]">
+                  Suggest next steps
+                </button>
+                <button type="button" onClick={() => setAiChatMessage('Draft a status update from my recent work.')} className="px-3 py-2 text-xs font-semibold text-[#2E5B84] bg-white border border-[#A9CFEF] rounded-full hover:bg-[#E6F2FC]">
+                  Draft a status update
+                </button>
+                <button type="button" onClick={() => setAiChatMessage('Summarize my recent tasks.')} className="px-3 py-2 text-xs font-semibold text-[#2E5B84] bg-white border border-[#A9CFEF] rounded-full hover:bg-[#E6F2FC]">
+                  Summarize my tasks
+                </button>
+                <button type="button" onClick={() => setAiChatMessage('How do I use CommandCenter?')} className="px-3 py-2 text-xs font-semibold text-[#4E4380] bg-white border border-[#C1B7E6] rounded-full hover:bg-white/80">
+                  Help Center
+                </button>
+              </div>
+
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={aiChatMessage}
+                  onChange={(e) => setAiChatMessage(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && handleAIChat()}
+                  placeholder="Ask about your work..."
+                  className="input-field flex-1 bg-white"
+                  disabled={aiChatLoading}
+                />
+                <button
+                  type="button"
+                  onClick={handleAIChat}
+                  disabled={aiChatLoading || !aiChatMessage.trim()}
+                  className="min-h-[44px] w-11 shrink-0 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white flex items-center justify-center disabled:opacity-50"
+                  aria-label="Send message"
+                >
+                  {aiChatLoading ? (
+                    <span className="spinner w-4 h-4 border-white/40 border-t-white" />
+                  ) : (
+                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M5 12h14M13 5l7 7-7 7" />
+                    </svg>
+                  )}
+                </button>
+              </div>
+              <p className="text-xs font-normal text-slate-500 text-center">AI can make mistakes. Verify important details.</p>
+            </motion.div>
+
+            {/* Add Another Log Trigger */}
+            <button
+              type="button"
+              onClick={() => {
+                const el = document.getElementById('new-log-section');
+                if (el) el.scrollIntoView({ behavior: 'smooth' });
+              }}
+              className="btn-secondary w-full rounded-full"
+            >
+              + Add Another Log
+            </button>
           </div>
           )}
         </div>
@@ -1104,10 +1148,10 @@ export default function Pulse() {
       {/* SUCCESS NOTIFICATION ALERT */}
       <AnimatePresence>
         {success && (
-          <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="fixed bottom-6 right-6 z-50 alert alert-success shadow-lg">
+          <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="fixed bottom-20 lg:bottom-6 right-4 lg:right-6 z-50 alert alert-success shadow-clean-raised">
             <div>
-              <div className="font-bold text-xs">Log submitted successfully!</div>
-              <div className="text-[11px]">AI analysis complete</div>
+              <div className="font-semibold text-xs">Log submitted successfully!</div>
+              <div className="text-xs font-normal">AI analysis complete</div>
             </div>
           </motion.div>
         )}
@@ -1117,21 +1161,21 @@ export default function Pulse() {
       <AnimatePresence>
         {selectedLog && (
           <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center z-50 p-4" onClick={() => setSelectedLog(null)}>
-            <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} onClick={(e) => e.stopPropagation()} className="pro-card p-6 w-full max-w-2xl max-h-[80vh] overflow-auto">
+            <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} onClick={(e) => e.stopPropagation()} className="cc-card-clean p-6 w-full max-w-2xl max-h-[80vh] overflow-auto">
               <div className="flex items-center justify-between mb-4">
-                <h2 className="text-lg font-bold text-slate-900">{new Date(selectedLog.created_at).toLocaleString()}</h2>
-                <button onClick={() => setSelectedLog(null)} className="btn-ghost text-xs">
+                <h2 className="text-[20px] font-semibold text-slate-900">{new Date(selectedLog.created_at).toLocaleString()}</h2>
+                <button type="button" onClick={() => setSelectedLog(null)} className="btn-ghost">
                   Close
                 </button>
               </div>
 
               {selectedLog.bullet_points && selectedLog.bullet_points.length > 0 && (
-                <div className="mb-4 p-4 bg-blue-50/70 border border-blue-200 rounded-xl">
-                  <h3 className="font-bold text-blue-900 text-xs mb-2">Key Points</h3>
-                  <div className="space-y-1.5">
+                <div className="mb-4 p-4 bg-[#E6F2FC] border border-[#A9CFEF] rounded-xl">
+                  <h3 className="font-semibold text-[#2E5B84] text-xs mb-2">Key Points</h3>
+                  <div className="space-y-2">
                     {selectedLog.bullet_points.map((point: string, i: number) => (
-                      <div key={i} className="text-xs text-blue-800 flex items-start gap-1.5">
-                        <span className="text-blue-500">•</span>
+                      <div key={i} className="text-sm font-normal text-slate-800 flex items-start gap-2">
+                        <span className="text-[#2E5B84]">•</span>
                         <span>{point}</span>
                       </div>
                     ))}
@@ -1139,7 +1183,7 @@ export default function Pulse() {
                 </div>
               )}
 
-              <p className="text-xs text-slate-700 whitespace-pre-wrap leading-relaxed">{selectedLog.entry_text}</p>
+              <p className="text-sm font-normal text-slate-700 whitespace-pre-wrap leading-relaxed">{selectedLog.entry_text}</p>
             </motion.div>
           </div>
         )}

@@ -243,17 +243,17 @@ export default function NotificationBell() {
         aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
         aria-haspopup="true"
         aria-expanded={isOpen}
-        className="relative p-2 rounded-lg hover:bg-gray-100 transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+        className="relative p-1.5 rounded-lg border border-[var(--frame-border)] hover:bg-[var(--frame-hover)] transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-blue-500"
       >
         <svg
           xmlns="http://www.w3.org/2000/svg"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
-          strokeWidth={2}
+          strokeWidth={1.9}
           strokeLinecap="round"
           strokeLinejoin="round"
-          className="w-6 h-6 text-gray-700"
+          className="w-5 h-5 text-[var(--frame-text)]"
           aria-hidden="true"
         >
           <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />

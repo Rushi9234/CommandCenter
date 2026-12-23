@@ -123,7 +123,7 @@ export default function GlobalAIAssistant() {
   return (
     <>
       {open && (
-        <div className="fixed bottom-20 right-4 sm:right-6 z-40 w-[min(420px,calc(100vw-2rem))] h-[560px] max-h-[calc(100vh-6rem)] flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+        <div className="fixed bottom-36 lg:bottom-20 right-4 sm:right-6 z-[70] w-[min(420px,calc(100vw-2rem))] h-[520px] max-h-[calc(100vh-11rem)] lg:h-[560px] lg:max-h-[calc(100vh-6rem)] flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
           {/* Header */}
           <div className="flex shrink-0 items-center justify-between bg-white border-b border-slate-200 px-4 py-3.5 text-slate-900">
             <div>
@@ -146,7 +146,7 @@ export default function GlobalAIAssistant() {
           </div>
 
           {/* Conversation Body */}
-          <div className="flex-1 min-h-0 overflow-y-auto bg-[#F8FAFC] p-4 space-y-3">
+          <div className="flex-1 min-h-0 overflow-y-auto bg-well p-4 space-y-3">
             {history.length === 0 && (
               <div className="rounded-xl border border-slate-200 bg-white p-4 text-xs leading-relaxed text-slate-600 shadow-xs space-y-2">
                 <p className="font-bold text-slate-900 text-sm">Hi! 👋 How can I help you today?</p>
@@ -160,7 +160,7 @@ export default function GlobalAIAssistant() {
                 key={index}
                 className={`max-w-[88%] rounded-xl px-3.5 py-2.5 text-xs leading-relaxed ${
                   item.role === 'user'
-                    ? 'ml-auto bg-[#EFF6FF] text-blue-950 border border-blue-200/80 shadow-2xs font-medium'
+                    ? 'ml-auto bg-blue-50 text-blue-950 border border-blue-200/80 shadow-2xs font-medium'
                     : 'bg-white text-slate-800 border border-slate-200 shadow-2xs'
                 }`}
               >
@@ -233,7 +233,7 @@ export default function GlobalAIAssistant() {
             return next;
           });
         }}
-        className="fixed bottom-5 right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-purple-600 to-blue-600 text-xl text-white shadow-lg shadow-purple-600/25 transition-transform hover:scale-105"
+        className="fixed bottom-20 right-4 lg:bottom-5 lg:right-5 z-[70] flex h-12 w-12 lg:h-14 lg:w-14 items-center justify-center rounded-full bg-gradient-to-br from-purple-600 to-blue-600 text-lg lg:text-xl text-white shadow-lg shadow-purple-600/25 transition-transform hover:scale-105"
         aria-label={open ? 'Close AI assistant' : 'Open AI assistant'}
         title="CommandCenter AI"
       >
