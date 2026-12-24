@@ -129,7 +129,7 @@ export default function HelpCenter() {
   };
 
   return (
-    <div className="px-6 sm:px-8 py-6 max-w-clean mx-auto space-y-6 min-h-full">
+    <div className="px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6 max-w-clean mx-auto space-y-5 sm:space-y-6 min-h-full">
       {/* Header Banner */}
       <div className="bg-[#1F1D2B] text-white p-6 sm:p-8 rounded-xl shadow-clean-raised relative overflow-hidden">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">

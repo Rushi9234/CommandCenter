@@ -147,7 +147,7 @@ export default function AdminDashboard() {
   };
 
   return (
-    <div className="px-6 sm:px-8 py-6 max-w-clean mx-auto space-y-6">
+    <div className="px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6 max-w-clean mx-auto space-y-5 sm:space-y-6">
       {/* Header Banner & Controls */}
       <div className="rounded-xl bg-[#1F1D2B] p-6 text-white shadow-clean-raised flex flex-col lg:flex-row lg:items-center justify-between gap-6">
         <div className="flex items-center gap-4">
@@ -240,7 +240,7 @@ export default function AdminDashboard() {
 
       {loading ? (
         <div className="space-y-6 animate-pulse">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
             {[1, 2, 3, 4].map((n) => (
               <div key={n} className="h-28 bg-slate-200 rounded-xl"></div>
             ))}
@@ -253,7 +253,7 @@ export default function AdminDashboard() {
       ) : kpis ? (
         <>
           {/* Part C — Platform-Wide KPI Cards (Row 1: Users, Active Users, Classes, Teams) */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
             <div className="rounded-xl border border-[#A9CFEF]/80 bg-[#E6F2FC] p-5 shadow-clean-raised flex items-center justify-between gap-3">
               <div>
                 <span className="text-xs font-semibold text-[#2E5B84] uppercase tracking-wider">Total Users</span>
@@ -296,7 +296,7 @@ export default function AdminDashboard() {
           </div>
 
           {/* Part C — KPI Cards (Row 2: Projects & Tasks Breakdown) */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
             <div className="cc-card-clean p-5 space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold text-[#5A5373] uppercase tracking-wider">Total Projects</span>

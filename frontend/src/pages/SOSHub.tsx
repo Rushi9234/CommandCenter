@@ -401,7 +401,7 @@ export default function SOSHub() {
   return (
     <div className="min-h-full pb-12">
       <div className="bg-white/95 border-b border-slate-200/80">
-        <div className="max-w-clean mx-auto px-6 sm:px-8 py-6">
+        <div className="max-w-clean mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-4">
               <div className="hidden sm:flex w-14 h-14 rounded-2xl bg-[#FEF6DF] border border-[#F3D98E]/80 p-1.5 items-center justify-center shrink-0">
@@ -414,7 +414,7 @@ export default function SOSHub() {
             </div>
             <div className="flex items-center gap-2.5 shrink-0">
               <ContextualQuickGuide pageKey="sos" />
-              <button onClick={() => setShowCreateModal(true)} className="btn-primary rounded-full min-h-[44px] px-5">
+              <button onClick={() => setShowCreateModal(true)} className="cc-btn-accent rounded-full min-h-[44px] px-5 text-sm font-semibold">
                 🆘 Report Blocker
               </button>
             </div>
@@ -422,7 +422,7 @@ export default function SOSHub() {
         </div>
       </div>
 
-      <div className="max-w-clean mx-auto px-6 sm:px-8 py-6">
+      <div className="max-w-clean mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6">
         {(teamDeepLinkError || blockerDeepLinkError) && (
           <div role="alert" className="mb-6 p-3 bg-[#FEF6DF] border border-[#F3D98E] rounded-xl text-[#9A6010] text-sm flex items-center justify-between">
             <span>{teamDeepLinkError || blockerDeepLinkError}</span>
@@ -463,17 +463,17 @@ export default function SOSHub() {
                   <button type="button" onClick={loadTeams} className="btn-secondary text-xs">Retry</button>
                 </div>
               ) : (
-                <div className="space-y-1.5 max-h-64 overflow-y-auto pr-1">
+                <div className="flex lg:block gap-2 lg:gap-0 lg:space-y-1.5 overflow-x-auto lg:overflow-x-visible lg:max-h-64 lg:overflow-y-auto no-scrollbar pb-1 lg:pb-0 lg:pr-1">
                   {teams
                     .filter((t) => !teamSearch.trim() || t.team_name.toLowerCase().includes(teamSearch.toLowerCase().trim()))
                     .map((team) => (
                       <button
                         key={team.team_id}
                         onClick={() => { setSelectedTeam(team); setSelectedBlocker(null); }}
-                        className={`w-full text-left p-2.5 rounded-xl transition-all text-xs ${
+                        className={`shrink-0 lg:shrink min-w-[155px] lg:min-w-0 lg:w-full text-left p-2.5 rounded-2xl lg:rounded-xl transition-all text-xs ${
                           selectedTeam?.team_id === team.team_id
                             ? 'bg-[#E6F2FC] border-2 border-[#75AEE0] font-semibold'
-                            : 'hover:bg-[#F7F9FC] border-2 border-transparent'
+                            : 'bg-[var(--well-bg)] lg:bg-transparent hover:bg-[#F7F9FC] border-2 border-transparent'
                         }`}
                       >
                         <div className="font-medium text-gray-900 truncate flex items-center gap-1.5">
@@ -594,7 +594,7 @@ export default function SOSHub() {
             {selectedBlocker ? (
               <div className="space-y-6">
                 <div className="cc-card-clean p-6">
-                  <div className="flex items-start justify-between mb-4">
+                  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-4">
                     <div className="flex-1">
                       <h2 className="text-2xl font-bold text-gray-900">{selectedBlocker.title}</h2>
                       <p className="text-gray-600 mt-2">{selectedBlocker.description}</p>
@@ -743,12 +743,12 @@ export default function SOSHub() {
                 </div>
 
                 {/* Workspace Navigation Tabs: Discussion vs. AI Auto-Resolver */}
-                <div className="flex items-center justify-between border-b border-gray-200 pb-2">
-                  <div className="flex items-center gap-2">
+                <div className="flex items-center justify-between border-b border-gray-200 pb-2 gap-2">
+                  <div className="flex items-center gap-2 flex-1 lg:flex-initial">
                     <button
                       type="button"
                       onClick={() => setActiveBlockerTab('discussion')}
-                      className={`px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 ${
+                      className={`flex-1 lg:flex-initial justify-center min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 ${
                         activeBlockerTab === 'discussion'
                           ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20'
                           : 'bg-white hover:bg-gray-100 text-gray-700 border border-gray-200'
@@ -769,7 +769,7 @@ export default function SOSHub() {
                     <button
                       type="button"
                       onClick={() => setActiveBlockerTab('ai_resolver')}
-                      className={`px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 ${
+                      className={`flex-1 lg:flex-initial justify-center min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 ${
                         activeBlockerTab === 'ai_resolver'
                           ? 'bg-purple-600 text-white shadow-md shadow-purple-600/20'
                           : 'bg-white hover:bg-gray-100 text-gray-700 border border-gray-200'

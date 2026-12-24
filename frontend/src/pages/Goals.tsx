@@ -330,7 +330,7 @@ export default function Goals() {
   const atRiskGoalCount = goals.filter((g) => g.status === 'at_risk' || g.status === 'blocked').length;
 
   return (
-    <div className="max-w-clean mx-auto px-6 sm:px-8 py-6">
+    <div className="max-w-clean mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
         <div className="flex items-center gap-4">
           <div className="hidden sm:flex w-14 h-14 rounded-2xl bg-[#FEF6DF] border border-[#F3D98E]/80 p-1.5 items-center justify-center shrink-0">
@@ -350,7 +350,7 @@ export default function Goals() {
       </div>
 
       {/* Featured Hero Banner */}
-      <div className="rounded-xl bg-[#1F1D2B] p-6 text-white shadow-clean-raised mb-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+      <div className="rounded-[20px] bg-gradient-to-br from-[#3B3552] via-[#4E4380] to-[#2E5B84] p-4 sm:p-6 text-white shadow-clean-raised mb-5 sm:mb-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 sm:gap-6">
         <div className="flex-1 min-w-0">
           <p className="text-xs font-semibold uppercase tracking-wider text-[#F3D98E]">Outcome Alignment</p>
           <h2 className="text-[20px] font-semibold text-white mt-1">Keep every milestone measurable and on track</h2>
@@ -366,42 +366,42 @@ export default function Goals() {
       </div>
 
       {/* Pastel KPI Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
-        <div className="rounded-xl border border-[#A9CFEF]/80 bg-[#E6F2FC] p-5 flex items-center justify-between gap-3 shadow-clean-raised">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-6 mb-5 sm:mb-6">
+        <div className="rounded-[18px] border border-[#A9CFEF]/80 bg-[#E6F2FC] p-3.5 sm:p-5 flex items-center justify-between gap-2 sm:gap-3 shadow-clean-raised">
           <div>
-            <p className="text-xs font-semibold text-[#2E5B84] uppercase tracking-wider">Total Goals</p>
-            <p className="text-[28px] font-semibold text-[#3B3552] mt-1 leading-none">{goals.length}</p>
-            <p className="text-xs text-[#2E5B84] mt-1">Across all levels</p>
+            <p className="text-[11px] sm:text-xs font-semibold text-[#2E5B84] uppercase tracking-wider">Total Goals</p>
+            <p className="text-[22px] sm:text-[28px] font-semibold text-[#3B3552] mt-1 leading-none">{goals.length}</p>
+            <p className="text-[11px] sm:text-xs text-[#2E5B84] mt-1">Across all levels</p>
           </div>
-          <img src="/illustrations/goals-target.png" alt="" aria-hidden="true" className="w-12 h-12 object-contain shrink-0" />
+          <img src="/illustrations/goals-target.png" alt="" aria-hidden="true" className="w-8 h-8 sm:w-12 sm:h-12 object-contain shrink-0" />
         </div>
-        <div className="rounded-xl border border-[#C1B7E6]/80 bg-[#F2EEFC] p-5 flex items-center justify-between gap-3 shadow-clean-raised">
+        <div className="rounded-[18px] border border-[#C1B7E6]/80 bg-[#F2EEFC] p-3.5 sm:p-5 flex items-center justify-between gap-2 sm:gap-3 shadow-clean-raised">
           <div>
-            <p className="text-xs font-semibold text-[#4E4380] uppercase tracking-wider">Active</p>
-            <p className="text-[28px] font-semibold text-[#3B3552] mt-1 leading-none">{activeGoalCount}</p>
-            <p className="text-xs text-[#4E4380] mt-1">Currently moving</p>
+            <p className="text-[11px] sm:text-xs font-semibold text-[#4E4380] uppercase tracking-wider">Active</p>
+            <p className="text-[22px] sm:text-[28px] font-semibold text-[#3B3552] mt-1 leading-none">{activeGoalCount}</p>
+            <p className="text-[11px] sm:text-xs text-[#4E4380] mt-1">Currently moving</p>
           </div>
-          <img src="/illustrations/copilot-rocket.png" alt="" aria-hidden="true" className="w-12 h-12 object-contain shrink-0" />
+          <img src="/illustrations/copilot-rocket.png" alt="" aria-hidden="true" className="w-8 h-8 sm:w-12 sm:h-12 object-contain shrink-0" />
         </div>
-        <div className="rounded-xl border border-[#B8DFC6]/80 bg-[#EAF7EE] p-5 flex items-center justify-between gap-3 shadow-clean-raised">
+        <div className="rounded-[18px] border border-[#B8DFC6]/80 bg-[#EAF7EE] p-3.5 sm:p-5 flex items-center justify-between gap-2 sm:gap-3 shadow-clean-raised">
           <div>
-            <p className="text-xs font-semibold text-[#28734B] uppercase tracking-wider">Completed</p>
-            <p className="text-[28px] font-semibold text-[#3B3552] mt-1 leading-none">{completedGoalCount}</p>
-            <p className="text-xs text-[#28734B] mt-1">Milestones hit</p>
+            <p className="text-[11px] sm:text-xs font-semibold text-[#28734B] uppercase tracking-wider">Completed</p>
+            <p className="text-[22px] sm:text-[28px] font-semibold text-[#3B3552] mt-1 leading-none">{completedGoalCount}</p>
+            <p className="text-[11px] sm:text-xs text-[#28734B] mt-1">Milestones hit</p>
           </div>
-          <img src="/illustrations/card-analytics.png" alt="" aria-hidden="true" className="w-12 h-12 object-contain shrink-0" />
+          <img src="/illustrations/card-analytics.png" alt="" aria-hidden="true" className="w-8 h-8 sm:w-12 sm:h-12 object-contain shrink-0" />
         </div>
-        <div className="rounded-xl border border-[#F3D98E]/80 bg-[#FEF6DF] p-5 flex items-center justify-between gap-3 shadow-clean-raised">
+        <div className="rounded-[18px] border border-[#F3D98E]/80 bg-[#FEF6DF] p-3.5 sm:p-5 flex items-center justify-between gap-2 sm:gap-3 shadow-clean-raised">
           <div>
-            <p className="text-xs font-semibold text-[#9A6010] uppercase tracking-wider">Attention</p>
-            <p className="text-[28px] font-semibold text-[#3B3552] mt-1 leading-none">{atRiskGoalCount}</p>
-            <p className="text-xs text-[#9A6010] mt-1">At risk or blocked</p>
+            <p className="text-[11px] sm:text-xs font-semibold text-[#9A6010] uppercase tracking-wider">Attention</p>
+            <p className="text-[22px] sm:text-[28px] font-semibold text-[#3B3552] mt-1 leading-none">{atRiskGoalCount}</p>
+            <p className="text-[11px] sm:text-xs text-[#9A6010] mt-1">At risk or blocked</p>
           </div>
-          <img src="/illustrations/card-suggestions.png" alt="" aria-hidden="true" className="w-12 h-12 object-contain shrink-0" />
+          <img src="/illustrations/card-suggestions.png" alt="" aria-hidden="true" className="w-8 h-8 sm:w-12 sm:h-12 object-contain shrink-0" />
         </div>
       </div>
 
-      <div className="cc-card-clean mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4 p-4">
+      <div className="cc-card-clean mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4 p-3.5 sm:p-4">
         <div className="flex flex-wrap items-center gap-3 flex-1">
           <CompactTeamSelector
             teams={[{ team_id: '', team_name: '👤 Personal Goals' }, ...teams]}
@@ -418,7 +418,7 @@ export default function Goals() {
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 overflow-x-auto pb-1 md:pb-0">
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 md:pb-0 flex-nowrap md:flex-wrap">
           {[
             { id: 'all', label: `All Types (${goals.length})`, icon: '🎯' },
             { id: 'company', label: `Company (${goals.filter((g) => g.goal_type === 'company').length})`, icon: '🏢' },

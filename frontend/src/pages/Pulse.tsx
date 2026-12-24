@@ -13,6 +13,7 @@ import DonutChart from '../components/charts/DonutChart';
 import ContextualQuickGuide from '../components/common/ContextualQuickGuide';
 import PrivacyVisibilityBadge from '../components/common/PrivacyVisibilityBadge';
 import MemberCheckInBar from '../components/MemberCheckInBar';
+import { MobileSegmentedTabs } from '../components/common/MobileUI';
 
 export default function Pulse() {
   const { user } = useAuth();
@@ -365,7 +366,7 @@ export default function Pulse() {
 
   const isMidnight = (uiTheme as string) === 'midnight';
   const showPulseSection = (sec: 'log' | 'tasks' | 'feed' | 'trends') =>
-    !isMidnight || activePulseTab === 'all' || activePulseTab === sec;
+    activePulseTab === 'all' || activePulseTab === sec;
 
   const logTrendPoints = Array.from({ length: 7 }, (_, idx) => {
     const d = new Date();
@@ -390,7 +391,7 @@ export default function Pulse() {
   return (
     <div className="min-h-full pb-12 font-sans" data-testid="pulse-page">
       {/* LEVEL 1 — INDIVIDUAL HIERARCHICAL CONTEXT BAR */}
-      <div className="bg-[var(--frame-bg)] text-[var(--frame-text)] border-b border-[var(--frame-border)] px-6 py-3 text-xs" data-testid="individual-hierarchy-bar">
+      <div className="bg-[var(--frame-bg)] text-[var(--frame-text)] border-b border-[var(--frame-border)] px-3.5 sm:px-6 py-2.5 sm:py-3 text-xs" data-testid="individual-hierarchy-bar">
         <div className="max-w-clean mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="font-semibold text-[var(--frame-muted)]">Context:</span>
@@ -424,7 +425,7 @@ export default function Pulse() {
 
       {/* WORK ACTIVITY HEADER */}
       <div className="bg-white border-b border-slate-200/80">
-        <div className="max-w-clean mx-auto px-6 sm:px-8 py-6">
+        <div className="max-w-clean mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6">
           <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
             <div className="flex items-center gap-4">
               <img
@@ -473,7 +474,23 @@ export default function Pulse() {
         </div>
       </div>
 
-      <div className="max-w-clean mx-auto px-6 sm:px-8 py-6 space-y-6">
+      <div className="max-w-clean mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-5 sm:space-y-6">
+        {/* Mobile Segmented Section Filter (prevents mobile doom-scroll while keeping desktop/tests full) */}
+        {!isMidnight && (
+          <div className="lg:hidden">
+            <MobileSegmentedTabs<'all' | 'log' | 'tasks' | 'feed'>
+              active={activePulseTab === 'trends' ? 'all' : activePulseTab}
+              onChange={(id) => setActivePulseTab(id)}
+              tabs={[
+                { id: 'all', label: 'All' },
+                { id: 'log', label: 'Write Update', count: todayLogs.length },
+                { id: 'tasks', label: 'Tasks', count: assignedTasks.length },
+                { id: 'feed', label: 'Feed' },
+              ]}
+            />
+          </div>
+        )}
+
         {/* ZERO-DOOM-SCROLL SUB-SECTION SWITCHER (New UI / Midnight) */}
         {isMidnight && (
           <div
@@ -527,7 +544,7 @@ export default function Pulse() {
 
         {/* QUICK ACTION CARDS (4 PASTEL CARDS WITH ILLUSTRATIONS) */}
         {!isMidnight && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
           {/* Card 1: Add Daily Log */}
           <div
             onClick={() => {
@@ -779,11 +796,28 @@ export default function Pulse() {
                 </div>
               </div>
 
+              <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+                {[
+                  'Completed UI polish and tested mobile spacing.',
+                  'Reviewed PRs and unblocked teammate tasks.',
+                  'Updated project milestones and checked blockers.',
+                ].map((chip) => (
+                  <button
+                    key={chip}
+                    type="button"
+                    onClick={() => setEntryText((prev) => (prev.trim() ? `${prev.trim()} ${chip}` : chip))}
+                    className="shrink-0 rounded-full bg-[var(--well-bg)] border border-[var(--well-border)] hover:border-[var(--border-strong)] px-3 py-1.5 text-[11px] font-semibold text-[var(--text-secondary)] cursor-pointer transition-colors"
+                  >
+                    + {chip.slice(0, 26)}…
+                  </button>
+                ))}
+              </div>
+
               <textarea
                 value={entryText}
                 onChange={(e) => setEntryText(e.target.value)}
                 placeholder="What are you working on? Be specific about your progress, challenges, and next steps..."
-                className="input-field min-h-[160px] resize-none font-body text-sm leading-relaxed"
+                className="input-field min-h-[140px] sm:min-h-[160px] resize-none font-body text-sm leading-relaxed"
                 maxLength={5000}
               />
 
@@ -793,14 +827,14 @@ export default function Pulse() {
                 </div>
               )}
 
-              <div className="flex items-center justify-between pt-2">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
                 <div className="text-xs font-normal text-slate-500">
                   <span className={wordCount < 10 ? 'text-rose-600 font-semibold' : 'text-slate-900 font-semibold'}>{wordCount} words</span>
                   {' • '}
                   <span>{charCount}/5000 characters</span>
                 </div>
 
-                <button onClick={handleSubmit} disabled={loading || charCount < 10} className="btn-primary rounded-full disabled:opacity-50">
+                <button onClick={handleSubmit} disabled={loading || charCount < 10} className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 cc-btn-accent rounded-2xl sm:rounded-full text-sm font-bold">
                   {loading ? 'Submitting...' : 'Submit Log'}
                 </button>
               </div>

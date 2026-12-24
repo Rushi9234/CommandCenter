@@ -6,6 +6,7 @@ import { useRealtime, type RealtimeEvent } from '../hooks/useRealtime';
 import * as api from '../services/api';
 import WorkActivityTimeline from '../components/WorkActivityTimeline';
 import ContextualQuickGuide from '../components/common/ContextualQuickGuide';
+import { MobileSegmentedTabs } from '../components/common/MobileUI';
 
 export default function Projects() {
   const { user } = useAuth();
@@ -35,6 +36,7 @@ export default function Projects() {
   const [projectsError, setProjectsError] = useState('');
 
   const [activeTab, setActiveTab] = useState<'my_projects' | 'discover'>('my_projects');
+  const [mobileKanbanStage, setMobileKanbanStage] = useState<'todo' | 'in_progress' | 'review' | 'done'>('todo');
   const [publicProjects, setPublicProjects] = useState<any[]>([]);
   const [publicLoading, setPublicLoading] = useState(false);
   const [publicSearchQuery, setPublicSearchQuery] = useState('');
@@ -1128,7 +1130,7 @@ export default function Projects() {
   return (
     <div className="min-h-full pb-12">
       <div className="bg-white/95 border-b border-slate-200/80">
-        <div className="max-w-clean mx-auto px-6 sm:px-8 py-6">
+        <div className="max-w-clean mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6">
           <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
             <div className="flex items-center gap-4">
               <div className="hidden sm:flex w-14 h-14 rounded-2xl bg-[#E6F2FC] border border-[#A9CFEF]/70 p-1.5 items-center justify-center shrink-0">
@@ -1176,7 +1178,7 @@ export default function Projects() {
         </div>
       </div>
 
-      <div className="max-w-clean mx-auto px-6 sm:px-8 py-6">
+      <div className="max-w-clean mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6">
         {(projectDeepLinkError || taskDeepLinkError) && (
           <div role="alert" className="mb-6 p-3 bg-yellow-50 border border-yellow-200 rounded-lg text-yellow-800 text-sm flex items-center justify-between">
             <span>{projectDeepLinkError || taskDeepLinkError}</span>
@@ -1343,7 +1345,7 @@ export default function Projects() {
                   <button type="button" onClick={loadProjects} className="btn-secondary text-xs">Retry</button>
                 </div>
               ) : (
-                <div className="space-y-2 max-h-[32rem] overflow-y-auto pr-1">
+                <div className="flex lg:block gap-2 lg:gap-0 lg:space-y-2 overflow-x-auto lg:overflow-x-visible lg:max-h-[32rem] lg:overflow-y-auto no-scrollbar pb-1 lg:pb-0 lg:pr-1">
                   {projectsLoadedOnce && !!projectsError && (
                     <div role="alert" className="p-2 mb-2 bg-red-50 border border-red-200 rounded text-red-800 text-xs text-center">
                       Failed to refresh projects. Showing the last known results.
@@ -1360,10 +1362,10 @@ export default function Projects() {
                       <button
                         key={project.project_id}
                         onClick={() => selectProject(project)}
-                        className={`w-full text-left p-3 rounded-xl transition-all ${
+                        className={`shrink-0 lg:shrink min-w-[180px] lg:min-w-0 lg:w-full text-left p-3 rounded-2xl lg:rounded-xl transition-all ${
                           selectedProject?.project_id === project.project_id
                             ? 'bg-[#E6F2FC] border-2 border-[#75AEE0]'
-                            : 'hover:bg-[#F7F9FC] border-2 border-transparent'
+                            : 'bg-[var(--well-bg)] lg:bg-transparent hover:bg-[#F7F9FC] border-2 border-transparent'
                         }`}
                       >
                         <div className="font-medium text-gray-900">{project.project_name}</div>
@@ -1597,7 +1599,21 @@ export default function Projects() {
                         </div>
                       </div>
                     )}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                    {/* Mobile Segmented Stage Selector (< lg) */}
+                    <div className="lg:hidden mb-3">
+                      <MobileSegmentedTabs<'todo' | 'in_progress' | 'review' | 'done'>
+                        active={mobileKanbanStage}
+                        onChange={setMobileKanbanStage}
+                        tabs={[
+                          { id: 'todo', label: 'Todo', count: tasksByStatus.todo.length },
+                          { id: 'in_progress', label: 'Active', count: tasksByStatus.in_progress.length },
+                          { id: 'review', label: 'In Review', count: tasksByStatus.review.length },
+                          { id: 'done', label: 'Completed', count: tasksByStatus.done.length },
+                        ]}
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-4 gap-4">
                       {([
                         { key: 'todo', well: 'bg-[#E6F2FC]/65 border border-[#A9CFEF]/70', pill: 'bg-white text-[#2E5B84]' },
                         { key: 'in_progress', well: 'bg-[#FEF6DF]/75 border border-[#F3D98E]/80', pill: 'bg-white text-[#9A6010]' },
@@ -1620,7 +1636,9 @@ export default function Projects() {
                             void handleDropTaskOnColumn(status);
                           }}
                           data-testid={`kanban-col-${status}`}
-                          className={`${well} rounded-xl p-3.5 flex flex-col transition-colors ${
+                          className={`${well} rounded-2xl lg:rounded-xl p-3.5 flex flex-col transition-colors ${
+                            mobileKanbanStage !== status ? 'max-lg:hidden' : ''
+                          } ${
                             dragOverStatus === status ? 'ring-2 ring-blue-400' : ''
                           }`}
                         >
@@ -1813,7 +1831,50 @@ export default function Projects() {
                                     )}
                                   </div>
                                   {(canChangeTaskStatus(task) || canEditTask(task) || canDeleteTaskForUser(task)) && (
-                                    <div className="flex items-center gap-1">
+                                    <div className="flex items-center gap-1 flex-wrap justify-end">
+                                      {canChangeTaskStatus(task) && !(task.status === 'review' && !(isProjectCreator || isProjectTeamLeader)) && (
+                                        <div className="flex lg:hidden items-center gap-1">
+                                          {task.status !== 'todo' && (
+                                            <button
+                                              type="button"
+                                              disabled={updatingTaskId === task.task_id}
+                                              onClick={() =>
+                                                handleUpdateTaskStatus(
+                                                  task.task_id,
+                                                  task.status === 'done'
+                                                    ? 'review'
+                                                    : task.status === 'review'
+                                                    ? 'in_progress'
+                                                    : 'todo'
+                                                )
+                                              }
+                                              className="h-8 px-2.5 rounded-xl bg-[var(--well-bg)] border border-[var(--well-border)] text-[11px] font-bold text-[var(--text-primary)] disabled:opacity-40"
+                                            >
+                                              ← Back
+                                            </button>
+                                          )}
+                                          {task.status !== 'done' &&
+                                            !(task.status === 'review' && !(isProjectCreator || isProjectTeamLeader)) && (
+                                              <button
+                                                type="button"
+                                                disabled={updatingTaskId === task.task_id}
+                                                onClick={() =>
+                                                  handleUpdateTaskStatus(
+                                                    task.task_id,
+                                                    task.status === 'todo'
+                                                      ? 'in_progress'
+                                                      : task.status === 'in_progress'
+                                                      ? 'review'
+                                                      : 'done'
+                                                  )
+                                                }
+                                                className="h-8 px-2.5 rounded-xl bg-[var(--indigo-soft)] border border-[var(--border-subtle)] text-[11px] font-bold text-[var(--indigo)] disabled:opacity-40"
+                                              >
+                                                Next →
+                                              </button>
+                                            )}
+                                        </div>
+                                      )}
                                       {canChangeTaskStatus(task) && (
                                         task.status === 'review' && !(isProjectCreator || isProjectTeamLeader) ? (
                                           <span className="text-[11px] font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200/60">

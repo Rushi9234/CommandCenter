@@ -148,7 +148,7 @@ export default function MyFeedback() {
   });
 
   return (
-    <div className="px-6 sm:px-8 py-6 max-w-clean mx-auto space-y-6">
+    <div className="px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6 max-w-clean mx-auto space-y-5 sm:space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-4">

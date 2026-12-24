@@ -4,7 +4,6 @@ import { useAuth } from '../hooks/useAuth';
 import { useQuickOverview } from '../hooks/useQuickOverview';
 import { useChatUnreadCount } from '../hooks/useChatUnreadCount';
 import { useUITheme } from '../hooks/useUITheme';
-import { usePerspective } from '../hooks/usePerspective';
 
 interface NavItem {
   path: string;
@@ -31,7 +30,6 @@ export default function Sidebar({ isOpenMobile, isOpenDesktop = true, onCloseMob
   const location = useLocation();
   const { user } = useAuth();
   const { uiTheme } = useUITheme();
-  const { perspective, canSwitchPerspective, setPerspective } = usePerspective();
   const { onReopenGuide } = useQuickOverview();
   const [internalIsOpen, setInternalIsOpen] = useState(true);
   const chatUnreadCount = useChatUnreadCount();
@@ -375,49 +373,8 @@ export default function Sidebar({ isOpenMobile, isOpenDesktop = true, onCloseMob
             ))}
           </nav>
 
-          {/* Footer: Authorized View Perspective + User Summary */}
-          <div className="p-3 border-t border-[var(--frame-border)] space-y-2.5 shrink-0">
-            <div
-              className={`rounded-xl p-2.5 border ${
-                isModern ? 'bg-white/45 border-white/65' : 'bg-slate-50 border-slate-200'
-              }`}
-            >
-              <div className="flex items-center justify-between text-[11px] mb-1.5">
-                <span className="text-[var(--frame-muted)]">View Perspective</span>
-                <span className="font-semibold text-blue-700 capitalize">{perspective}</span>
-              </div>
-              {canSwitchPerspective ? (
-                <div className="grid grid-cols-2 gap-1">
-                  <button
-                    type="button"
-                    onClick={() => setPerspective('coordinator')}
-                    className={`py-1 px-2 rounded-md text-[11px] font-medium transition-colors ${
-                      perspective === 'coordinator'
-                        ? 'bg-blue-600 text-white'
-                        : 'text-[var(--frame-muted)] hover:text-[var(--frame-text)]'
-                    }`}
-                  >
-                    Coordinator
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPerspective('student')}
-                    className={`py-1 px-2 rounded-md text-[11px] font-medium transition-colors ${
-                      perspective === 'student'
-                        ? 'bg-blue-600 text-white'
-                        : 'text-[var(--frame-muted)] hover:text-[var(--frame-text)]'
-                    }`}
-                  >
-                    Student
-                  </button>
-                </div>
-              ) : (
-                <div className="text-[10.5px] text-[var(--frame-muted)]">
-                  Student / Member workspace active
-                </div>
-              )}
-            </div>
-
+          {/* Footer: Authenticated User Role Summary */}
+          <div className="p-3 border-t border-[var(--frame-border)] shrink-0">
             <div className="px-2 py-1 text-xs">
               <div className="font-semibold text-[var(--frame-text)] truncate">{user?.full_name}</div>
               <div className="text-[var(--frame-muted)] capitalize text-[11px]">{user?.role}</div>

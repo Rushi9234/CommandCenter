@@ -169,7 +169,7 @@ export default function ExecutiveBrief() {
           </div>
         </div>
 
-        <div className="max-w-clean mx-auto px-6 sm:px-8 py-6 space-y-6">
+        <div className="max-w-clean mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6">
           {/* Member Header Card */}
           <div className="cc-card-clean p-6 flex items-center justify-between flex-wrap gap-4">
             <div className="flex items-center gap-4">
@@ -344,7 +344,7 @@ export default function ExecutiveBrief() {
           </div>
         </div>
 
-        <div className="max-w-clean mx-auto px-6 sm:px-8 py-6 space-y-6">
+        <div className="max-w-clean mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6">
           {/* Top Header Card */}
           <div className="cc-card-clean p-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="space-y-2">
@@ -542,7 +542,7 @@ export default function ExecutiveBrief() {
           </div>
         </div>
 
-        <div className="max-w-clean mx-auto px-6 sm:px-8 py-6 space-y-6">
+        <div className="max-w-clean mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6">
           {/* Class Header Card */}
           <div className="cc-card-clean p-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="space-y-2">
@@ -673,7 +673,7 @@ export default function ExecutiveBrief() {
   return (
     <div className="min-h-full pb-12">
       {/* Header */}
-      <div className="max-w-clean mx-auto px-6 sm:px-8 pt-6 space-y-6">
+      <div className="max-w-clean mx-auto px-3.5 sm:px-6 lg:px-8 pt-4 sm:pt-6 space-y-6">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
             <h1 className="text-[28px] font-semibold text-slate-900 tracking-tight leading-tight">Analytics</h1>
@@ -717,7 +717,7 @@ export default function ExecutiveBrief() {
         </div>
       </div>
 
-      <div className="max-w-clean mx-auto px-6 sm:px-8 py-6 space-y-6">
+      <div className="max-w-clean mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6">
         {/* Analytics Hero Banner */}
         <div className="rounded-xl bg-[#1F1D2B] text-white overflow-hidden shadow-clean-raised grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_320px] items-center">
           <div className="p-6 sm:p-8 space-y-4">

@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
-import { usePerspective } from '../hooks/usePerspective';
 import { useToast } from '../hooks/useToast';
 import * as api from '../services/api';
 import { useRealtime, type RealtimeEvent } from '../hooks/useRealtime';
@@ -88,7 +87,6 @@ function getInitials(name: string | null): string {
 export default function Overview() {
   const { user } = useAuth();
   const { uiTheme } = useUITheme();
-  const { perspective } = usePerspective();
   const { success: showToastSuccess, error: showToastError } = useToast();
   const params = useParams<{ classId?: string; teamId?: string; memberId?: string }>();
   const navigate = useNavigate();
@@ -131,11 +129,10 @@ export default function Overview() {
     user?.role === 'owner' ||
     user?.role === 'coordinator' ||
     user?.role === 'admin' ||
-    myTeams.some((t) => t.team_type === 'classroom');
+    myTeams.some((t) => t.team_type === 'classroom' && (!t.my_role || ['owner', 'admin', 'manager'].includes(t.my_role)));
 
-  // Authorized perspective flag: Coordinator UI sections show ONLY when the user
-  // is legitimately authorized AND viewing in Coordinator perspective.
-  const showCoordinatorView = isOwnerOrCoordinator && perspective === 'coordinator';
+  // Role-based access check: Coordinator UI sections show strictly based on authenticated role/team permissions.
+  const showCoordinatorView = isOwnerOrCoordinator;
 
   useEffect(() => {
     loadRootData();
@@ -465,7 +462,7 @@ export default function Overview() {
         </div>
       </div>
 
-      <div className="max-w-clean mx-auto px-6 sm:px-8 pt-6 space-y-6">
+      <div className="max-w-clean mx-auto px-3.5 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-8 lg:pb-14 space-y-5 sm:space-y-6">
         {/* LEVEL 4: MEMBER DASHBOARD VIEW */}
         {activeMemberId && activeTeamId ? (
           memberLoading ? (
@@ -558,33 +555,110 @@ export default function Overview() {
 
             {/* SUBTAB A: ACTION CENTER */}
             {activeSubtab === 'action-center' && (
-              <div className="space-y-6">
-                {/* Featured Workspace Hero Banner */}
-                <div className="rounded-xl bg-[#1F1D2B] text-white overflow-hidden shadow-clean-raised grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_320px] items-center">
-                  <div className="p-6 sm:p-8 space-y-4">
-                    <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-white/10 text-[#C1B7E6]">
+              <div className="space-y-4 sm:space-y-6">
+                {/* 4 Pastel KPI Summary Cards (2x2 compact grid on mobile, 4-col on desktop) */}
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+                  <KpiCard
+                    label="My Tasks"
+                    value={assignedTasks.length}
+                    meta={`${inProgressTasksCount} in progress`}
+                    icon={<SVGFileText className="w-4 h-4" />}
+                    iconBgClass="bg-white/90 text-[#9A6010]"
+                    cardClassName="bg-[#FEF6DF] border-[#F3D98E]/80 rounded-[18px]"
+                    onClick={() => navigate('/projects')}
+                    testId="summary-card-tasks"
+                  />
+                  <KpiCard
+                    label="Teams & Cohorts"
+                    value={myTeams.length}
+                    meta={`${totalMembersCount} total members`}
+                    icon={<SVGUsers className="w-4 h-4" />}
+                    iconBgClass="bg-white/90 text-[#2E5B84]"
+                    cardClassName="bg-[#E6F2FC] border-[#A9CFEF]/80 rounded-[18px]"
+                    onClick={() => navigate('/teams')}
+                    testId="summary-card-teams"
+                  />
+                  <KpiCard
+                    label="Active Projects"
+                    value={myProjects.length}
+                    meta={`${activeProjectsCount} active`}
+                    icon={<SVGFolderKanban className="w-4 h-4" />}
+                    iconBgClass="bg-white/90 text-[#28734B]"
+                    cardClassName="bg-[#EAF7EE] border-[#B8DFC6]/80 rounded-[18px]"
+                    onClick={() => navigate('/projects')}
+                    testId="summary-card-projects"
+                  />
+                  <KpiCard
+                    label="Goals & Milestones"
+                    value={myGoals.length}
+                    meta={`${onTrackGoalsCount} on track`}
+                    icon={<SVGTarget className="w-4 h-4" />}
+                    iconBgClass="bg-white/90 text-[#4E4380]"
+                    cardClassName="bg-[#F2EEFC] border-[#C1B7E6]/80 rounded-[18px]"
+                    onClick={() => navigate('/goals')}
+                    testId="summary-card-goals"
+                  />
+                </div>
+
+                {/* Mobile Horizontal Quick-Action Pill Strip */}
+                <div className="flex lg:hidden gap-2 overflow-x-auto no-scrollbar pb-0.5">
+                  {[
+                    { label: 'Write Update', action: () => navigate('/pulse') },
+                    { label: '+ Assign Work', action: () => setIsAssignModalOpen(true) },
+                    { label: 'Shared Goals', action: () => navigate('/goals') },
+                    { label: 'Highlights', action: () => navigate('/leaderboard') },
+                    { label: 'Team Chat', action: () => navigate('/chat') },
+                    { label: 'Analytics', action: () => navigate('/analytics') },
+                  ].map((pill) => (
+                    <button
+                      key={pill.label}
+                      type="button"
+                      onClick={pill.action}
+                      className="cc-btn-pill shrink-0 min-h-[40px] px-3.5 py-2 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                    >
+                      {pill.label}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Featured Snoozy Workspace Hero & Smart Helper Banner */}
+                <div className="rounded-[20px] bg-gradient-to-br from-[#3B3552] via-[#4E4380] to-[#2E5B84] text-white overflow-hidden shadow-clean-raised grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_320px] items-center">
+                  <div className="p-4 sm:p-6 md:p-8 space-y-3 sm:space-y-4 min-w-0">
+                    <span className="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-semibold bg-white/15 text-[#F3D98E]">
                       {showCoordinatorView ? 'COHORT WORKSPACE' : 'DAILY WORKSPACE'}
                     </span>
-                    <h2 className="text-[20px] sm:text-[24px] font-semibold tracking-tight leading-snug text-white max-w-md">
+                    <h2 className="text-[18px] sm:text-[22px] md:text-[24px] font-semibold tracking-tight leading-snug text-white max-w-md">
                       {showCoordinatorView
                         ? 'Coordinate Teams, Clear Blockers, and Verify Daily Progress'
                         : 'Stay Focused, Log Daily Progress, and Ship Your Milestones'}
                     </h2>
-                    <p className="text-sm font-normal text-slate-300 max-w-md">
+                    <p className="text-xs sm:text-sm font-normal text-white/80 max-w-md">
                       Review open work items, check team timelines, or get instant guidance from AI Copilot.
                     </p>
-                    <div className="flex items-center gap-3 flex-wrap pt-1">
+                    <div className="flex flex-wrap gap-1.5 pt-0.5">
+                      {['What needs my attention?', 'Write standup', 'Team status'].map((prompt) => (
+                        <button
+                          key={prompt}
+                          type="button"
+                          onClick={() => setIsAiDrawerOpen(true)}
+                          className="shrink-0 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 px-3 py-1.5 text-[11px] font-semibold text-white transition-colors cursor-pointer"
+                        >
+                          {prompt}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="flex items-center gap-2.5 sm:gap-3 flex-wrap pt-1">
                       <button
                         type="button"
                         onClick={() => navigate('/pulse')}
-                        className="min-h-[44px] px-5 py-2 rounded-full bg-white text-[#1F1D2B] hover:bg-[#F3D98E] text-sm font-semibold transition-colors"
+                        className="min-h-[44px] px-4 sm:px-5 py-2 rounded-full bg-white text-[#3B3552] hover:bg-[#F3D98E] text-xs sm:text-sm font-semibold transition-colors"
                       >
                         Open Work Activity
                       </button>
                       <button
                         type="button"
                         onClick={() => setIsAiDrawerOpen(true)}
-                        className="min-h-[44px] px-4 py-2 rounded-full bg-white/10 text-white hover:bg-white/20 text-sm font-semibold transition-colors"
+                        className="min-h-[44px] px-4 py-2 rounded-full bg-white/15 text-white hover:bg-white/25 border border-white/20 text-xs sm:text-sm font-semibold transition-colors"
                       >
                         Ask AI Copilot
                       </button>
@@ -597,50 +671,6 @@ export default function Overview() {
                       className="w-full h-56 object-cover object-center"
                     />
                   </div>
-                </div>
-
-                {/* 4 Pastel KPI Summary Cards */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                  <KpiCard
-                    label="My Tasks"
-                    value={assignedTasks.length}
-                    meta={`${inProgressTasksCount} in progress`}
-                    icon={<SVGFileText className="w-4 h-4" />}
-                    iconBgClass="bg-white/90 text-[#9A6010]"
-                    cardClassName="bg-[#FEF6DF] border-[#F3D98E]/80"
-                    onClick={() => navigate('/projects')}
-                    testId="summary-card-tasks"
-                  />
-                  <KpiCard
-                    label="Teams & Cohorts"
-                    value={myTeams.length}
-                    meta={`${totalMembersCount} total members`}
-                    icon={<SVGUsers className="w-4 h-4" />}
-                    iconBgClass="bg-white/90 text-[#2E5B84]"
-                    cardClassName="bg-[#E6F2FC] border-[#A9CFEF]/80"
-                    onClick={() => navigate('/teams')}
-                    testId="summary-card-teams"
-                  />
-                  <KpiCard
-                    label="Active Projects"
-                    value={myProjects.length}
-                    meta={`${activeProjectsCount} active`}
-                    icon={<SVGFolderKanban className="w-4 h-4" />}
-                    iconBgClass="bg-white/90 text-[#28734B]"
-                    cardClassName="bg-[#EAF7EE] border-[#B8DFC6]/80"
-                    onClick={() => navigate('/projects')}
-                    testId="summary-card-projects"
-                  />
-                  <KpiCard
-                    label="Goals & Milestones"
-                    value={myGoals.length}
-                    meta={`${onTrackGoalsCount} on track`}
-                    icon={<SVGTarget className="w-4 h-4" />}
-                    iconBgClass="bg-white/90 text-[#4E4380]"
-                    cardClassName="bg-[#F2EEFC] border-[#C1B7E6]/80"
-                    onClick={() => navigate('/goals')}
-                    testId="summary-card-goals"
-                  />
                 </div>
 
                 {/* Coordinator Intervention Alert (real open blockers in authorized classes) */}
@@ -908,10 +938,16 @@ export default function Overview() {
                   {/* Right Sidebar Rail */}
                   <div className="space-y-5">
                     <CompactCalendarWidget
-                      tasks={assignedTasks}
+                      tasks={allWorkspaceTasks.length > 0 ? allWorkspaceTasks : assignedTasks}
+                      projects={myProjects}
+                      goals={myGoals}
                       onSelectTask={(task) =>
                         navigate(`/projects?projectId=${task.project_id || ''}&taskId=${task.task_id}`)
                       }
+                      onSelectProject={(project) =>
+                        navigate(`/projects?projectId=${project.project_id}`)
+                      }
+                      onSelectGoal={() => navigate('/goals')}
                     />
 
                     {/* AI Work Copilot Launch Card */}
@@ -1018,10 +1054,16 @@ export default function Overview() {
                 </div>
 
                 <CompactCalendarWidget
-                  tasks={assignedTasks}
+                  tasks={allWorkspaceTasks.length > 0 ? allWorkspaceTasks : assignedTasks}
+                  projects={myProjects}
+                  goals={myGoals}
                   onSelectTask={(task) =>
                     navigate(`/projects?projectId=${task.project_id || ''}&taskId=${task.task_id}`)
                   }
+                  onSelectProject={(project) =>
+                    navigate(`/projects?projectId=${project.project_id}`)
+                  }
+                  onSelectGoal={() => navigate('/goals')}
                 />
               </div>
             )}

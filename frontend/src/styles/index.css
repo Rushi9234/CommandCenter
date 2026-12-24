@@ -299,6 +299,162 @@ html.dark {
     border-radius: 2px;
   }
 
+  /* Mobile Responsive Segmented Subtabs & Snoozy Touch Primitives (< 1024px) */
+  .safe-top {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+  .safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .tap-target {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  .cc-mobile-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border-subtle);
+    border-radius: 18px;
+    box-shadow: var(--card-shadow);
+    color: var(--text-primary);
+  }
+
+  .cc-mobile-soft-card {
+    background: var(--well-bg);
+    border: 1px solid var(--well-border);
+    border-radius: 16px;
+    color: var(--text-primary);
+  }
+
+  .cc-btn-accent {
+    background: linear-gradient(135deg, var(--accent) 0%, var(--indigo) 100%);
+    color: #FFFFFF;
+    text-shadow: var(--snz-text-shadow);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 4px 12px rgba(60, 40, 80, 0.20);
+    transition: transform 140ms ease, filter 140ms ease, box-shadow 140ms ease;
+  }
+  .cc-btn-accent:hover {
+    filter: brightness(1.06);
+  }
+  .cc-btn-accent:active {
+    transform: scale(0.98);
+  }
+  .cc-btn-accent:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .cc-btn-pill {
+    background: var(--card-bg);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-primary);
+    border-radius: 9999px;
+    box-shadow: 0 2px 6px rgba(60, 40, 80, 0.08);
+    transition: transform 140ms ease, border-color 140ms ease, background-color 140ms ease;
+  }
+  .cc-btn-pill:hover {
+    border-color: var(--border-strong);
+    background: var(--well-bg);
+  }
+  .cc-btn-pill:active {
+    transform: scale(0.97);
+  }
+
+  .cc-segmented {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    border-radius: 16px;
+    background: var(--well-bg);
+    border: 1px solid var(--well-border);
+    padding: 4px;
+    overflow-x: auto;
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .cc-segmented::-webkit-scrollbar {
+    display: none;
+  }
+  .cc-segmented-btn {
+    position: relative;
+    flex: 1 0 auto;
+    min-width: fit-content;
+    white-space: nowrap;
+    min-height: 36px;
+    padding: 6px 10px;
+    border-radius: 12px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+    cursor: pointer;
+  }
+  .cc-segmented-btn-active {
+    background: var(--card-bg);
+    color: var(--text-primary);
+    font-weight: 700;
+    box-shadow: 0 1px 4px rgba(60, 40, 80, 0.12);
+  }
+
+  @media (max-width: 1023px) {
+    .cc-subtabs {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      gap: 4px;
+      padding: 4px;
+      border-bottom: none;
+      border-radius: 16px;
+      background: var(--well-bg);
+      border: 1px solid var(--well-border);
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .cc-subtabs::-webkit-scrollbar {
+      display: none;
+    }
+    .cc-subtab {
+      flex: 0 0 auto;
+      justify-content: center;
+      padding: 7px 12px;
+      border-radius: 12px;
+      font-size: 12px;
+      min-height: 36px;
+    }
+    .cc-subtab-active {
+      background: var(--card-bg);
+      color: var(--text-primary);
+      box-shadow: 0 1px 4px rgba(60, 40, 80, 0.12);
+    }
+    .cc-subtab-active::after {
+      display: none;
+    }
+  }
+
+  @media (max-width: 639px) {
+    html,
+    body {
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: contain;
+    }
+    .input-field,
+    main input:not([type="checkbox"]):not([type="radio"]),
+    main textarea,
+    main select {
+      font-size: 16px;
+    }
+  }
+
   /* Semantic Icon Wells */
   .cc-icon-well {
     @apply w-8 h-8 rounded-lg grid place-items-center shrink-0;

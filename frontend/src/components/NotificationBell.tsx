@@ -243,7 +243,7 @@ export default function NotificationBell() {
         aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
         aria-haspopup="true"
         aria-expanded={isOpen}
-        className="relative p-1.5 rounded-lg border border-[var(--frame-border)] hover:bg-[var(--frame-hover)] transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-blue-500"
+        className="relative w-9 h-9 sm:w-auto sm:h-auto sm:p-1.5 flex items-center justify-center rounded-full sm:rounded-lg bg-[var(--well-bg)] sm:bg-transparent border border-[var(--border-subtle)] sm:border-[var(--frame-border)] hover:bg-[var(--frame-hover)] transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-blue-500"
       >
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -260,7 +260,7 @@ export default function NotificationBell() {
           <path d="M13.73 21a2 2 0 0 1-3.46 0" />
         </svg>
         {unreadCount > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 flex items-center justify-center rounded-full bg-red-500 text-white text-[10px] font-semibold leading-none">
+          <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 flex items-center justify-center rounded-full bg-rose-600 text-white text-[10px] font-bold leading-none shadow-xs">
             {displayCount}
           </span>
         )}
@@ -268,139 +268,159 @@ export default function NotificationBell() {
 
       <AnimatePresence>
         {isOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.15 }}
-            className="pro-card absolute right-0 mt-2 w-80 sm:w-96 max-w-[calc(100vw-2rem)] max-h-[28rem] overflow-hidden flex flex-col z-50"
-            role="dialog"
-            aria-label="Notifications"
-          >
-            <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200">
-              <h3 className="text-sm font-semibold text-gray-900">Notifications</h3>
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => (showPreferences ? setShowPreferences(false) : openPreferences())}
-                  className="text-xs text-gray-500 hover:text-gray-700"
-                >
-                  {showPreferences ? 'Back' : 'Settings'}
-                </button>
-                {!showPreferences && (
+          <>
+            <div
+              onClick={() => setIsOpen(false)}
+              aria-hidden="true"
+              className="sm:hidden fixed inset-0 bg-[#3B3552]/40 backdrop-blur-[2px] z-40"
+            />
+            <motion.div
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.15 }}
+              className="pro-card max-sm:fixed max-sm:inset-x-2 max-sm:top-[60px] max-sm:bottom-auto max-sm:mt-0 max-sm:w-auto max-sm:max-w-none max-sm:rounded-[22px] max-sm:max-h-[72dvh] max-sm:shadow-2xl max-sm:z-[60] sm:absolute sm:right-0 sm:mt-2 sm:w-96 max-w-[calc(100vw-1rem)] max-h-[28rem] overflow-hidden flex flex-col z-50"
+              role="dialog"
+              aria-label="Notifications"
+            >
+              <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--border-subtle)] gap-2 shrink-0">
+                <h3 className="text-sm sm:text-sm font-bold text-[var(--text-primary)]">Notifications</h3>
+                <div className="flex items-center gap-1.5 sm:gap-2">
                   <button
                     type="button"
-                    onClick={handleMarkAllRead}
-                    disabled={markingAllRead || unreadCount === 0}
-                    className="text-xs text-blue-600 hover:text-blue-700 disabled:opacity-40 disabled:cursor-not-allowed"
+                    onClick={() => (showPreferences ? setShowPreferences(false) : openPreferences())}
+                    className="min-h-[34px] sm:min-h-0 px-2.5 sm:px-2 py-1 rounded-full sm:rounded-md bg-[var(--well-bg)] sm:bg-transparent border border-[var(--well-border)] sm:border-transparent text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
                   >
-                    {markingAllRead ? 'Marking...' : 'Mark all read'}
+                    {showPreferences ? 'Back' : 'Settings'}
                   </button>
-                )}
-              </div>
-            </div>
-
-            {showPreferences ? (
-              <div className="overflow-y-auto p-4 space-y-3">
-                {preferencesLoading && !preferences && (
-                  <div role="status" className="text-sm text-gray-500 text-center py-6">
-                    Loading preferences...
-                  </div>
-                )}
-                {preferencesError && !preferences && (
-                  <div role="alert" className="text-sm text-red-600 text-center py-6">
-                    {preferencesError}
-                  </div>
-                )}
-                {preferences &&
-                  Object.entries(NOTIFICATION_PREFERENCE_LABELS).map(([key, label]) => (
-                    <label key={key} className="flex items-center justify-between text-sm text-gray-700 py-1">
-                      <span>{label}</span>
-                      <input
-                        type="checkbox"
-                        checked={preferences[key] !== false}
-                        disabled={savingPreferenceKey === key}
-                        onChange={() => togglePreference(key)}
-                        aria-label={`${label} notifications`}
-                        className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                      />
-                    </label>
-                  ))}
-              </div>
-            ) : (
-              <div className="overflow-y-auto flex-1">
-                {listLoading && !hasLoadedOnce && (
-                  <div role="status" className="text-sm text-gray-500 text-center py-8">
-                    <div className="spinner w-5 h-5 mx-auto mb-2"></div>
-                    Loading notifications...
-                  </div>
-                )}
-
-                {listError && !hasLoadedOnce && (
-                  <div role="alert" className="text-sm text-center py-8 px-4">
-                    <p className="text-red-600 mb-2">{listError}</p>
-                    <button type="button" onClick={loadNotifications} className="btn-secondary text-xs">
-                      Retry
-                    </button>
-                  </div>
-                )}
-
-                {hasLoadedOnce && notifications.length === 0 && (
-                  <div className="text-sm text-gray-500 text-center py-8">You're all caught up -- no notifications yet.</div>
-                )}
-
-                {hasLoadedOnce && listError && (
-                  <div role="alert" className="text-xs text-red-600 text-center py-2 px-4 border-b border-gray-100">
-                    Failed to refresh. Showing the last known notifications.
-                  </div>
-                )}
-
-                {notifications.map((notification) => {
-                  const isUnread = !notification.read_at;
-                  const destination = getNotificationDestination(notification);
-                  return (
-                    <div
-                      key={notification.notification_id}
-                      role={destination ? 'button' : undefined}
-                      tabIndex={destination ? 0 : undefined}
-                      onClick={destination ? () => handleNotificationClick(notification) : undefined}
-                      onKeyDown={destination ? (e) => handleNotificationKeyDown(e, notification) : undefined}
-                      aria-label={destination ? `${notification.title}. ${isUnread ? 'Unread. ' : ''}Open` : undefined}
-                      className={`px-4 py-3 border-b border-gray-100 last:border-b-0 ${isUnread ? 'bg-blue-50/50' : ''} ${
-                        destination ? 'cursor-pointer hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-500' : ''
-                      }`}
+                  {!showPreferences && (
+                    <button
+                      type="button"
+                      onClick={handleMarkAllRead}
+                      disabled={markingAllRead || unreadCount === 0}
+                      className="min-h-[34px] sm:min-h-0 px-2.5 sm:px-2 py-1 rounded-full sm:rounded-md bg-[var(--accent-soft)] sm:bg-transparent text-xs font-semibold text-[var(--accent)] hover:underline disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                     >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2">
-                            {isUnread && <span className="w-2 h-2 rounded-full bg-blue-600 flex-shrink-0" aria-hidden="true" />}
-                            <p className="text-sm font-medium text-gray-900 truncate">{notification.title}</p>
-                          </div>
-                          <p className="text-xs text-gray-600 mt-0.5">{notification.message}</p>
-                          <p className="text-[11px] text-gray-500 mt-1">
-                            {formatISTDateTime(notification.created_at)}
-                          </p>
-                        </div>
-                        {isUnread && (
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleMarkRead(notification.notification_id);
-                            }}
-                            disabled={markingReadId === notification.notification_id}
-                            className="text-[11px] text-blue-600 hover:text-blue-700 disabled:opacity-40 flex-shrink-0"
-                          >
-                            Mark read
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
+                      {markingAllRead ? 'Marking...' : 'Mark all read'}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setIsOpen(false)}
+                    aria-label="Close notifications"
+                    className="sm:hidden w-8 h-8 rounded-full bg-[var(--well-bg)] border border-[var(--well-border)] flex items-center justify-center text-[var(--text-primary)] shrink-0"
+                  >
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                      <path d="M18 6L6 18M6 6l12 12" />
+                    </svg>
+                  </button>
+                </div>
               </div>
-            )}
-          </motion.div>
+
+              {showPreferences ? (
+                <div className="overflow-y-auto p-3.5 sm:p-4 space-y-2.5 sm:space-y-3">
+                  {preferencesLoading && !preferences && (
+                    <div role="status" className="text-sm text-gray-500 text-center py-6">
+                      Loading preferences...
+                    </div>
+                  )}
+                  {preferencesError && !preferences && (
+                    <div role="alert" className="text-sm text-red-600 text-center py-6">
+                      {preferencesError}
+                    </div>
+                  )}
+                  {preferences &&
+                    Object.entries(NOTIFICATION_PREFERENCE_LABELS).map(([key, label]) => (
+                      <label
+                        key={key}
+                        className="flex items-center justify-between gap-3 text-xs sm:text-sm font-medium text-[var(--text-primary)] px-3 py-2.5 sm:px-0 sm:py-1 rounded-xl sm:rounded-none bg-[var(--well-bg)] sm:bg-transparent border border-[var(--well-border)] sm:border-transparent min-h-[44px] sm:min-h-0 cursor-pointer"
+                      >
+                        <span>{label}</span>
+                        <input
+                          type="checkbox"
+                          checked={preferences[key] !== false}
+                          disabled={savingPreferenceKey === key}
+                          onChange={() => togglePreference(key)}
+                          aria-label={`${label} notifications`}
+                          className="h-5 w-5 sm:h-4 sm:w-4 rounded border-gray-300 text-indigo-600 accent-indigo-600 focus:ring-blue-500 shrink-0"
+                        />
+                      </label>
+                    ))}
+                </div>
+              ) : (
+                <div className="overflow-y-auto flex-1">
+                  {listLoading && !hasLoadedOnce && (
+                    <div role="status" className="text-sm text-gray-500 text-center py-8">
+                      <div className="spinner w-5 h-5 mx-auto mb-2"></div>
+                      Loading notifications...
+                    </div>
+                  )}
+
+                  {listError && !hasLoadedOnce && (
+                    <div role="alert" className="text-sm text-center py-8 px-4">
+                      <p className="text-red-600 mb-2">{listError}</p>
+                      <button type="button" onClick={loadNotifications} className="btn-secondary text-xs">
+                        Retry
+                      </button>
+                    </div>
+                  )}
+
+                  {hasLoadedOnce && notifications.length === 0 && (
+                    <div className="text-sm text-gray-500 text-center py-8">You're all caught up -- no notifications yet.</div>
+                  )}
+
+                  {hasLoadedOnce && listError && (
+                    <div role="alert" className="text-xs text-red-600 text-center py-2 px-4 border-b border-gray-100">
+                      Failed to refresh. Showing the last known notifications.
+                    </div>
+                  )}
+
+                  {notifications.map((notification) => {
+                    const isUnread = !notification.read_at;
+                    const destination = getNotificationDestination(notification);
+                    return (
+                      <div
+                        key={notification.notification_id}
+                        role={destination ? 'button' : undefined}
+                        tabIndex={destination ? 0 : undefined}
+                        onClick={destination ? () => handleNotificationClick(notification) : undefined}
+                        onKeyDown={destination ? (e) => handleNotificationKeyDown(e, notification) : undefined}
+                        aria-label={destination ? `${notification.title}. ${isUnread ? 'Unread. ' : ''}Open` : undefined}
+                        className={`px-4 py-3.5 sm:py-3 border-b border-[var(--border-subtle)] last:border-b-0 transition-colors ${isUnread ? 'bg-[var(--accent-soft)]' : ''} ${
+                          destination ? 'cursor-pointer hover:bg-[var(--well-bg)] focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-500' : ''
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2.5">
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2">
+                              {isUnread && <span className="w-2 h-2 rounded-full bg-[var(--accent)] flex-shrink-0" aria-hidden="true" />}
+                              <p className="text-[13px] sm:text-sm font-semibold text-[var(--text-primary)] truncate">{notification.title}</p>
+                            </div>
+                            <p className="text-xs text-[var(--text-secondary)] mt-0.5 leading-snug">{notification.message}</p>
+                            <p className="text-[11px] text-[var(--text-muted)] mt-1">
+                              {formatISTDateTime(notification.created_at)}
+                            </p>
+                          </div>
+                          {isUnread && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleMarkRead(notification.notification_id);
+                              }}
+                              disabled={markingReadId === notification.notification_id}
+                              className="min-h-[32px] px-2.5 py-1 rounded-full bg-white border border-[var(--border-subtle)] text-[11px] font-semibold text-[var(--accent)] hover:bg-[var(--well-bg)] disabled:opacity-40 flex-shrink-0 cursor-pointer"
+                            >
+                              Mark read
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </motion.div>
+          </>
         )}
       </AnimatePresence>
     </div>

@@ -322,7 +322,7 @@ export default function Chat() {
   });
 
   return (
-    <div className="flex h-[calc(100vh-3.5rem)] overflow-hidden bg-white border-t border-slate-200/60">
+    <div className="flex h-[calc(100dvh-3.5rem-68px)] lg:h-[calc(100vh-3.5rem)] overflow-hidden bg-white border-t border-slate-200/60">
       <div aria-live="polite" role="status" className="sr-only">
         {announcement}
       </div>

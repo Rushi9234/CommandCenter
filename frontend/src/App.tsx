@@ -72,12 +72,55 @@ export function ProtectedLayoutWithWalkthrough({ children }: { children: React.R
   }, [mobileSidebarOpen]);
 
   const mobileNavItems = [
-    { path: '/overview', label: 'Overview' },
+    { path: '/overview', label: 'Home' },
+    { path: '/pulse', label: 'Updates' },
+    { path: '/projects', label: 'Board' },
     { path: '/teams', label: 'Teams' },
-    { path: '/projects', label: 'Projects' },
-    { path: '/help', label: 'SOS' },
-    { path: '/profile', label: 'Settings' },
+    { path: '/help', label: 'Help' },
   ];
+
+  const renderMobileNavIcon = (path: string, active: boolean) => {
+    const stroke = active ? 2.2 : 1.9;
+    switch (path) {
+      case '/overview':
+        return (
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round">
+            <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z" />
+          </svg>
+        );
+      case '/pulse':
+        return (
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round">
+            <path d="M22 12h-4l-3 7-6-14-3 7H2" />
+          </svg>
+        );
+      case '/projects':
+        return (
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round">
+            <rect x="3" y="4" width="5" height="16" rx="1.4" />
+            <rect x="10" y="4" width="5" height="11" rx="1.4" />
+            <rect x="17" y="4" width="4" height="14" rx="1.4" />
+          </svg>
+        );
+      case '/teams':
+        return (
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+            <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+          </svg>
+        );
+      default:
+        return (
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="12" cy="12" r="9" />
+            <circle cx="12" cy="12" r="3.5" />
+            <path d="M4.9 4.9l4.3 4.3M14.8 14.8l4.3 4.3M19.1 4.9l-4.3 4.3M9.2 14.8l-4.3 4.3" />
+          </svg>
+        );
+    }
+  };
 
   return (
     <div className="cc-frame cc-shell-root min-h-screen flex flex-col lg:flex-row">
@@ -105,24 +148,29 @@ export function ProtectedLayoutWithWalkthrough({ children }: { children: React.R
           </Suspense>
         </main>
         <nav
-          className="lg:hidden fixed bottom-0 left-0 right-0 h-16 bg-white border-t border-slate-200 flex items-center justify-around px-1 z-40"
+          className="lg:hidden fixed bottom-0 left-0 right-0 h-[68px] safe-bottom bg-white dark:bg-[#1E1A2D] border-t border-[var(--border-subtle)] flex items-center justify-around px-2 z-40 shadow-[0_-4px_20px_rgba(59,53,82,0.10)]"
+          style={{ backgroundColor: 'var(--card-bg)' }}
           aria-label="Mobile bottom navigation"
         >
           {mobileNavItems.map((item) => {
             const active =
               location.pathname === item.path ||
               (item.path === '/overview' && location.pathname.startsWith('/overview')) ||
-              (item.path === '/teams' && location.pathname.startsWith('/teams'));
+              (item.path === '/teams' && (location.pathname.startsWith('/teams') || location.pathname.startsWith('/classes')));
             return (
               <button
                 key={item.path}
                 type="button"
                 onClick={() => navigate(item.path)}
-                className={`flex-1 min-h-[44px] flex flex-col items-center justify-center px-1.5 py-2 rounded-lg text-[11px] font-medium transition-colors ${
-                  active ? 'text-blue-600 font-semibold' : 'text-slate-500'
+                aria-current={active ? 'page' : undefined}
+                className={`relative flex-1 h-[52px] flex flex-col items-center justify-center gap-0.5 px-1.5 rounded-2xl text-[10.5px] transition-all cursor-pointer ${
+                  active
+                    ? 'bg-[var(--indigo-soft)] text-[var(--indigo)] font-bold shadow-xs'
+                    : 'text-[var(--text-muted)] font-semibold hover:text-[var(--text-primary)]'
                 }`}
               >
-                {item.label}
+                {renderMobileNavIcon(item.path, active)}
+                <span className="leading-none">{item.label}</span>
               </button>
             );
           })}

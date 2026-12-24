@@ -85,12 +85,18 @@ export default function ContextualQuickGuide({ pageKey }: { pageKey: QuickGuideP
       </button>
 
       {open && (
-        <div
-          role="region"
-          aria-label={content.heading}
-          data-testid={`quick-guide-panel-${pageKey}`}
-          className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl border border-slate-200 bg-white shadow-2xl p-4 z-40 text-left"
-        >
+        <>
+          <div
+            onClick={handleClose}
+            aria-hidden="true"
+            className="fixed inset-0 bg-[#3B3552]/35 backdrop-blur-[1px] z-[55] sm:hidden"
+          />
+          <div
+            role="region"
+            aria-label={content.heading}
+            data-testid={`quick-guide-panel-${pageKey}`}
+            className="fixed inset-x-3 bottom-20 max-h-[75dvh] overflow-y-auto z-[60] sm:inset-x-auto sm:bottom-auto sm:max-h-none sm:overflow-visible sm:absolute sm:right-0 sm:top-full sm:mt-2 sm:w-96 sm:z-40 rounded-2xl border border-slate-200 bg-white shadow-2xl p-4 text-left"
+          >
           <div className="flex items-start justify-between gap-2 pb-2.5 border-b border-slate-100">
             <div>
               <h3 className="text-sm font-bold text-slate-900">{content.heading}</h3>
@@ -125,6 +131,7 @@ export default function ContextualQuickGuide({ pageKey }: { pageKey: QuickGuideP
             </button>
           </div>
         </div>
+        </>
       )}
     </div>
   );

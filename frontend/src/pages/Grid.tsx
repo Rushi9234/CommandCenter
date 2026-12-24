@@ -83,9 +83,9 @@ export default function Grid() {
 
   return (
     <div className="min-h-full text-[#3B3552] pb-12">
-      <div className="max-w-clean mx-auto px-6 sm:px-8 py-6 space-y-6">
+      <div className="max-w-clean mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-5 sm:space-y-6">
         {/* HERO BANNER & PERIOD SELECTOR */}
-        <div className="rounded-xl bg-[#1F1D2B] p-6 text-white shadow-clean-raised relative overflow-hidden">
+        <div className="rounded-[20px] bg-gradient-to-br from-[#3B3552] via-[#4E4380] to-[#2E5B84] p-4 sm:p-6 text-white shadow-clean-raised relative overflow-hidden">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="space-y-1.5">
               <div className="inline-flex items-center gap-1.5 text-[#F3D98E] text-xs font-semibold uppercase tracking-wider">
@@ -112,7 +112,7 @@ export default function Grid() {
           </div>
 
           {/* Integrated Period Tabs */}
-          <div className="mt-5 pt-4 border-t border-white/10 flex items-center flex-wrap gap-2">
+          <div className="mt-4 sm:mt-5 pt-3.5 sm:pt-4 border-t border-white/15 flex items-center gap-2 overflow-x-auto no-scrollbar flex-nowrap sm:flex-wrap">
             {PERIOD_OPTIONS.map((opt) => {
               const isActive = activePeriod === opt.id;
               return (
@@ -138,35 +138,35 @@ export default function Grid() {
           {/* MAIN AREA */}
           <div className="lg:col-span-8 space-y-6">
             {/* SUMMARY METRICS ROW */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="grid grid-cols-3 gap-2 sm:gap-4">
               {/* Metric 1 */}
-              <div className="rounded-xl border border-[#A9CFEF]/80 bg-[#E6F2FC] p-5 flex items-center justify-between shadow-clean-raised">
-                <div>
-                  <div className="text-xs font-semibold text-[#2E5B84] uppercase tracking-wider">Active Contributors</div>
-                  <div className="text-[28px] font-semibold text-[#3B3552] mt-1 leading-none">{loading ? '...' : activeContributorsCount}</div>
-                  <div className="text-xs text-[#2E5B84] mt-1">Team members with activity</div>
+              <div className="rounded-[18px] border border-[#A9CFEF]/80 bg-[#E6F2FC] p-3 sm:p-5 flex items-center justify-between gap-2 shadow-clean-raised">
+                <div className="min-w-0">
+                  <div className="text-[10px] sm:text-xs font-semibold text-[#2E5B84] uppercase tracking-wider leading-tight">Active Contributors</div>
+                  <div className="text-[20px] sm:text-[28px] font-semibold text-[#3B3552] mt-1 leading-none">{loading ? '...' : activeContributorsCount}</div>
+                  <div className="hidden sm:block text-xs text-[#2E5B84] mt-1">Team members with activity</div>
                 </div>
-                <img src="/illustrations/team-hub.png" alt="" aria-hidden="true" className="w-12 h-12 object-contain shrink-0" />
+                <img src="/illustrations/team-hub.png" alt="" aria-hidden="true" className="hidden sm:block w-12 h-12 object-contain shrink-0" />
               </div>
 
               {/* Metric 2 */}
-              <div className="rounded-xl border border-[#F3D98E]/80 bg-[#FEF6DF] p-5 flex items-center justify-between shadow-clean-raised">
-                <div>
-                  <div className="text-xs font-semibold text-[#9A6010] uppercase tracking-wider">Active Streaks</div>
-                  <div className="text-[28px] font-semibold text-[#3B3552] mt-1 leading-none">{loading ? '...' : activeStreaksCount}</div>
-                  <div className="text-xs text-[#9A6010] mt-1">Members with 3+ day streak</div>
+              <div className="rounded-[18px] border border-[#F3D98E]/80 bg-[#FEF6DF] p-3 sm:p-5 flex items-center justify-between gap-2 shadow-clean-raised">
+                <div className="min-w-0">
+                  <div className="text-[10px] sm:text-xs font-semibold text-[#9A6010] uppercase tracking-wider leading-tight">Active Streaks</div>
+                  <div className="text-[20px] sm:text-[28px] font-semibold text-[#3B3552] mt-1 leading-none">{loading ? '...' : activeStreaksCount}</div>
+                  <div className="hidden sm:block text-xs text-[#9A6010] mt-1">Members with 3+ day streak</div>
                 </div>
-                <img src="/illustrations/card-daily-log.png" alt="" aria-hidden="true" className="w-12 h-12 object-contain shrink-0" />
+                <img src="/illustrations/card-daily-log.png" alt="" aria-hidden="true" className="hidden sm:block w-12 h-12 object-contain shrink-0" />
               </div>
 
               {/* Metric 3 */}
-              <div className="rounded-xl border border-[#B8DFC6]/80 bg-[#EAF7EE] p-5 flex items-center justify-between shadow-clean-raised">
-                <div>
-                  <div className="text-xs font-semibold text-[#28734B] uppercase tracking-wider">Avg Impact Score</div>
-                  <div className="text-[28px] font-semibold text-[#3B3552] mt-1 leading-none">{loading ? '...' : avgImpactScore}</div>
-                  <div className="text-xs text-[#28734B] mt-1">Mean score for period</div>
+              <div className="rounded-[18px] border border-[#B8DFC6]/80 bg-[#EAF7EE] p-3 sm:p-5 flex items-center justify-between gap-2 shadow-clean-raised">
+                <div className="min-w-0">
+                  <div className="text-[10px] sm:text-xs font-semibold text-[#28734B] uppercase tracking-wider leading-tight">Avg Impact Score</div>
+                  <div className="text-[20px] sm:text-[28px] font-semibold text-[#3B3552] mt-1 leading-none">{loading ? '...' : avgImpactScore}</div>
+                  <div className="hidden sm:block text-xs text-[#28734B] mt-1">Mean score for period</div>
                 </div>
-                <img src="/illustrations/card-analytics.png" alt="" aria-hidden="true" className="w-12 h-12 object-contain shrink-0" />
+                <img src="/illustrations/card-analytics.png" alt="" aria-hidden="true" className="hidden sm:block w-12 h-12 object-contain shrink-0" />
               </div>
             </div>
 

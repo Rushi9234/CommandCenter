@@ -673,13 +673,13 @@ export default function Profile() {
     settingsTab === 'all' || settingsTab === section;
 
   return (
-    <div className="max-w-clean mx-auto px-6 sm:px-8 py-6 space-y-6">
+    <div className="max-w-clean mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-5 sm:space-y-6">
       {/* Settings Header Banner */}
-      <div className="rounded-xl bg-[#1F1D2B] p-6 text-white shadow-clean-raised flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="rounded-[20px] bg-gradient-to-br from-[#3B3552] via-[#4E4380] to-[#2E5B84] p-4 sm:p-6 text-white shadow-clean-raised flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-[#F3D98E]">Workspace Preferences</p>
-          <h1 className="text-[28px] font-semibold text-white tracking-tight leading-tight mt-1">Account &amp; Workspace Settings</h1>
-          <p className="text-sm text-slate-300 mt-1">
+          <h1 className="text-[22px] sm:text-[28px] font-semibold text-white tracking-tight leading-tight mt-1">Account &amp; Workspace Settings</h1>
+          <p className="text-xs sm:text-sm text-white/80 mt-1">
             Manage your profile identity, active devices, verified connectors, and notification categories.
           </p>
         </div>
@@ -751,7 +751,7 @@ export default function Profile() {
           <img src="/illustrations/hero-workspace.png" alt="" aria-hidden="true" className="hidden sm:block h-20 w-auto object-contain rounded-xl bg-white/85 p-1 border border-[#A9CFEF]/70" />
         </div>
 
-        <div className="px-6 pb-6 pt-0 relative">
+        <div className="px-4 sm:px-6 pb-5 sm:pb-6 pt-0 relative">
           <div className="flex flex-col sm:flex-row items-center sm:items-end gap-5 pt-3 mb-4">
             {/* Avatar with Hover Change Overlay */}
             <div className="relative group -mt-14 shrink-0">

@@ -8,6 +8,7 @@ import Avatar from '../components/common/Avatar';
 import AvatarGroup from '../components/common/AvatarGroup';
 import SearchField from '../components/common/SearchField';
 import StatusBadge from '../components/common/StatusBadge';
+import { MobileSegmentedTabs } from '../components/common/MobileUI';
 
 interface Toast {
   id: string;
@@ -33,6 +34,7 @@ export default function Teams() {
   const [teams, setTeams] = useState<any[]>([]);
   const [allTeams, setAllTeams] = useState<any[]>([]);
   const [invites, setInvites] = useState<any[]>([]);
+  const [mobileTeamTab, setMobileTeamTab] = useState<'overview' | 'people'>('overview');
   const [joinRequests, setJoinRequests] = useState<any[]>([]);
   const [selectedTeam, setSelectedTeam] = useState<any>(null);
   const [teamTasks, setTeamTasks] = useState<any[]>([]);
@@ -813,7 +815,7 @@ export default function Teams() {
 
       {/* Header */}
       <div className="bg-white border-b border-slate-200/80">
-        <div className="max-w-clean mx-auto px-6 sm:px-8 py-6">
+        <div className="max-w-clean mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-4">
               <img
@@ -911,12 +913,12 @@ export default function Teams() {
         </motion.div>
       )}
 
-      <div className="max-w-clean mx-auto px-6 sm:px-8 py-6">
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-          {/* Teams List */}
+      <div className="max-w-clean mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6">
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 sm:gap-6">
+          {/* Teams List (horizontal chip strip on mobile, sidebar list on desktop) */}
           <div className="lg:col-span-1">
-            <div className="cc-card-clean p-4">
-              <h2 className="text-sm font-semibold text-slate-900 mb-3">Your Teams ({teams.length})</h2>
+            <div className="cc-card-clean p-3.5 sm:p-4">
+              <h2 className="text-sm font-semibold text-slate-900 mb-2.5 sm:mb-3">Your Teams ({teams.length})</h2>
               {teams.length > 5 && (
                 <div className="mb-3">
                   <input
@@ -928,7 +930,7 @@ export default function Teams() {
                   />
                 </div>
               )}
-              <div className="space-y-2 max-h-[480px] overflow-y-auto pr-1">
+              <div className="flex lg:block gap-2 lg:gap-0 lg:space-y-2 overflow-x-auto lg:overflow-x-visible lg:max-h-[480px] lg:overflow-y-auto no-scrollbar pb-1 lg:pb-0 lg:pr-1">
                 <AnimatePresence>
                   {teams
                     .filter((t) => !sidebarTeamSearch.trim() || t.team_name.toLowerCase().includes(sidebarTeamSearch.toLowerCase().trim()))
@@ -939,10 +941,10 @@ export default function Teams() {
                         animate={{ opacity: 1, x: 0 }}
                         transition={{ delay: index * 0.02 }}
                         onClick={() => selectTeam(team)}
-                        className={`w-full text-left p-3 rounded-xl transition-all min-h-[44px] ${
+                        className={`shrink-0 lg:shrink min-w-[170px] lg:min-w-0 lg:w-full text-left p-3 rounded-2xl lg:rounded-xl transition-all min-h-[44px] ${
                           selectedTeam?.team_id === team.team_id
                             ? 'bg-[#E6F2FC] border border-[#2E5B84] font-semibold'
-                            : 'hover:bg-slate-50 border border-transparent'
+                            : 'bg-[var(--well-bg)] lg:bg-transparent hover:bg-slate-50 border border-transparent'
                         }`}
                       >
                         <div className="font-semibold text-slate-900 text-sm flex items-center gap-2 truncate">
@@ -992,10 +994,26 @@ export default function Teams() {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.3 }}
-                className="space-y-6"
+                className="space-y-4 sm:space-y-6"
               >
+                {/* Mobile Team Section Segmented Switch (< lg) */}
+                <div className="lg:hidden">
+                  <MobileSegmentedTabs<'overview' | 'people'>
+                    active={mobileTeamTab}
+                    onChange={setMobileTeamTab}
+                    tabs={[
+                      { id: 'overview', label: 'Workspace & Work' },
+                      {
+                        id: 'people',
+                        label: 'Members & Join',
+                        count: joinRequests.length > 0 ? joinRequests.length : teamMembers.length,
+                      },
+                    ]}
+                  />
+                </div>
+
                 {/* Team Info */}
-                <div className="cc-card-clean p-6">
+                <div className={`cc-card-clean p-4 sm:p-6 ${mobileTeamTab !== 'overview' ? 'max-lg:hidden' : ''}`}>
                   <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                     <div className="flex-1">
                       <div className="flex items-center gap-2 flex-wrap">
@@ -1087,7 +1105,7 @@ export default function Teams() {
 
                 {/* Sub-Teams list for Classrooms */}
                 {selectedTeam.team_type === 'classroom' && subTeams.length > 0 && (
-                  <div className="cc-card-clean p-6">
+                  <div className={`cc-card-clean p-4 sm:p-6 ${mobileTeamTab !== 'overview' ? 'max-lg:hidden' : ''}`}>
                     <h3 className="text-[20px] font-semibold text-slate-900 mb-1">
                       Sub-Teams in {selectedTeam.team_name} ({subTeams.length})
                     </h3>
@@ -1126,7 +1144,7 @@ export default function Teams() {
 
                 {/* Team Tasks / Assigned Work */}
                 {teamTasks.length > 0 && (
-                  <div className="cc-card-clean p-6" data-testid="team-tasks-section">
+                  <div className={`cc-card-clean p-4 sm:p-6 ${mobileTeamTab !== 'overview' ? 'max-lg:hidden' : ''}`} data-testid="team-tasks-section">
                     <h3 className="text-[20px] font-semibold text-slate-900 mb-1">Team Tasks &amp; Assigned Work</h3>
                     <p className="text-xs font-normal text-slate-500 mb-4">Active work items assigned to this team.</p>
                     <div className="space-y-3">
@@ -1191,7 +1209,7 @@ export default function Teams() {
                 </div>
 
                 {/* Members Section */}
-                <div className="cc-card-clean p-6">
+                <div className={`cc-card-clean p-4 sm:p-6 ${mobileTeamTab !== 'people' ? 'max-lg:hidden' : ''}`}>
                   <h3 className="text-[20px] font-semibold text-slate-900 mb-4">Team Members</h3>
 
                   {/* Pending Join Requests */}
@@ -1216,18 +1234,18 @@ export default function Teams() {
                                   {requesterHandle && <div className="text-xs font-normal text-slate-500">@{requesterHandle}</div>}
                                 </div>
                               </div>
-                              <div className="flex gap-2">
+                              <div className="grid grid-cols-2 sm:flex gap-2 w-full sm:w-auto">
                                 <button
                                   onClick={() => handleApproveJoinRequest(request.request_id)}
                                   disabled={actionLoading[`approve-${request.request_id}`]}
-                                  className="min-h-[44px] text-emerald-700 hover:bg-emerald-50 text-xs font-semibold px-4 border border-emerald-200 rounded-full disabled:opacity-50"
+                                  className="min-h-[44px] bg-emerald-600 text-white hover:bg-emerald-700 text-xs font-semibold px-4 rounded-xl sm:rounded-full disabled:opacity-50"
                                 >
                                   {actionLoading[`approve-${request.request_id}`] ? 'Approving...' : 'Approve'}
                                 </button>
                                 <button
                                   onClick={() => handleRejectJoinRequest(request.request_id)}
                                   disabled={actionLoading[`reject-${request.request_id}`]}
-                                  className="min-h-[44px] text-rose-700 hover:bg-rose-50 text-xs font-semibold px-4 border border-rose-200 rounded-full disabled:opacity-50"
+                                  className="min-h-[44px] text-rose-700 bg-rose-50/70 hover:bg-rose-100 text-xs font-semibold px-4 border border-rose-200 rounded-xl sm:rounded-full disabled:opacity-50"
                                 >
                                   {actionLoading[`reject-${request.request_id}`] ? 'Rejecting...' : 'Reject'}
                                 </button>

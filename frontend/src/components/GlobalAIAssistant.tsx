@@ -233,7 +233,7 @@ export default function GlobalAIAssistant() {
             return next;
           });
         }}
-        className="fixed bottom-20 right-4 lg:bottom-5 lg:right-5 z-[70] flex h-12 w-12 lg:h-14 lg:w-14 items-center justify-center rounded-full bg-gradient-to-br from-purple-600 to-blue-600 text-lg lg:text-xl text-white shadow-lg shadow-purple-600/25 transition-transform hover:scale-105"
+        className="hidden lg:flex fixed bottom-5 right-5 z-[45] h-13 w-13 items-center justify-center rounded-full bg-gradient-to-br from-purple-600 to-blue-600 text-xl text-white shadow-lg shadow-purple-600/25 transition-transform hover:scale-105"
         aria-label={open ? 'Close AI assistant' : 'Open AI assistant'}
         title="CommandCenter AI"
       >
