@@ -28,6 +28,7 @@ jobs:
 
     env:
       NODE_ENV: test
+      TZ: UTC
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/commandcenter_test
       JWT_SECRET: ci-test-only-jwt-secret-not-used-outside-this-workflow
       AUTO_VERIFY: 'true'

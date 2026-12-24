@@ -88,7 +88,7 @@ const poolMax = process.env.DB_POOL_MAX ? parseInt(process.env.DB_POOL_MAX, 10) 
 
 export const pgPool = new Pool({
   connectionString: process.env.DATABASE_URL || process.env.POSTGRES_URL,
-  options: `-c timezone=${APP_TIMEZONE}`,
+  options: '-c timezone=UTC',
   max: poolMax,
   idleTimeoutMillis: 15000,
   connectionTimeoutMillis: 20000,

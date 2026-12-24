@@ -8,7 +8,7 @@ import { APP_TIMEZONE } from '../../src/common/timezone';
 // commandcenter_test.
 export const testPool = new Pool({
   connectionString: process.env.DATABASE_URL,
-  options: `-c timezone=${APP_TIMEZONE}`,
+  options: '-c timezone=UTC',
 });
 
 // `notifications` was previously omitted here even though it has a FK to

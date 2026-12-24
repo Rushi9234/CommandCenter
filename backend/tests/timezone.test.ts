@@ -1,6 +1,16 @@
 import { pgPool } from '../src/utils/database';
 import { testPool, resetDatabase, closeTestPool } from './utils/db';
-import { APP_TIMEZONE, getLocalCalendarDate, getLocalTimeString, formatSqlDate } from '../src/common/timezone';
+import {
+  APP_TIMEZONE,
+  APP_CALENDAR_DATE_SQL,
+  istDateFromTimestamp,
+  istDateFromTimestamptz,
+  utcTimestampAtIstDateStart,
+  timestamptzAtIstDateStart,
+  getLocalCalendarDate,
+  getLocalTimeString,
+  formatSqlDate,
+} from '../src/common/timezone';
 
 describe('BUG-04: Timezone Policy (IST Midnight & Session Alignment)', () => {
   afterAll(async () => {
@@ -37,22 +47,46 @@ describe('BUG-04: Timezone Policy (IST Midnight & Session Alignment)', () => {
   });
 
   describe('PostgreSQL session timezone alignment', () => {
-    it('configures pgPool and testPool session timezone to APP_TIMEZONE (Asia/Kolkata)', async () => {
+    it('configures pgPool and testPool session timezone to UTC', async () => {
       const appRes = await pgPool.query('SHOW timezone');
-      expect(appRes.rows[0].TimeZone).toBe(APP_TIMEZONE);
+      expect(appRes.rows[0].TimeZone).toBe('UTC');
 
       const testRes = await testPool.query('SHOW timezone');
-      expect(testRes.rows[0].TimeZone).toBe(APP_TIMEZONE);
+      expect(testRes.rows[0].TimeZone).toBe('UTC');
     });
 
-    it('evaluates CURRENT_DATE in PostgreSQL identically to APP_TIMEZONE local calendar date', async () => {
+    it('evaluates APP_CALENDAR_DATE_SQL in PostgreSQL identically to APP_TIMEZONE local calendar date', async () => {
       const res = await pgPool.query(
-        `SELECT to_char(CURRENT_DATE, 'YYYY-MM-DD') AS db_today,
+        `SELECT to_char(${APP_CALENDAR_DATE_SQL}, 'YYYY-MM-DD') AS db_today,
                 to_char((CURRENT_TIMESTAMP AT TIME ZONE $1)::date, 'YYYY-MM-DD') AS tz_today`,
         [APP_TIMEZONE]
       );
       expect(res.rows[0].db_today).toBe(res.rows[0].tz_today);
       expect(res.rows[0].db_today).toBe(getLocalCalendarDate());
+    });
+
+    it('buckets TIMESTAMP and TIMESTAMPTZ values across midnight IST (18:29:59Z vs 18:30:00Z) and 00:00-05:30 UTC under UTC session', async () => {
+      const res = await pgPool.query(
+        `WITH sample(ts_utc, tstz_utc) AS (
+           VALUES
+             ('2026-11-23 18:29:59'::timestamp, '2026-11-23 18:29:59+00'::timestamptz),
+             ('2026-11-23 18:30:00'::timestamp, '2026-11-23 18:30:00+00'::timestamptz),
+             ('2026-11-24 03:15:00'::timestamp, '2026-11-24 03:15:00+00'::timestamptz)
+         )
+         SELECT
+           to_char(${istDateFromTimestamp('ts_utc')}, 'YYYY-MM-DD') AS ts_ist_date,
+           to_char(${istDateFromTimestamptz('tstz_utc')}, 'YYYY-MM-DD') AS tstz_ist_date,
+           (ts_utc >= ${utcTimestampAtIstDateStart("'2026-11-24'::date")}) AS ts_in_nov24_ist,
+           (tstz_utc >= ${timestamptzAtIstDateStart("'2026-11-24'::date")}) AS tstz_in_nov24_ist
+         FROM sample
+         ORDER BY ts_utc ASC`
+      );
+
+      expect(res.rows).toEqual([
+        { ts_ist_date: '2026-11-23', tstz_ist_date: '2026-11-23', ts_in_nov24_ist: false, tstz_in_nov24_ist: false },
+        { ts_ist_date: '2026-11-24', tstz_ist_date: '2026-11-24', ts_in_nov24_ist: true, tstz_in_nov24_ist: true },
+        { ts_ist_date: '2026-11-24', tstz_ist_date: '2026-11-24', ts_in_nov24_ist: true, tstz_in_nov24_ist: true },
+      ]);
     });
   });
 });

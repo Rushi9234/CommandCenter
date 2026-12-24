@@ -1,4 +1,5 @@
 import { PoolClient } from 'pg';
+import { istDateFromTimestamp } from '../../common/timezone';
 import { ConflictError, NotFoundError } from '../../common/errors';
 import { query, queryOne, withTransaction } from '../../db/client';
 import { assertSnapshotVerifiedForApproval } from './reports.security';
@@ -177,7 +178,7 @@ export class ReportsRepository {
     const tasks = await query<any>(
       `SELECT t.task_id, t.project_id, t.title,
               CASE
-                WHEN t.completed_at IS NOT NULL AND t.completed_at::date > $3::date THEN 'in_progress'
+                WHEN t.completed_at IS NOT NULL AND ${istDateFromTimestamp('t.completed_at')} > $3::date THEN 'in_progress'
                 ELSE t.status
               END AS status,
               t.priority, t.due_date, t.completed_at, t.created_at, t.owner, p.team_id,
@@ -188,11 +189,11 @@ export class ReportsRepository {
        FROM tasks t
        JOIN projects p ON p.project_id = t.project_id
        WHERE p.team_id = ANY($1::uuid[])
-         AND t.created_at::date <= $3::date
+         AND ${istDateFromTimestamp('t.created_at')} <= $3::date
          AND (
            (t.completed_at IS NULL AND t.status NOT IN ('done', 'completed'))
-           OR t.completed_at::date >= $2::date
-           OR (t.completed_at IS NULL AND t.status IN ('done', 'completed') AND t.created_at::date >= $2::date)
+           OR ${istDateFromTimestamp('t.completed_at')} >= $2::date
+           OR (t.completed_at IS NULL AND t.status IN ('done', 'completed') AND ${istDateFromTimestamp('t.created_at')} >= $2::date)
          )
          ${scopeType === 'individual' ? 'AND (t.owner = $4 OR t.reviewer = $4 OR EXISTS (SELECT 1 FROM task_contributors tc WHERE tc.task_id = t.task_id AND tc.user_id = $4))' : ''}`,
       scopeType === 'individual' ? [teamIds, periodStart, periodEnd, subjectUserId] : [teamIds, periodStart, periodEnd]
@@ -201,17 +202,17 @@ export class ReportsRepository {
     const goals = await query<any>(
       `SELECT g.goal_id, g.title,
               CASE
-                WHEN g.completed_at IS NOT NULL AND g.completed_at::date > $3::date THEN 'in_progress'
+                WHEN g.completed_at IS NOT NULL AND ${istDateFromTimestamp('g.completed_at')} > $3::date THEN 'in_progress'
                 ELSE g.status
               END AS status,
               g.progress, g.target_date, g.team_id, g.owner_id
        FROM goals g
        WHERE g.team_id = ANY($1::uuid[])
-         AND g.created_at::date <= $3::date
+         AND ${istDateFromTimestamp('g.created_at')} <= $3::date
          AND (
            (g.completed_at IS NULL AND g.status NOT IN ('completed', 'done'))
-           OR g.completed_at::date >= $2::date
-           OR (g.completed_at IS NULL AND g.status IN ('completed', 'done') AND g.created_at::date >= $2::date)
+           OR ${istDateFromTimestamp('g.completed_at')} >= $2::date
+           OR (g.completed_at IS NULL AND g.status IN ('completed', 'done') AND ${istDateFromTimestamp('g.created_at')} >= $2::date)
          )
          ${scopeType === 'individual' ? 'AND (g.owner_id = $4 OR g.created_by = $4)' : ''}`,
       scopeType === 'individual' ? [teamIds, periodStart, periodEnd, subjectUserId] : [teamIds, periodStart, periodEnd]
@@ -220,17 +221,17 @@ export class ReportsRepository {
     const blockers = await query<any>(
       `SELECT b.blocker_id, b.title,
               CASE
-                WHEN b.resolved_at IS NOT NULL AND b.resolved_at::date > $3::date THEN 'open'
+                WHEN b.resolved_at IS NOT NULL AND ${istDateFromTimestamp('b.resolved_at')} > $3::date THEN 'open'
                 ELSE b.status
               END AS status,
               b.urgency, b.created_at, b.resolved_at, b.team_id
        FROM blockers b
        WHERE b.team_id = ANY($1::uuid[])
-         AND b.created_at::date <= $3::date
+         AND ${istDateFromTimestamp('b.created_at')} <= $3::date
          AND (
            (b.resolved_at IS NULL AND b.status NOT IN ('resolved', 'closed'))
-           OR b.resolved_at::date >= $2::date
-           OR (b.resolved_at IS NULL AND b.status IN ('resolved', 'closed') AND b.created_at::date >= $2::date)
+           OR ${istDateFromTimestamp('b.resolved_at')} >= $2::date
+           OR (b.resolved_at IS NULL AND b.status IN ('resolved', 'closed') AND ${istDateFromTimestamp('b.created_at')} >= $2::date)
          )
          ${scopeType === 'individual' ? 'AND b.created_by = $4' : ''}`,
       scopeType === 'individual' ? [teamIds, periodStart, periodEnd, subjectUserId] : [teamIds, periodStart, periodEnd]

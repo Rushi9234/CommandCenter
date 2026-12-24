@@ -1,4 +1,5 @@
 import { query } from '../../db/client';
+import { APP_CALENDAR_DATE_SQL, APP_TIMEZONE } from '../../common/timezone';
 
 // Leaderboard period filter: 'all' preserves the original, unfiltered
 // aggregate exactly (verified byte-for-byte equivalent to the pre-period
@@ -60,12 +61,14 @@ export interface LeaderboardAggregateRow {
 // is applied separately (tasks.completed_at, not daily_logs.created_at).
 // gapped_dates/streaks deliberately read from the UNFILTERED daily_logs --
 // see the LeaderboardPeriod comment above for why streak is never windowed.
+const SAFE_TZ = /^[A-Za-z_\/+-]+$/.test(APP_TIMEZONE) ? APP_TIMEZONE : 'Asia/Kolkata';
+
 const AGGREGATE_QUERY = `
   WITH period_bounds AS (
     SELECT CASE $1::text
-      WHEN 'today' THEN date_trunc('day', CURRENT_TIMESTAMP)
-      WHEN 'week' THEN date_trunc('week', CURRENT_TIMESTAMP)
-      WHEN 'month' THEN date_trunc('month', CURRENT_TIMESTAMP)
+      WHEN 'today' THEN (date_trunc('day', CURRENT_TIMESTAMP AT TIME ZONE '${SAFE_TZ}') AT TIME ZONE '${SAFE_TZ}' AT TIME ZONE 'UTC')
+      WHEN 'week' THEN (date_trunc('week', CURRENT_TIMESTAMP AT TIME ZONE '${SAFE_TZ}') AT TIME ZONE '${SAFE_TZ}' AT TIME ZONE 'UTC')
+      WHEN 'month' THEN (date_trunc('month', CURRENT_TIMESTAMP AT TIME ZONE '${SAFE_TZ}') AT TIME ZONE '${SAFE_TZ}' AT TIME ZONE 'UTC')
       ELSE NULL
     END AS period_start
   ),
@@ -110,7 +113,7 @@ const AGGREGATE_QUERY = `
   distinct_dates AS (
     SELECT DISTINCT user_id, log_date
     FROM daily_logs
-    WHERE log_date <= CURRENT_DATE
+    WHERE log_date <= ${APP_CALENDAR_DATE_SQL}
   ),
   ranked_dates AS (
     SELECT
@@ -123,7 +126,7 @@ const AGGREGATE_QUERY = `
   streaks AS (
     SELECT user_id, COUNT(*) AS streak
     FROM ranked_dates
-    WHERE latest_log_date >= CURRENT_DATE - 1
+    WHERE latest_log_date >= ${APP_CALENDAR_DATE_SQL} - 1
       AND latest_log_date - log_date = rn - 1
     GROUP BY user_id
   )
