@@ -18,6 +18,15 @@ if (!process.env.JWT_SECRET) {
 
 const isProduction = process.env.NODE_ENV === 'production';
 
+function parseOptionalBypassSecret(raw: string | undefined): string {
+  const trimmed = (raw || '').trim();
+  if (!trimmed) return '';
+  if (/[\r\n\x00-\x1f\x7f]/.test(trimmed)) {
+    throw new Error('VERCEL_AUTOMATION_BYPASS_SECRET contains invalid control characters');
+  }
+  return trimmed;
+}
+
 export const env = {
   nodeEnv: process.env.NODE_ENV || 'development',
   port: parseInt(process.env.PORT || '30018', 10),
@@ -69,6 +78,7 @@ export const env = {
   qstashCurrentSigningKey: process.env.QSTASH_CURRENT_SIGNING_KEY || '',
   qstashNextSigningKey: process.env.QSTASH_NEXT_SIGNING_KEY || '',
   cronSecret: process.env.CRON_SECRET || '',
+  vercelAutomationBypassSecret: parseOptionalBypassSecret(process.env.VERCEL_AUTOMATION_BYPASS_SECRET),
   // Google & Microsoft OAuth 2.0 / OIDC configuration (Phase 2)
   googleClientId: process.env.GOOGLE_CLIENT_ID || '',
   googleClientSecret: process.env.GOOGLE_CLIENT_SECRET || '',

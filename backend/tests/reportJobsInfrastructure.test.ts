@@ -6,7 +6,8 @@ import { authHeader, registerAndLogin } from './utils/fixtures';
 import { ConflictError } from '../src/common/errors';
 import { env } from '../src/config/env';
 import { resetAllRateLimitStores } from '../src/common/rateLimit/rateLimitProviderFactory';
-import { setQStashDispatcherForTesting } from '../src/modules/reports/reports.qstash';
+import { Client } from '@upstash/qstash';
+import { getQStashDispatcher, setQStashDispatcherForTesting } from '../src/modules/reports/reports.qstash';
 import { ARTIFACT_MIME_TYPES, computeSha256, setArtifactStorageForTesting } from '../src/modules/reports/reports.storage';
 import { reportsJobsRepository } from '../src/modules/reports/reports.jobs.repository';
 import { reportsJobsService } from '../src/modules/reports/reports.jobs.service';
@@ -406,6 +407,56 @@ describe('Report Intelligence — Phase 2A Reliable Job Infrastructure', () => {
       expect(publishCount).toBe(1);
     } finally {
       process.env.DISABLE_RATE_LIMIT_FOR_TESTS = origDisable;
+    }
+  });
+
+  it('defaultQStashDispatcher attaches x-vercel-protection-bypass header only when VERCEL_AUTOMATION_BYPASS_SECRET is configured', async () => {
+    const origToken = env.qstashToken;
+    const origBypass = env.vercelAutomationBypassSecret;
+    const origBackendUrl = env.backendPublicUrl;
+    setQStashDispatcherForTesting(null);
+
+    const publishSpy = jest.spyOn(Client.prototype, 'publishJSON').mockResolvedValue({ messageId: 'msg-bypass-1' } as any);
+    try {
+      env.qstashToken = 'qstash_test_token';
+      env.backendPublicUrl = 'https://preview-backend.example.com';
+
+      // Case 1: secret configured
+      env.vercelAutomationBypassSecret = 'bypass_secret_123';
+      await getQStashDispatcher().publishJob({
+        destinationPath: '/api/internal/jobs/report-worker',
+        payload: { jobId: 'job-1' },
+        deduplicationId: 'dedup-1',
+      });
+      expect(publishSpy).toHaveBeenLastCalledWith({
+        url: 'https://preview-backend.example.com/api/internal/jobs/report-worker',
+        body: { jobId: 'job-1' },
+        deduplicationId: 'dedup-1',
+        retries: 3,
+        headers: { 'x-vercel-protection-bypass': 'bypass_secret_123' },
+      });
+
+      // Case 2: secret absent
+      env.vercelAutomationBypassSecret = '';
+      await getQStashDispatcher().publishJob({
+        destinationPath: '/api/internal/jobs/report-worker',
+        payload: { jobId: 'job-2' },
+        deduplicationId: 'dedup-2',
+      });
+      const secondCallArg = publishSpy.mock.calls[1][0] as any;
+      expect(secondCallArg).toEqual({
+        url: 'https://preview-backend.example.com/api/internal/jobs/report-worker',
+        body: { jobId: 'job-2' },
+        deduplicationId: 'dedup-2',
+        retries: 3,
+      });
+      expect(secondCallArg.headers).toBeUndefined();
+    } finally {
+      publishSpy.mockRestore();
+      setQStashDispatcherForTesting(null);
+      env.qstashToken = origToken;
+      env.vercelAutomationBypassSecret = origBypass;
+      env.backendPublicUrl = origBackendUrl;
     }
   });
 });

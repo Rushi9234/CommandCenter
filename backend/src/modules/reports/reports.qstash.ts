@@ -25,11 +25,13 @@ const defaultQStashDispatcher: QStashDispatcher = {
     });
     const baseUrl = env.backendPublicUrl.replace(/\/+$/, '');
     const targetUrl = `${baseUrl}${destinationPath.startsWith('/') ? '' : '/'}${destinationPath}`;
+    const bypassSecret = env.vercelAutomationBypassSecret?.trim();
     const res = await client.publishJSON({
       url: targetUrl,
       body: payload,
       deduplicationId,
       retries: 3,
+      ...(bypassSecret ? { headers: { 'x-vercel-protection-bypass': bypassSecret } } : {}),
     });
     return { messageId: res.messageId };
   },
