@@ -4,6 +4,7 @@ import { pgPool } from '../src/utils/database';
 import { resetDatabase, closeTestPool, testPool } from './utils/db';
 import { buildUser, register } from './utils/fixtures';
 import { oauthService } from '../src/modules/auth/oauth.service';
+import { env } from '../src/config/env';
 
 beforeEach(async () => {
   await resetDatabase();
@@ -217,11 +218,72 @@ describe('OAuth 2.0 / OIDC Authorization Code Flow with PKCE (Phase 2)', () => {
           .send({ code: 'dummy_fake_code', state: stateToken, testIdentityOverride: maliciousOverride });
 
         // Since NODE_ENV !== 'test', testIdentityOverride is completely dropped/ignored.
-        // It attempts real exchange with dummy code or fails cleanly, NOT returning a 200 with victim's session!
+        // Without credentials in non-test mode, exchangeCodeForIdentity fails closed (503),
+        // never creating an account or returning a session token.
         expect(res.status).not.toBe(200);
         expect(res.body.data?.token).toBeUndefined();
+
+        const dbRes = await testPool.query(
+          "SELECT COUNT(*) FROM users WHERE email = $1 OR email LIKE '%@test.local'",
+          [maliciousOverride.email]
+        );
+        expect(parseInt(dbRes.rows[0].count, 10)).toBe(0);
       } finally {
         process.env.NODE_ENV = origNodeEnv;
+      }
+    });
+
+    it('rejects Google OAuth callback with 503 when credentials are missing outside test mode', async () => {
+      const origNodeEnv = process.env.NODE_ENV;
+      const origClientId = env.googleClientId;
+      const origClientSecret = env.googleClientSecret;
+      try {
+        process.env.NODE_ENV = 'production';
+        (env as any).googleClientId = '';
+        (env as any).googleClientSecret = '';
+
+        const { stateToken } = oauthService.generateStateToken('google');
+        const res = await request(app)
+          .post('/api/auth/oauth/google/callback')
+          .send({ code: 'dummy_google_code', state: stateToken })
+          .expect(503);
+
+        expect(res.body.error).toMatch(/google oauth is not configured/i);
+        expect(res.body.data?.token).toBeUndefined();
+
+        const dbRes = await testPool.query("SELECT COUNT(*) FROM users WHERE email LIKE '%@test.local'");
+        expect(parseInt(dbRes.rows[0].count, 10)).toBe(0);
+      } finally {
+        process.env.NODE_ENV = origNodeEnv;
+        (env as any).googleClientId = origClientId;
+        (env as any).googleClientSecret = origClientSecret;
+      }
+    });
+
+    it('rejects Microsoft OAuth callback with 503 when credentials are missing outside test mode', async () => {
+      const origNodeEnv = process.env.NODE_ENV;
+      const origClientId = env.microsoftClientId;
+      const origClientSecret = env.microsoftClientSecret;
+      try {
+        process.env.NODE_ENV = 'development';
+        (env as any).microsoftClientId = '';
+        (env as any).microsoftClientSecret = '';
+
+        const { stateToken } = oauthService.generateStateToken('microsoft');
+        const res = await request(app)
+          .post('/api/auth/oauth/microsoft/callback')
+          .send({ code: 'dummy_microsoft_code', state: stateToken })
+          .expect(503);
+
+        expect(res.body.error).toMatch(/microsoft oauth is not configured/i);
+        expect(res.body.data?.token).toBeUndefined();
+
+        const dbRes = await testPool.query("SELECT COUNT(*) FROM users WHERE email LIKE '%@test.local'");
+        expect(parseInt(dbRes.rows[0].count, 10)).toBe(0);
+      } finally {
+        process.env.NODE_ENV = origNodeEnv;
+        (env as any).microsoftClientId = origClientId;
+        (env as any).microsoftClientSecret = origClientSecret;
       }
     });
   });

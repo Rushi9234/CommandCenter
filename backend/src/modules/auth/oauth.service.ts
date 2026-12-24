@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import { authRepository } from './auth.repository';
 import { authService } from './auth.service';
 import { env } from '../../config/env';
-import { BadRequestError, UnauthorizedError } from '../../common/errors';
+import { BadRequestError, ServiceUnavailableError, UnauthorizedError } from '../../common/errors';
 import { getLogger } from '../../common/logging/loggerFactory';
 
 export interface OAuthStatePayload {
@@ -271,8 +271,8 @@ export class OAuthService {
     const clientId = provider === 'google' ? env.googleClientId : env.microsoftClientId;
     const clientSecret = provider === 'google' ? env.googleClientSecret : env.microsoftClientSecret;
 
-    if (!clientId || !clientSecret || isTest) {
-      // Stub identity for testing or missing credentials mode
+    if (isTest) {
+      // Stub identity strictly for automated tests (NODE_ENV === 'test')
       return {
         provider,
         providerId: `${provider}_sub_${crypto.createHash('md5').update(code).digest('hex').substring(0, 12)}`,
@@ -280,6 +280,11 @@ export class OAuthService {
         emailVerified: true,
         name: `${provider.toUpperCase()} User`,
       };
+    }
+
+    if (!clientId || !clientSecret) {
+      const providerLabel = provider === 'google' ? 'Google' : 'Microsoft';
+      throw new ServiceUnavailableError(`${providerLabel} OAuth is not configured`);
     }
 
     const tokenEndpoint =
