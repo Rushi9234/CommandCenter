@@ -1,6 +1,7 @@
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../../common/errors';
 import { maskPII } from '../ai/privacy-config';
 import { teamsRepository } from '../teams/teams.repository';
+import { reportsRepository } from './reports.repository';
 import { ReportRow, ReportScopeType, TemplateUploadValidationResult } from './reports.types';
 
 const MAX_TEMPLATE_BYTES = 10 * 1024 * 1024; // 10 MB
@@ -9,6 +10,45 @@ const WRITE_ROLES = ['owner', 'admin', 'manager', 'member'];
 const LEADERSHIP_ROLES = ['owner', 'admin'];
 export const PRIVATE_LOGS_DISABLED_MESSAGE =
   'Including personal daily logs in reports is disabled. Personal logs are private to their author.';
+
+export const PRIVATE_LOG_VERSION_BLOCKED_MESSAGE =
+  'This report version contains personal daily-log content, so only its author can open it. ' +
+  'The author can create a clean new version (Revise) without private logs; reviewers can then review that version normally.';
+
+/** The author of any private-log content in a report: the (self) creator / subject. Private logs were self-only. */
+export function isPrivateLogAuthor(viewerId: string, report: Pick<ReportRow, 'created_by' | 'subject_user_id'>): boolean {
+  return report.created_by === viewerId || report.subject_user_id === viewerId;
+}
+
+/**
+ * THE single server-side gate for private-log content in stored reports. Every read path (detail/preview/evidence/
+ * snapshot, PDF/DOCX download, review) calls this; list endpoints use it through flagPrivateLogRestriction.
+ * Nothing is deleted or rewritten: the author keeps access, everyone else is blocked on affected versions.
+ */
+export async function assertReportContentReadable(
+  viewerId: string,
+  report: Pick<ReportRow, 'report_id' | 'created_by' | 'subject_user_id'>
+): Promise<void> {
+  if (isPrivateLogAuthor(viewerId, report)) return;
+  const affected = await reportsRepository.findReportIdsWithPrivateLogContent([report.report_id]);
+  if (affected.has(report.report_id)) {
+    throw new ForbiddenError(PRIVATE_LOG_VERSION_BLOCKED_MESSAGE);
+  }
+}
+
+export async function isReportVersionAffected(reportId: string): Promise<boolean> {
+  return (await reportsRepository.findReportIdsWithPrivateLogContent([reportId])).has(reportId);
+}
+
+/** Batch variant for list endpoints: adds private_logs_restricted (true only for non-authors of affected versions). */
+export async function flagPrivateLogRestriction<T extends { report_id: string; created_by: string; subject_user_id?: string | null }>(
+  viewerId: string,
+  rows: T[]
+): Promise<Array<T & { private_logs_restricted: boolean }>> {
+  const others = rows.filter((r) => !isPrivateLogAuthor(viewerId, r as any));
+  const affected = await reportsRepository.findReportIdsWithPrivateLogContent(others.map((r) => r.report_id));
+  return rows.map((r) => ({ ...r, private_logs_restricted: affected.has(r.report_id) }));
+}
 
 async function resolveTeamAndCallerRole(callerUserId: string, teamId: string) {
   const team = await teamsRepository.getTeam(teamId);

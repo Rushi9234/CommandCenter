@@ -74,6 +74,34 @@ export class ReportsRepository {
     );
   }
 
+  /**
+   * Of the given reports, the ids whose CURRENT version holds personal daily-log content: the snapshot opted in,
+   * it has a private_daily_logs section, or it has daily_log evidence. Generated text and stored PDF/DOCX files
+   * of such a version may embed that content, so the whole version counts as affected. Read-only.
+   */
+  async findReportIdsWithPrivateLogContent(reportIds: string[]): Promise<Set<string>> {
+    if (!reportIds.length) return new Set();
+    const rows = await query<{ report_id: string }>(
+      `SELECT r.report_id FROM reports r
+       WHERE r.report_id = ANY($1::uuid[])
+         AND (
+           EXISTS (
+             SELECT 1 FROM report_snapshots s
+             WHERE s.report_id = r.report_id AND s.snapshot_version = r.current_snapshot_version
+               AND (s.include_private_logs = true
+                    OR s.canonical_document::jsonb @> '{"sections":[{"sectionKey":"private_daily_logs"}]}'::jsonb)
+           )
+           OR EXISTS (
+             SELECT 1 FROM report_evidence e
+             WHERE e.report_id = r.report_id AND e.snapshot_version = r.current_snapshot_version
+               AND e.source_type = 'daily_log'
+           )
+         )`,
+      [reportIds]
+    );
+    return new Set(rows.map((r) => r.report_id));
+  }
+
   async getReportById(reportId: string): Promise<ReportRow | null> {
     return queryOne<ReportRow>(
       'SELECT *, period_start::text AS period_start, period_end::text AS period_end FROM reports WHERE report_id = $1',

@@ -11,6 +11,10 @@ import {
   assertCanReviseReport,
   assertCanSubmitReport,
   assertCanViewReport,
+  assertReportContentReadable,
+  flagPrivateLogRestriction,
+  isReportVersionAffected,
+  PRIVATE_LOG_VERSION_BLOCKED_MESSAGE,
   assertSnapshotVerifiedForApproval,
   sanitizeTextForAI,
 } from './reports.security';
@@ -279,7 +283,7 @@ export class ReportsService {
       limit: queryParams.limit,
       offset: queryParams.offset,
     });
-    return rows.map(sanitizeReportForApi);
+    return flagPrivateLogRestriction(callerUserId, rows.map(sanitizeReportForApi));
   }
 
   async getReportById(callerUserId: string, reportId: string) {
@@ -288,6 +292,7 @@ export class ReportsService {
       throw new NotFoundError('Report not found');
     }
     await assertCanViewReport(callerUserId, report);
+    await assertReportContentReadable(callerUserId, report);
 
     const [snapshot, evidence, latestJob] = await Promise.all([
       reportsRepository.getLatestSnapshot(reportId, report.current_snapshot_version),
@@ -392,6 +397,7 @@ export class ReportsService {
     }
 
     await assertCanViewReport(callerUserId, report);
+    await assertReportContentReadable(callerUserId, report);
 
     if (!['ready', 'submitted', 'approved'].includes(report.status)) {
       throw new ConflictError(`Report artifacts cannot be downloaded while report is in '${report.status}' state`);
@@ -492,6 +498,10 @@ export class ReportsService {
       throw new NotFoundError('Report not found');
     }
     await assertCanSubmitReport(callerUserId, report);
+    // Reviewers could never read an affected version, so it cannot be put into review as is.
+    if (await isReportVersionAffected(reportId)) {
+      throw new ConflictError(PRIVATE_LOG_VERSION_BLOCKED_MESSAGE);
+    }
 
     if (body.reviewerId) {
       if (body.reviewerId === report.created_by || body.reviewerId === report.subject_user_id) {
@@ -543,7 +553,7 @@ export class ReportsService {
       limit: queryParams.limit,
       offset: queryParams.offset,
     });
-    return rows.map(sanitizeReportForApi);
+    return flagPrivateLogRestriction(callerUserId, rows.map(sanitizeReportForApi));
   }
 
   async listReviewsForReport(callerUserId: string, reportId: string) {
@@ -573,6 +583,11 @@ export class ReportsService {
       throw new NotFoundError('Report not found');
     }
     await assertCanReviewReport(callerUserId, report);
+    // A reviewer cannot read an affected version, so they must not approve it; asking for changes / rejecting is
+    // allowed so a submitted old report can be sent back and the author can create a clean version.
+    if (body.decision === 'approved' && (await isReportVersionAffected(reportId))) {
+      throw new ForbiddenError(PRIVATE_LOG_VERSION_BLOCKED_MESSAGE);
+    }
     if (report.assigned_reviewer_id && report.assigned_reviewer_id !== callerUserId) {
       throw new ForbiddenError('This report is assigned to a specific reviewer');
     }
@@ -612,7 +627,8 @@ export class ReportsService {
     }
     await assertCanReviseReport(callerUserId, report);
 
-    const reSnapshotWorkspace = Boolean(body.reSnapshotWorkspace);
+    // An affected version cannot be cloned (its generated text may embed log content): rebuild from workspace data.
+    const reSnapshotWorkspace = Boolean(body.reSnapshotWorkspace) || (await isReportVersionAffected(reportId));
     const requestHash = idempotencyKey
       ? this.hashWorkflowPayload({
           action: 'revise',
