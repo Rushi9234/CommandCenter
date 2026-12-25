@@ -435,6 +435,14 @@ export const approveGoalCreation = (goalId: string) =>
 export const rejectGoalCreation = (goalId: string) =>
   api.post(`/goals/${goalId}/reject-creation`);
 
+// Approvals inbox: everything the current user may approve (also used by the future Review inbox).
+export const getPendingApprovals = (params?: { limit?: number; offset?: number }) =>
+  api.get('/approvals/pending', { params });
+
+export const getApprovalTaskView = (taskId: string) => api.get(`/approvals/tasks/${taskId}`);
+
+export const getApprovalGoalView = (goalId: string) => api.get(`/approvals/goals/${goalId}`);
+
 // Profile
 export const getMyProfile = () =>
   api.get('/users/me');

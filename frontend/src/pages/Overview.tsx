@@ -15,6 +15,7 @@ import { useUITheme } from '../hooks/useUITheme';
 import LivingCommandCenterPanel from '../components/LivingCommandCenterPanel';
 import AttentionActionCenter from '../components/AttentionActionCenter';
 import WorkPulseFeed from '../components/WorkPulseFeed';
+import PendingApprovalsCard from '../components/PendingApprovalsCard';
 import { InteractiveTaskDonut } from '../components/charts/InteractiveCharts';
 import { KpiCard, PageHeader, SubTabs, EmptyStateCard } from '../components/common/DesignSystem';
 
@@ -789,6 +790,8 @@ export default function Overview() {
                       teamId={showCoordinatorView && classesList[0] ? classesList[0].class_id : undefined}
                       title="Priority Action Queue"
                     />
+
+                    <PendingApprovalsCard />
 
                     {/* Assigned Tasks Card */}
                     <div className="cc-card p-5 space-y-4">

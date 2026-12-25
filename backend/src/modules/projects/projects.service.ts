@@ -10,7 +10,7 @@ import { createRealtimeEvent, realtimeProvider } from '../../realtime/inMemoryRe
 import { workStateHistoryService } from '../workStateHistory/workStateHistory.service';
 import { goalsRepository } from '../goals/goals.repository';
 import { query, queryOne } from '../../db/client';
-import { decideApproval, ApprovalDecision } from '../../common/approvalPolicy';
+import { decideApproval, ApprovalDecision, taskOwnWorkUserIds } from '../../common/approvalPolicy';
 import { workStateHistoryRepository } from '../workStateHistory/workStateHistory.repository';
 
 export class ProjectsService {
@@ -506,29 +506,18 @@ export class ProjectsService {
    * removing yourself as owner/contributor after submitting does not make you an eligible approver.
    */
   private async collectTaskOwnWork(task: any): Promise<Set<string>> {
-    const own = new Set<string>();
-    if (task.owner) own.add(task.owner);
-    if (Array.isArray(task.contributors)) for (const c of task.contributors) if (c) own.add(c);
-    if (!task.owner && task.created_by) own.add(task.created_by);
+    let rows: any[] = [];
     try {
-      const rows = await workStateHistoryRepository.getArtifactTimeline({
+      rows = await workStateHistoryRepository.getArtifactTimeline({
         artifactType: 'task',
         artifactId: task.task_id,
         limit: 100,
       });
-      for (const r of rows || []) {
-        const ns: any = r.new_state || {};
-        if (ns.status === 'review' && r.actor_id) own.add(r.actor_id);
-        if (ns.owner) own.add(ns.owner);
-        if (Array.isArray(ns.contributors)) for (const c of ns.contributors) if (c) own.add(c);
-        const ps: any = r.previous_state || {};
-        if (ps.owner) own.add(ps.owner);
-      }
     } catch (err) {
-      // History is best-effort for the submitter lookup; the live owner/contributors above still apply.
+      // History is best-effort for the submitter lookup; the live owner/contributors still apply.
       console.error('[projects] Failed to read task history for own-work check:', err);
     }
-    return own;
+    return taskOwnWorkUserIds(task, rows);
   }
 
   /** Approval decision for a TEAM task. Personal-project tasks never reach this (no approval needed). */

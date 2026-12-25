@@ -103,3 +103,72 @@ export async function decideApproval(ctx: ApprovalContext, deps: ApprovalDeps): 
 export function isParentClassroomLeaderRole(parentRole: string | null | undefined): boolean {
   return !!parentRole && PARENT_LEADER_ROLES.includes(parentRole);
 }
+
+export interface HistoryRowLike {
+  actor_id?: string | null;
+  event_type?: string;
+  previous_state?: any;
+  new_state?: any;
+}
+
+/**
+ * Everyone whose work a TEAM TASK is: owner, contributors, the creator of an unowned task, every past submitter
+ * for review, and the owner/contributors recorded in earlier history snapshots (so removing yourself after
+ * submitting does not make you an eligible approver). Pure: callers pass the task's history rows.
+ */
+export function taskOwnWorkUserIds(task: any, history: HistoryRowLike[] = []): Set<string> {
+  const own = new Set<string>();
+  if (task.owner) own.add(task.owner);
+  if (Array.isArray(task.contributors)) for (const c of task.contributors) if (c) own.add(c);
+  if (!task.owner && task.created_by) own.add(task.created_by);
+  for (const r of history || []) {
+    const ns: any = r.new_state || {};
+    if (ns.status === 'review' && r.actor_id) own.add(r.actor_id);
+    if (ns.owner) own.add(ns.owner);
+    if (Array.isArray(ns.contributors)) for (const c of ns.contributors) if (c) own.add(c);
+    const ps: any = r.previous_state || {};
+    if (ps.owner) own.add(ps.owner);
+  }
+  return own;
+}
+
+/** Everyone whose work a TEAM GOAL is: creator, owner, contributors, current and past submitters. */
+export function goalOwnWorkUserIds(goal: any, history: HistoryRowLike[] = []): Set<string> {
+  const own = new Set<string>();
+  if (goal.created_by) own.add(goal.created_by);
+  if (goal.owner_id) own.add(goal.owner_id);
+  if (goal.submitted_for_review_by) own.add(goal.submitted_for_review_by);
+  if (Array.isArray(goal.contributors)) for (const c of goal.contributors) if (c) own.add(c);
+  for (const r of history || []) {
+    const ns: any = r.new_state || {};
+    if ((r.event_type === 'submitted_for_review' || ns.status === 'pending_review') && r.actor_id) own.add(r.actor_id);
+    if (ns.owner_id) own.add(ns.owner_id);
+    if (Array.isArray(ns.contributors)) for (const c of ns.contributors) if (c) own.add(c);
+  }
+  return own;
+}
+
+export type ApprovalRelation = 'assigned_reviewer' | 'team_leader' | 'classroom_leader';
+
+/**
+ * Read-only relationship used for VIEWING an item that is up for approval (ignores the own-work rule, which
+ * only matters for deciding). Pure given preloaded roles.
+ */
+export function approvalRelation(params: {
+  userId: string;
+  assignedReviewerId?: string | null;
+  teamRole?: string | null;
+  parentRole?: string | null;
+  authorityRoles: string[];
+  extraAuthorityUserIds?: Array<string | null | undefined>;
+}): ApprovalRelation | null {
+  const { userId, teamRole, parentRole } = params;
+  if (params.assignedReviewerId === userId && teamRole && teamRole !== 'viewer') return 'assigned_reviewer';
+  if (teamRole && teamRole !== 'viewer') {
+    if (params.authorityRoles.includes(teamRole) || (params.extraAuthorityUserIds || []).includes(userId)) {
+      return 'team_leader';
+    }
+  }
+  if (parentRole && PARENT_LEADER_ROLES.includes(parentRole)) return 'classroom_leader';
+  return null;
+}

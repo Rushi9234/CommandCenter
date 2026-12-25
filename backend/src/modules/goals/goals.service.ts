@@ -6,7 +6,7 @@ import { teamsRepository } from '../teams/teams.repository';
 import { createRealtimeEvent, realtimeProvider } from '../../realtime/inMemoryRealtimeProvider';
 import { workStateHistoryService } from '../workStateHistory/workStateHistory.service';
 import { workStateHistoryRepository } from '../workStateHistory/workStateHistory.repository';
-import { decideApproval } from '../../common/approvalPolicy';
+import { decideApproval, goalOwnWorkUserIds } from '../../common/approvalPolicy';
 
 // Milestone 46: used to re-filter the ENTIRE goals array at every node of
 // the tree (children = allGoals.filter(...)) -- O(n) work per node
@@ -276,7 +276,7 @@ export class GoalsService {
   }
 
   async getGoalEvidence(userId: string, goalId: string) {
-    const canAccess = await goalsRepository.canAccessGoal(userId, goalId);
+    const canAccess = await goalsRepository.canViewGoalForApproval(userId, goalId);
     if (!canAccess) {
       throw new ForbiddenError('Access denied to this goal');
     }
@@ -373,27 +373,17 @@ export class GoalsService {
    * Own work for a team goal: creator, owner, contributors, whoever submitted it (now or earlier, via history).
    */
   private async collectGoalOwnWork(goal: any): Promise<Set<string>> {
-    const own = new Set<string>();
-    if (goal.created_by) own.add(goal.created_by);
-    if (goal.owner_id) own.add(goal.owner_id);
-    if (goal.submitted_for_review_by) own.add(goal.submitted_for_review_by);
-    if (Array.isArray(goal.contributors)) for (const c of goal.contributors) if (c) own.add(c);
+    let rows: any[] = [];
     try {
-      const rows = await workStateHistoryRepository.getArtifactTimeline({
+      rows = await workStateHistoryRepository.getArtifactTimeline({
         artifactType: 'goal',
         artifactId: goal.goal_id,
         limit: 100,
       });
-      for (const r of rows || []) {
-        const ns: any = r.new_state || {};
-        if ((r.event_type === 'submitted_for_review' || ns.status === 'pending_review') && r.actor_id) own.add(r.actor_id);
-        if (ns.owner_id) own.add(ns.owner_id);
-        if (Array.isArray(ns.contributors)) for (const c of ns.contributors) if (c) own.add(c);
-      }
     } catch (err) {
       console.error('[goals] Failed to read goal history for own-work check:', err);
     }
-    return own;
+    return goalOwnWorkUserIds(goal, rows);
   }
 
   /**
