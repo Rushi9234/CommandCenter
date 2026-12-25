@@ -1,15 +1,9 @@
 import axios from 'axios';
 
-const getApiBaseUrl = () => {
-  if (import.meta.env.VITE_API_URL) {
-    const base = import.meta.env.VITE_API_URL.replace(/\/$/, '');
+export const getApiBaseUrl = (viteApiUrl: string | undefined = import.meta.env.VITE_API_URL): string => {
+  if (viteApiUrl) {
+    const base = viteApiUrl.replace(/\/$/, '');
     return base.endsWith('/api') ? base : `${base}/api`;
-  }
-  if (import.meta.env.PROD) {
-    console.warn(
-      '[CommandCenter] VITE_API_URL environment variable is not defined in production build. Falling back to default: https://commandcenter-backend.vercel.app/api'
-    );
-    return 'https://commandcenter-backend.vercel.app/api';
   }
   return '/api';
 };
@@ -137,13 +131,16 @@ api.interceptors.response.use(
 );
 
 // Auth
-export const getMe = () => api.get('/auth/me');
+export const getMe = (config?: { skipAuthRedirect?: boolean }) => api.get('/auth/me', config);
 
 export const register = (data: { email: string; username: string; fullName: string; password: string }) =>
   api.post('/auth/register', data);
 
 export const login = (data: { email: string; password: string }) =>
   api.post('/auth/login', data);
+
+export const verifyMfaLogin = (mfaChallengeToken: string, code: string) =>
+  api.post('/auth/login/2fa', { mfaChallengeToken, code });
 
 export const verifyEmail = (token: string) =>
   api.post('/auth/verify-email', { token });
@@ -332,7 +329,7 @@ export const deleteProject = (projectId: string) =>
   api.delete(`/projects/${projectId}`);
 
 export const analyzeProject = (data: any) =>
-  api.post('/projects/analyze', data);
+  api.post('/projects/analyze', data, { timeout: 30000 });
 
 export const createTask = (projectId: string, data: any) =>
   api.post(`/projects/${projectId}/tasks`, data);
@@ -643,7 +640,10 @@ export const getLivingSummary = (teamId?: string) =>
 export const get2FAStatus = () => api.get('/auth/2fa/status');
 export const setup2FA = () => api.post('/auth/2fa/setup');
 export const verify2FA = (code: string) => api.post('/auth/2fa/verify', { code });
-export const disable2FA = () => api.post('/auth/2fa/disable');
+export const disable2FA = (data: { currentPassword?: string; code: string }) =>
+  api.post('/auth/2fa/disable', data);
+export const regenerate2FARecoveryCodes = (data: { currentPassword?: string; code: string }) =>
+  api.post('/auth/2fa/recovery-codes/regenerate', data);
 export const getConnectorsStatus = () => api.get('/connectors/status');
 
 export default api;

@@ -71,4 +71,73 @@ describe('CompactCalendarWidget', () => {
       expect.objectContaining({ goal_id: 'g-10' })
     );
   });
+
+  it('opens the expanded schedule planner with week grid, category filters, and day agenda', () => {
+    const todayIso = new Date().toISOString().slice(0, 10);
+    render(
+      <CompactCalendarWidget
+        tasks={[
+          {
+            task_id: 't-cal-1',
+            project_id: 'p-1',
+            title: 'Weekly Sprint Sync',
+            project_name: 'Core Platform',
+            due_date: todayIso,
+            status: 'in_progress',
+            priority: 'high',
+          },
+        ]}
+        projects={[
+          {
+            project_id: 'p-cal-1',
+            project_name: 'Mobile Release',
+            deadline: todayIso,
+            status: 'active',
+          },
+        ]}
+      />
+    );
+
+    fireEvent.click(screen.getByTestId('expand-calendar-btn'));
+    expect(screen.getByTestId('expanded-calendar-modal')).toBeInTheDocument();
+    expect(screen.getByTestId('weekly-grid-container')).toBeInTheDocument();
+    expect(screen.getByText('Categories')).toBeInTheDocument();
+    expect(screen.getByText('Prioritize')).toBeInTheDocument();
+    expect(screen.getAllByText('Weekly Sprint Sync').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('Mobile Release').length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('opens the same weekly grid planner when clicking any date cell and supports switching to Day view', () => {
+    const today = new Date();
+    const todayIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    const dayNumberText = String(today.getDate());
+
+    render(
+      <CompactCalendarWidget
+        tasks={[
+          {
+            task_id: 't-date-click',
+            project_id: 'p-1',
+            title: 'Calendar Date Click Task',
+            project_name: 'Mobile Parity',
+            due_date: todayIso,
+            status: 'in_progress',
+            priority: 'high',
+          },
+        ]}
+      />
+    );
+
+    const dayButtons = screen.getAllByRole('button').filter((btn) => btn.textContent?.trim().startsWith(dayNumberText));
+    expect(dayButtons.length).toBeGreaterThanOrEqual(1);
+    fireEvent.click(dayButtons[0]);
+
+    expect(screen.getByTestId('expanded-calendar-modal')).toBeInTheDocument();
+    expect(screen.getByTestId('weekly-grid-container')).toBeInTheDocument();
+    expect(screen.getAllByText('Calendar Date Click Task').length).toBeGreaterThanOrEqual(1);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Day' }));
+    expect(screen.queryByTestId('weekly-grid-container')).not.toBeInTheDocument();
+    expect(screen.getAllByText('Calendar Date Click Task').length).toBeGreaterThanOrEqual(1);
+  });
 });

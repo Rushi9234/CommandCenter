@@ -122,7 +122,7 @@ describe('Sidebar', () => {
       window.history.pushState({}, 'Test', '/goals');
       renderWithProviders(<Sidebar />);
       const goalsLink = screen.getByText('Goals').closest('a');
-      expect(goalsLink?.className).toContain('bg-blue-50');
+      expect(goalsLink?.className).toContain('cc-nav-item-active');
     });
   });
 
@@ -166,7 +166,7 @@ describe('Sidebar', () => {
   describe('structure', () => {
     it('organizes navigation into sections with headers', () => {
       renderWithProviders(<Sidebar />);
-      const headers = screen.getAllByText(/Primary|Workspace|Help/);
+      const headers = screen.getAllByText(/Core|Operations|Admin & Docs/);
       expect(headers.length).toBeGreaterThan(0);
     });
 
@@ -232,7 +232,7 @@ describe('Sidebar', () => {
       window.history.pushState({}, 'Test', '/chat');
       renderWithProviders(<Sidebar />);
       const chatLink = screen.getByText('Chat').closest('a');
-      expect(chatLink?.className).toContain('bg-blue-50');
+      expect(chatLink?.className).toContain('cc-nav-item-active');
     });
 
     it('closes the mobile sidebar after selecting Chat', async () => {

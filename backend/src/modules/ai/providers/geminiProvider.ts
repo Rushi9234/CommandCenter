@@ -3,6 +3,7 @@ import { AIProvider, AIMessage, AICompletionOptions } from './aiProvider.interfa
 
 const GEMINI_API_URL =
   'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
+const GEMINI_REQUEST_TIMEOUT_MS = 22000;
 
 export class GeminiProvider implements AIProvider {
   async generateCompletion(
@@ -18,28 +19,45 @@ export class GeminiProvider implements AIProvider {
       parts: [{ text: message.content }],
     }));
 
-    const response = await fetch(
-      `${GEMINI_API_URL}?key=${env.geminiApiKey}`,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          contents,
-          generationConfig: {
-            temperature: options.temperature ?? 0.7,
-            maxOutputTokens: options.max_tokens ?? 500,
+    let response: Response;
+    try {
+      response = await fetch(
+        `${GEMINI_API_URL}?key=${env.geminiApiKey}`,
+        {
+          method: 'POST',
+          signal: AbortSignal.timeout(GEMINI_REQUEST_TIMEOUT_MS),
+          headers: {
+            'Content-Type': 'application/json',
           },
-        }),
+          body: JSON.stringify({
+            contents,
+            generationConfig: {
+              temperature: options.temperature ?? 0.7,
+              maxOutputTokens: options.max_tokens ?? 500,
+            },
+          }),
+        }
+      );
+    } catch (error: any) {
+      if (error?.name === 'TimeoutError' || error?.name === 'AbortError') {
+        throw new Error(`Gemini API request timed out after ${GEMINI_REQUEST_TIMEOUT_MS}ms`);
       }
-    );
+      throw new Error('Gemini API request failed');
+    }
 
     if (!response.ok) {
       throw new Error(`Gemini API request failed with HTTP ${response.status}`);
     }
 
-    const data: any = await response.json();
+    let data: any;
+    try {
+      data = await response.json();
+    } catch (error: any) {
+      if (error?.name === 'TimeoutError' || error?.name === 'AbortError') {
+        throw new Error(`Gemini API request timed out after ${GEMINI_REQUEST_TIMEOUT_MS}ms`);
+      }
+      throw new Error('Gemini API returned an invalid JSON response');
+    }
 
     const content =
       data?.candidates?.[0]?.content?.parts?.[0]?.text;

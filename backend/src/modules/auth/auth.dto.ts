@@ -44,3 +44,8 @@ export const verifyOtpSchema = z.object({
 export const resendOtpSchema = z.object({
   email: requiredString('Email required'),
 });
+
+export const verifyMfaLoginSchema = z.object({
+  mfaChallengeToken: requiredString('MFA challenge token is required'),
+  code: requiredString('Verification or recovery code is required', 6, 32),
+});

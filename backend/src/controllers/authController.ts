@@ -1,8 +1,9 @@
 import { Request, Response } from 'express';
 import { AuthRequest } from '../middleware/auth';
 import { authService } from '../modules/auth/auth.service';
+import { authRepository } from '../modules/auth/auth.repository';
 import { usersRepository } from '../modules/users/users.repository';
-import { ACCESS_TOKEN_TTL_SECONDS } from '../modules/auth/jwt';
+import { ACCESS_TOKEN_TTL_SECONDS, verifyAccessToken } from '../modules/auth/jwt';
 import { setSessionCookies, clearSessionCookies } from '../common/middleware/auth-cookies';
 import { csrfTokenMatches } from '../common/security/csrf';
 import { avatarStorageService } from '../modules/avatars/avatars.storage';
@@ -35,7 +36,33 @@ export const login = async (req: Request, res: Response) => {
     const { email, password } = req.body;
     const ipAddress = (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() || req.ip;
     const userAgent = req.headers['user-agent'] as string | undefined;
-    const session = await authService.login(email, password, { ipAddress, userAgent });
+    const result = await authService.login(email, password, { ipAddress, userAgent });
+    if ('mfaRequired' in result) {
+      return res.json({
+        success: true,
+        message: 'Two-factor authentication required.',
+        data: result,
+      });
+    }
+    setSessionCookies(res, result.accessToken, result.refreshToken);
+
+    res.json({
+      success: true,
+      message: 'Login successful!',
+      data: { user: result.user, token: result.token },
+    });
+  } catch (error: any) {
+    console.error('[AUTH_LOGIN_ERROR]', error);
+    res.status(error.status || 500).json({ error: error.status ? error.message : 'Login failed' });
+  }
+};
+
+export const verifyMfaLogin = async (req: Request, res: Response) => {
+  try {
+    const { mfaChallengeToken, code } = req.body;
+    const ipAddress = (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() || req.ip;
+    const userAgent = req.headers['user-agent'] as string | undefined;
+    const session = await authService.verifyMfaLogin(mfaChallengeToken, code, { ipAddress, userAgent });
     setSessionCookies(res, session.accessToken, session.refreshToken);
 
     res.json({
@@ -44,8 +71,7 @@ export const login = async (req: Request, res: Response) => {
       data: { user: session.user, token: session.token },
     });
   } catch (error: any) {
-    console.error('[AUTH_LOGIN_ERROR]', error);
-    res.status(error.status || 500).json({ error: error.status ? error.message : 'Login failed' });
+    res.status(error.status || 401).json({ error: error.status ? error.message : '2FA verification failed' });
   }
 };
 
@@ -148,16 +174,38 @@ export const refresh = async (req: Request, res: Response) => {
   }
 };
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export const logout = async (req: Request, res: Response) => {
-  const viaCookie = !req.body.refreshToken && !!req.cookies?.refresh_token;
+  const bodyRefreshToken = req.body?.refreshToken as string | undefined;
+  const cookieRefreshToken = req.cookies?.refresh_token as string | undefined;
+  const headerToken = req.headers.authorization?.split(' ')[1];
+  const cookieAccessToken = req.cookies?.access_token as string | undefined;
+
+  const viaCookie =
+    (!bodyRefreshToken && !!cookieRefreshToken) ||
+    (!bodyRefreshToken && !cookieRefreshToken && !headerToken && !!cookieAccessToken);
 
   if (viaCookie && !csrfTokenMatches(req)) {
     return res.status(403).json({ error: 'CSRF token missing or invalid' });
   }
 
+  let accessSession: { userId: string; sid?: string } | undefined;
+  const accessToken = headerToken || (!bodyRefreshToken ? cookieAccessToken : undefined);
+  if (accessToken) {
+    try {
+      const decoded = verifyAccessToken(accessToken);
+      if (decoded?.userId && typeof decoded.sid === 'string' && UUID_REGEX.test(decoded.sid)) {
+        accessSession = { userId: decoded.userId, sid: decoded.sid };
+      }
+    } catch {
+      // Logout must remain safe and idempotent for expired/invalid access tokens.
+    }
+  }
+
   try {
-    const token = req.cookies?.refresh_token || req.body.refreshToken;
-    await authService.logout(token);
+    const token = cookieRefreshToken || bodyRefreshToken;
+    await authService.logout(token, accessSession);
   } finally {
     clearSessionCookies(res);
   }
@@ -201,21 +249,65 @@ export const verifyEmailChange = async (req: Request, res: Response) => {
   }
 };
 
+const APPROVED_ME_FIELDS = [
+  'user_id',
+  'email',
+  'username',
+  'full_name',
+  'role',
+  'is_verified',
+  'pending_email',
+  'phone_number',
+  'phone_verified',
+  'bio',
+  'pronouns',
+  'location',
+  'is_profile_public',
+  'ui_theme',
+  'avatar_key',
+  'avatar_mime_type',
+  'avatar_size',
+  'avatar_width',
+  'avatar_height',
+  'avatar_uploaded_at',
+  'privacy_settings',
+  'notification_preferences',
+  'created_at',
+  'updated_at',
+  'impact_score',
+  'streak_count',
+  'total_logs',
+  'team_id',
+] as const;
+
+export function pickSafeMeProfile(user: Record<string, any>, totpEnabled: boolean): Record<string, any> {
+  const safeUser: Record<string, any> = {};
+  for (const field of APPROVED_ME_FIELDS) {
+    if (user[field] !== undefined) {
+      safeUser[field] = user[field];
+    }
+  }
+  safeUser.totp_enabled = Boolean(totpEnabled);
+  safeUser.avatar_url = avatarStorageService.getAvatarUrl(user.avatar_key);
+  return safeUser;
+}
+
 export const getMe = async (req: AuthRequest, res: Response) => {
   try {
     const userId = req.user?.userId;
     if (!userId) {
       return res.status(401).json({ error: 'Unauthorized' });
     }
-    const user = await usersRepository.getUserById(userId);
-    if (!user) {
+    const [profile, totpEnabled] = await Promise.all([
+      usersRepository.getProfileById(userId),
+      authRepository.getTotpEnabled(userId),
+    ]);
+    if (!profile) {
       return res.status(404).json({ error: 'User not found' });
     }
-    const { password_hash, verification_token, password_reset_token_hash, ...safeUser } = user;
-    (safeUser as any).avatar_url = avatarStorageService.getAvatarUrl(user.avatar_key);
     res.json({
       success: true,
-      data: safeUser,
+      data: pickSafeMeProfile(profile, totpEnabled),
     });
   } catch (error: any) {
     res.status(500).json({ error: 'Failed to fetch current user profile' });

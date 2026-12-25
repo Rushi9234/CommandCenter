@@ -72,6 +72,20 @@ describe('PRIV-04: Active Session / Device List & Per-Session Revocation', () =>
     expect(afterRes.body.data.length).toBe(2);
     expect(afterRes.body.data.some((s: any) => s.user_agent?.includes('Chrome/124.0.0.0'))).toBe(true);
     expect(afterRes.body.data.some((s: any) => s.user_agent?.includes('Firefox/125.0'))).toBe(false);
+
+    // Firefox session's existing access token must immediately return 401
+    await request(app)
+      .get('/api/auth/me')
+      .set('Authorization', `Bearer ${login2.body.data.token}`)
+      .expect(401);
+
+    // Repeated revocation on the same owned session is safe and idempotent
+    const repeatRes = await request(app)
+      .delete(`/api/users/me/sessions/${firefoxSession.family_id}`)
+      .set('Authorization', `Bearer ${token}`)
+      .expect(200);
+    expect(repeatRes.body.data.revoked).toBe(true);
+    expect(repeatRes.body.data.already_revoked).toBe(true);
   });
 
   it('prevents revoking another user\'s session (returns 404)', async () => {

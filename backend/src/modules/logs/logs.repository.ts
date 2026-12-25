@@ -1,4 +1,5 @@
 import { query, queryOne, buildSetClause } from '../../db/client';
+import { APP_CALENDAR_DATE_SQL } from '../../common/timezone';
 
 const LOG_UPDATABLE_COLUMNS = ['entry_text', 'entry_summary', 'sentiment_score', 'bullet_points', 'word_count'];
 
@@ -79,7 +80,7 @@ export class LogsRepository {
     }
     const text = `
       SELECT * FROM daily_logs
-      WHERE user_id = ANY($1) AND log_date = CURRENT_DATE
+      WHERE user_id = ANY($1) AND log_date = ${APP_CALENDAR_DATE_SQL}
     `;
     return query<any>(text, [userIds]);
   }
@@ -119,7 +120,7 @@ export class LogsRepository {
       WITH distinct_dates AS (
         SELECT DISTINCT log_date
         FROM daily_logs
-        WHERE user_id = $1 AND log_date <= CURRENT_DATE
+        WHERE user_id = $1 AND log_date <= ${APP_CALENDAR_DATE_SQL}
       ),
       ranked_dates AS (
         SELECT
@@ -130,7 +131,7 @@ export class LogsRepository {
       )
       SELECT COUNT(*)::int as streak
       FROM ranked_dates
-      WHERE latest_log_date >= CURRENT_DATE - 1
+      WHERE latest_log_date >= ${APP_CALENDAR_DATE_SQL} - 1
         AND latest_log_date - log_date = rn - 1
     `;
     const result = await queryOne<any>(text, [userId]);

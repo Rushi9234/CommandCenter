@@ -18,6 +18,15 @@ if (!process.env.JWT_SECRET) {
 
 const isProduction = process.env.NODE_ENV === 'production';
 
+function parseOptionalBypassSecret(raw: string | undefined): string {
+  const trimmed = (raw || '').trim();
+  if (!trimmed) return '';
+  if (/[\r\n\x00-\x1f\x7f]/.test(trimmed)) {
+    throw new Error('VERCEL_AUTOMATION_BYPASS_SECRET contains invalid control characters');
+  }
+  return trimmed;
+}
+
 export const env = {
   nodeEnv: process.env.NODE_ENV || 'development',
   port: parseInt(process.env.PORT || '30018', 10),
@@ -40,8 +49,8 @@ export const env = {
   // only the factory does.
   emailProvider: process.env.EMAIL_PROVIDER || 'console',
   emailFrom: process.env.EMAIL_FROM || 'CommandCenter <commandcenter@gmail.com>',
-  supportEmail: process.env.SUPPORT_EMAIL || process.env.ADMIN_EMAIL || 'rushikedar40@gmail.com',
-  adminEmail: (process.env.ADMIN_EMAIL || process.env.SUPPORT_EMAIL || 'rushikedar40@gmail.com').toLowerCase(),
+  supportEmail: (process.env.SUPPORT_EMAIL || '').trim(),
+  adminEmail: (process.env.ADMIN_EMAIL || '').trim().toLowerCase(),
   // Phone verification (Profile Phase 4): which SmsProvider implementation
   // smsProviderFactory.ts's getSmsProvider() selects. 'console' (the free
   // default) if unset -- matching emailProvider's exact precedent, this
@@ -60,7 +69,16 @@ export const env = {
   autoVerify: !isProduction && process.env.AUTO_VERIFY === 'true',
   isProduction,
   frontendUrl: process.env.FRONTEND_URL || 'http://localhost:3000',
+  backendPublicUrl:
+    process.env.BACKEND_PUBLIC_URL ||
+    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : `http://localhost:${process.env.PORT || '30018'}`),
   vercelBlobToken: process.env.VERCEL_BLOB_READ_WRITE_TOKEN || process.env.BLOB_READ_WRITE_TOKEN,
+  qstashUrl: process.env.QSTASH_URL || 'https://qstash.upstash.io',
+  qstashToken: process.env.QSTASH_TOKEN || '',
+  qstashCurrentSigningKey: process.env.QSTASH_CURRENT_SIGNING_KEY || '',
+  qstashNextSigningKey: process.env.QSTASH_NEXT_SIGNING_KEY || '',
+  cronSecret: process.env.CRON_SECRET || '',
+  vercelAutomationBypassSecret: parseOptionalBypassSecret(process.env.VERCEL_AUTOMATION_BYPASS_SECRET),
   // Google & Microsoft OAuth 2.0 / OIDC configuration (Phase 2)
   googleClientId: process.env.GOOGLE_CLIENT_ID || '',
   googleClientSecret: process.env.GOOGLE_CLIENT_SECRET || '',
@@ -69,4 +87,6 @@ export const env = {
   microsoftClientSecret: process.env.MICROSOFT_CLIENT_SECRET || '',
   microsoftTenantId: process.env.MICROSOFT_TENANT_ID || 'common',
   microsoftRedirectUri: process.env.MICROSOFT_REDIRECT_URI || '',
+  oauthStateSecret: (process.env.OAUTH_STATE_SECRET || '').trim(),
+  totpEncryptionKey: (process.env.TOTP_ENCRYPTION_KEY || '').trim(),
 };

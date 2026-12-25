@@ -53,6 +53,44 @@ export class SecurityAuditService {
     });
   }
 
+  async logRefreshTokenReuseDetected(
+    userId: string,
+    familyId: string,
+    revokedCount: number,
+    ipAddress?: string,
+    userAgent?: string
+  ) {
+    return this.logEvent({
+      userId,
+      eventType: 'auth.refresh_token_reuse_detected',
+      ipAddress,
+      userAgent,
+      metadata: {
+        familyId,
+        revokedCount,
+      },
+    });
+  }
+
+  async logSessionRevoked(
+    userId: string,
+    familyId: string,
+    revokedCount: number,
+    ipAddress?: string,
+    userAgent?: string
+  ) {
+    return this.logEvent({
+      userId,
+      eventType: 'auth.session_revoked',
+      ipAddress,
+      userAgent,
+      metadata: {
+        familyId,
+        revokedCount,
+      },
+    });
+  }
+
   async logRoleChanged(
     targetUserId: string,
     teamId: string,

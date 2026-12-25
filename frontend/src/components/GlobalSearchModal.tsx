@@ -95,7 +95,7 @@ export default function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModal
 
   return (
     <div
-      className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-start justify-center pt-16 sm:pt-24 p-4"
+      className="fixed inset-0 bg-[#3B3552]/45 backdrop-blur-[2px] z-[60] flex items-end sm:items-start justify-center p-3 pb-20 sm:pt-24 sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -104,8 +104,11 @@ export default function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModal
       aria-label="Global Search"
       data-testid="global-search-modal"
     >
-      <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-2xl shadow-2xl overflow-hidden flex flex-col max-h-[75vh]">
-        <div className="flex items-center gap-3 px-4 py-3.5 border-b border-slate-200">
+      <div className="bg-[var(--card-bg)] border border-[var(--border-subtle)] rounded-[24px] sm:rounded-2xl w-full max-w-2xl shadow-2xl overflow-hidden flex flex-col max-h-[74dvh] sm:max-h-[75vh]">
+        <div className="flex justify-center pt-2.5 pb-1 sm:hidden shrink-0">
+          <div className="w-10 h-1 rounded-full bg-[var(--border-strong)]" />
+        </div>
+        <div className="flex items-center gap-3 px-4 py-3.5 border-b border-[var(--border-subtle)]">
           <svg className="w-5 h-5 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
           </svg>

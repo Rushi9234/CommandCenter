@@ -1,4 +1,11 @@
 import { pgPool } from '../../utils/database';
+import {
+  APP_CALENDAR_DATE_SQL,
+  istDateFromTimestamp,
+  istDateFromTimestamptz,
+  utcTimestampAtIstDateStart,
+  timestamptzAtIstDateStart,
+} from '../../common/timezone';
 
 export interface PlatformKPIs {
   total_users: number;
@@ -86,39 +93,47 @@ export class AdminAnalyticsRepository {
       ) act
     `;
 
+    const istStartDateSql = `${APP_CALENDAR_DATE_SQL} - ${days - 1}`;
+    const utcStartTsSql = utcTimestampAtIstDateStart(istStartDateSql);
+    const tzStartTsSql = timestamptzAtIstDateStart(istStartDateSql);
+    const teamCreatedIstDate = istDateFromTimestamp('created_at');
+    const taskUpdatedIstDate = istDateFromTimestamp('updated_at');
+    const feedbackCreatedIstDate = istDateFromTimestamptz('created_at');
+    const feedbackResolvedIstDate = istDateFromTimestamptz('resolved_at');
+
     const teamTrendSql = `
       SELECT d::date::text as date, COALESCE(t.count, 0)::int as count
-      FROM generate_series(CURRENT_DATE - (${days - 1} || ' days')::interval, CURRENT_DATE, '1 day'::interval) d
+      FROM generate_series(${istStartDateSql}, ${APP_CALENDAR_DATE_SQL}, '1 day'::interval) d
       LEFT JOIN (
-        SELECT created_at::date as date, COUNT(*) as count
+        SELECT ${teamCreatedIstDate} as date, COUNT(*) as count
         FROM teams
-        WHERE created_at >= CURRENT_DATE - (${days - 1} || ' days')::interval
-        GROUP BY created_at::date
+        WHERE created_at >= ${utcStartTsSql}
+        GROUP BY ${teamCreatedIstDate}
       ) t ON d::date = t.date
       ORDER BY d::date ASC
     `;
 
     const classTrendSql = `
       SELECT d::date::text as date, COALESCE(c.count, 0)::int as count
-      FROM generate_series(CURRENT_DATE - (${days - 1} || ' days')::interval, CURRENT_DATE, '1 day'::interval) d
+      FROM generate_series(${istStartDateSql}, ${APP_CALENDAR_DATE_SQL}, '1 day'::interval) d
       LEFT JOIN (
-        SELECT created_at::date as date, COUNT(*) as count
+        SELECT ${teamCreatedIstDate} as date, COUNT(*) as count
         FROM teams
         WHERE (team_type = 'class' OR team_type = 'classroom')
-          AND created_at >= CURRENT_DATE - (${days - 1} || ' days')::interval
-        GROUP BY created_at::date
+          AND created_at >= ${utcStartTsSql}
+        GROUP BY ${teamCreatedIstDate}
       ) c ON d::date = c.date
       ORDER BY d::date ASC
     `;
 
     const projectTrendSql = `
       SELECT d::date::text as date, COALESCE(p.count, 0)::int as count
-      FROM generate_series(CURRENT_DATE - (${days - 1} || ' days')::interval, CURRENT_DATE, '1 day'::interval) d
+      FROM generate_series(${istStartDateSql}, ${APP_CALENDAR_DATE_SQL}, '1 day'::interval) d
       LEFT JOIN (
-        SELECT created_at::date as date, COUNT(*) as count
+        SELECT ${teamCreatedIstDate} as date, COUNT(*) as count
         FROM projects
-        WHERE created_at >= CURRENT_DATE - (${days - 1} || ' days')::interval
-        GROUP BY created_at::date
+        WHERE created_at >= ${utcStartTsSql}
+        GROUP BY ${teamCreatedIstDate}
       ) p ON d::date = p.date
       ORDER BY d::date ASC
     `;
@@ -128,31 +143,31 @@ export class AdminAnalyticsRepository {
         d::date::text as date,
         COALESCE(tc.created_count, 0)::int as created,
         COALESCE(tcmp.completed_count, 0)::int as completed
-      FROM generate_series(CURRENT_DATE - (${days - 1} || ' days')::interval, CURRENT_DATE, '1 day'::interval) d
+      FROM generate_series(${istStartDateSql}, ${APP_CALENDAR_DATE_SQL}, '1 day'::interval) d
       LEFT JOIN (
-        SELECT created_at::date as date, COUNT(*) as created_count
+        SELECT ${teamCreatedIstDate} as date, COUNT(*) as created_count
         FROM tasks
-        WHERE created_at >= CURRENT_DATE - (${days - 1} || ' days')::interval
-        GROUP BY created_at::date
+        WHERE created_at >= ${utcStartTsSql}
+        GROUP BY ${teamCreatedIstDate}
       ) tc ON d::date = tc.date
       LEFT JOIN (
-        SELECT updated_at::date as date, COUNT(*) as completed_count
+        SELECT ${taskUpdatedIstDate} as date, COUNT(*) as completed_count
         FROM tasks
         WHERE status IN ('done', 'completed')
-          AND updated_at >= CURRENT_DATE - (${days - 1} || ' days')::interval
-        GROUP BY updated_at::date
+          AND updated_at >= ${utcStartTsSql}
+        GROUP BY ${taskUpdatedIstDate}
       ) tcmp ON d::date = tcmp.date
       ORDER BY d::date ASC
     `;
 
     const userRegTrendSql = `
       SELECT d::date::text as date, COALESCE(u.count, 0)::int as registrations
-      FROM generate_series(CURRENT_DATE - (${days - 1} || ' days')::interval, CURRENT_DATE, '1 day'::interval) d
+      FROM generate_series(${istStartDateSql}, ${APP_CALENDAR_DATE_SQL}, '1 day'::interval) d
       LEFT JOIN (
-        SELECT created_at::date as date, COUNT(*) as count
+        SELECT ${teamCreatedIstDate} as date, COUNT(*) as count
         FROM users
-        WHERE created_at >= CURRENT_DATE - (${days - 1} || ' days')::interval
-        GROUP BY created_at::date
+        WHERE created_at >= ${utcStartTsSql}
+        GROUP BY ${teamCreatedIstDate}
       ) u ON d::date = u.date
       ORDER BY d::date ASC
     `;
@@ -164,32 +179,32 @@ export class AdminAnalyticsRepository {
         COALESCE(r.resolved_count, 0)::int as resolved,
         COALESCE(p.pending_count, 0)::int as pending,
         COALESCE(ro.reopened_count, 0)::int as reopened
-      FROM generate_series(CURRENT_DATE - (${days - 1} || ' days')::interval, CURRENT_DATE, '1 day'::interval) d
+      FROM generate_series(${istStartDateSql}, ${APP_CALENDAR_DATE_SQL}, '1 day'::interval) d
       LEFT JOIN (
-        SELECT created_at::date as date, COUNT(*) as created_count
+        SELECT ${feedbackCreatedIstDate} as date, COUNT(*) as created_count
         FROM feedback_reports
-        WHERE created_at >= CURRENT_DATE - (${days - 1} || ' days')::interval
-        GROUP BY created_at::date
+        WHERE created_at >= ${tzStartTsSql}
+        GROUP BY ${feedbackCreatedIstDate}
       ) c ON d::date = c.date
       LEFT JOIN (
-        SELECT resolved_at::date as date, COUNT(*) as resolved_count
+        SELECT ${feedbackResolvedIstDate} as date, COUNT(*) as resolved_count
         FROM feedback_reports
-        WHERE resolved_at >= CURRENT_DATE - (${days - 1} || ' days')::interval
-        GROUP BY resolved_at::date
+        WHERE resolved_at >= ${tzStartTsSql}
+        GROUP BY ${feedbackResolvedIstDate}
       ) r ON d::date = r.date
       LEFT JOIN (
-        SELECT created_at::date as date, COUNT(*) as pending_count
+        SELECT ${feedbackCreatedIstDate} as date, COUNT(*) as pending_count
         FROM feedback_reports
         WHERE status IN ('submitted', 'under_review', 'in_progress', 'waiting_for_user')
-          AND created_at >= CURRENT_DATE - (${days - 1} || ' days')::interval
-        GROUP BY created_at::date
+          AND created_at >= ${tzStartTsSql}
+        GROUP BY ${feedbackCreatedIstDate}
       ) p ON d::date = p.date
       LEFT JOIN (
-        SELECT created_at::date as date, COUNT(*) as reopened_count
+        SELECT ${feedbackCreatedIstDate} as date, COUNT(*) as reopened_count
         FROM feedback_reports
         WHERE status = 'reopened'
-          AND created_at >= CURRENT_DATE - (${days - 1} || ' days')::interval
-        GROUP BY created_at::date
+          AND created_at >= ${tzStartTsSql}
+        GROUP BY ${feedbackCreatedIstDate}
       ) ro ON d::date = ro.date
       ORDER BY d::date ASC
     `;

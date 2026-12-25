@@ -4,12 +4,16 @@ import { authRepository } from './auth.repository';
 import * as emailService from '../../services/emailService';
 import {
   signAccessToken,
+  signMfaChallengeToken,
+  verifyMfaChallengeToken,
   generateOpaqueToken,
   hashToken,
   LEGACY_BEARER_TOKEN_TTL_SECONDS,
   ACCESS_TOKEN_TTL_SECONDS,
   REFRESH_TOKEN_TTL_MS,
+  MFA_CHALLENGE_TTL_SECONDS,
 } from './jwt';
+import { decryptTotpSecret, verifyTotpCode } from './totp';
 import { BadRequestError, UnauthorizedError } from '../../common/errors';
 import { env } from '../../config/env';
 import { getLogger } from '../../common/logging/loggerFactory';
@@ -72,7 +76,7 @@ export class AuthService {
     const otpHash = hashToken(rawOtp);
     const otpExpires = new Date(Date.now() + OTP_TTL_MS);
 
-    const isDesignatedAdmin = email.trim().toLowerCase() === env.adminEmail;
+    const isDesignatedAdmin = Boolean(env.adminEmail) && email.trim().toLowerCase() === env.adminEmail;
     const role = isDesignatedAdmin ? 'admin' : 'member';
 
     let user: any;
@@ -160,11 +164,103 @@ export class AuthService {
       throw new UnauthorizedError('Invalid credentials');
     }
 
+    return this.issueSessionOrMfaChallenge(user, 'local', context);
+  }
+
+  /**
+   * Shared by password login and OAuth login: when 2FA is enabled, issues ONLY
+   * a short-lived MFA challenge token (never normal session tokens or cookies).
+   */
+  public async issueSessionOrMfaChallenge(
+    user: any,
+    provider: 'local' | 'google' | 'microsoft',
+    context?: { ipAddress?: string; userAgent?: string }
+  ) {
+    if (user.totp_enabled) {
+      const pwv = user.password_changed_at ? new Date(user.password_changed_at).getTime() : null;
+      const ecv = user.email_changed_at ? new Date(user.email_changed_at).getTime() : null;
+      const mfaChallengeToken = signMfaChallengeToken({
+        userId: user.user_id,
+        provider,
+        pwv,
+        ecv,
+      });
+      return {
+        mfaRequired: true as const,
+        mfaChallengeToken,
+        expiresIn: MFA_CHALLENGE_TTL_SECONDS,
+        provider,
+      };
+    }
+
     await securityAuditService.logLoginSuccess(
       user.user_id,
       context?.ipAddress,
       context?.userAgent,
-      { email }
+      { email: user.email, provider }
+    );
+
+    return this.issueSession(user, context);
+  }
+
+  /**
+   * Completes an MFA login challenge using either a valid 6-digit TOTP code or
+   * a single-use recovery code, then issues normal session tokens.
+   */
+  async verifyMfaLogin(
+    challengeToken: string,
+    code: string,
+    context?: { ipAddress?: string; userAgent?: string }
+  ) {
+    let payload;
+    try {
+      payload = verifyMfaChallengeToken(challengeToken);
+    } catch {
+      throw new UnauthorizedError('Invalid or expired MFA challenge token');
+    }
+
+    const user = await authRepository.getUserById(payload.userId);
+    if (!user || !user.is_verified || !user.totp_enabled || !user.totp_secret) {
+      throw new UnauthorizedError('Invalid or expired MFA challenge token');
+    }
+
+    const currentPwv = user.password_changed_at ? new Date(user.password_changed_at).getTime() : null;
+    const currentEcv = user.email_changed_at ? new Date(user.email_changed_at).getTime() : null;
+    if (payload.pwv !== currentPwv) {
+      throw new UnauthorizedError('MFA challenge invalidated by credential change');
+    }
+    if (payload.ecv !== currentEcv) {
+      throw new UnauthorizedError('MFA challenge invalidated by email change');
+    }
+
+    const secret = decryptTotpSecret(user.totp_secret);
+    const trimmed = String(code || '').trim();
+    let verified = false;
+
+    if (/^\d{6}$/.test(trimmed)) {
+      verified = verifyTotpCode(secret, trimmed);
+    }
+
+    if (!verified) {
+      verified = await authRepository.consumeTotpRecoveryCodeAtomic(user.user_id, trimmed);
+    }
+
+    if (!verified) {
+      await securityAuditService.logLoginFailure(
+        user.email,
+        'invalid_mfa_code',
+        user.user_id,
+        context?.ipAddress,
+        context?.userAgent
+      );
+      throw new UnauthorizedError('Invalid 2FA verification code');
+    }
+
+    await securityAuditService.logLoginSuccess(
+      user.user_id,
+      context?.ipAddress,
+      context?.userAgent,
+      { email: user.email, provider: payload.provider, mfa: true }
     );
 
     return this.issueSession(user, context);
@@ -179,16 +275,24 @@ export class AuthService {
   private async issueSession(user: any, context?: { ipAddress?: string; userAgent?: string }) {
     const pwv = user.password_changed_at ? new Date(user.password_changed_at).getTime() : null;
     const ecv = user.email_changed_at ? new Date(user.email_changed_at).getTime() : null;
-    const legacyToken = signAccessToken({ userId: user.user_id, role: user.role, pwv, ecv }, LEGACY_BEARER_TOKEN_TTL_SECONDS);
-    const accessToken = signAccessToken({ userId: user.user_id, role: user.role, pwv, ecv }, ACCESS_TOKEN_TTL_SECONDS);
 
     const rawRefreshToken = generateOpaqueToken();
     const refreshTokenHash = hashToken(rawRefreshToken);
     const expiresAt = new Date(Date.now() + REFRESH_TOKEN_TTL_MS);
-    await authRepository.createRefreshToken(user.user_id, refreshTokenHash, expiresAt, {
+    const familyId = crypto.randomUUID();
+    await authRepository.createRefreshToken(user.user_id, refreshTokenHash, expiresAt, familyId, {
       userAgent: context?.userAgent,
       ipAddress: context?.ipAddress,
     });
+
+    const legacyToken = signAccessToken(
+      { userId: user.user_id, role: user.role, pwv, ecv, sid: familyId },
+      LEGACY_BEARER_TOKEN_TTL_SECONDS
+    );
+    const accessToken = signAccessToken(
+      { userId: user.user_id, role: user.role, pwv, ecv, sid: familyId },
+      ACCESS_TOKEN_TTL_SECONDS
+    );
 
     return {
       user: toPublicUser(user),
@@ -200,51 +304,80 @@ export class AuthService {
 
   async refresh(rawRefreshToken: string, context?: { ipAddress?: string; userAgent?: string }) {
     const tokenHash = hashToken(rawRefreshToken);
-    const stored = await authRepository.getValidRefreshToken(tokenHash);
-    if (!stored) {
-      // Milestone 11: covers both "never existed" and "reuse of a token
-      // that was already rotated/revoked" -- getValidRefreshToken's query
-      // (repository.ts, out of this milestone's scope) filters out
-      // revoked/expired rows the same way it filters out a hash that never
-      // existed, so a null result here can't be split into "invalid" vs.
-      // "suspicious reuse" without a repository-level change. This is the
-      // single signal available from the service layer today; the raw
-      // token, its hash, and the JWT are never included.
-      getLogger().warn('Invalid refresh token attempt', { event: 'auth.invalid_refresh_token', reason: 'not_found_or_already_used' });
+    const newRawRefreshToken = generateOpaqueToken();
+    const newExpiresAt = new Date(Date.now() + REFRESH_TOKEN_TTL_MS);
+
+    const rotation = await authRepository.rotateRefreshTokenAtomic(
+      tokenHash,
+      hashToken(newRawRefreshToken),
+      newExpiresAt,
+      {
+        userAgent: context?.userAgent,
+        ipAddress: context?.ipAddress,
+      }
+    );
+
+    if (rotation.status === 'reuse_detected') {
+      getLogger().warn('Refresh token reuse detected — session family revoked', {
+        event: 'auth.refresh_token_reuse_detected',
+        userId: rotation.userId,
+        familyId: rotation.familyId,
+        revokedCount: rotation.revokedCount,
+      });
+      await securityAuditService.logRefreshTokenReuseDetected(
+        rotation.userId,
+        rotation.familyId,
+        rotation.revokedCount,
+        context?.ipAddress,
+        context?.userAgent
+      );
       throw new UnauthorizedError('Invalid or expired refresh token');
     }
 
-    const user = await authRepository.getUserById(stored.user_id);
-    if (!user) {
-      getLogger().warn('Invalid refresh token attempt', { event: 'auth.invalid_refresh_token', reason: 'user_not_found', userId: stored.user_id });
+    if (rotation.status !== 'rotated') {
+      getLogger().warn('Invalid refresh token attempt', {
+        event: 'auth.invalid_refresh_token',
+        reason: rotation.status === 'revoked' ? `revoked:${rotation.reason || 'unknown'}` : rotation.status,
+      });
       throw new UnauthorizedError('Invalid or expired refresh token');
     }
 
-    // Rotate: the old refresh token is revoked the moment a new one is
-    // issued from it, so a stolen-and-replayed refresh token is only ever
-    // usable once before it stops working for either party.
-    await authRepository.revokeRefreshToken(stored.token_id);
+    const user = await authRepository.getUserById(rotation.token.user_id);
+    if (!user || !user.is_verified) {
+      await authRepository.revokeSessionFamily(rotation.token.family_id, 'user_revoked');
+      getLogger().warn('Invalid refresh token attempt', {
+        event: 'auth.invalid_refresh_token',
+        reason: !user ? 'user_not_found' : 'not_verified',
+        userId: rotation.token.user_id,
+      });
+      throw new UnauthorizedError('Invalid or expired refresh token');
+    }
 
     const pwv = user.password_changed_at ? new Date(user.password_changed_at).getTime() : null;
     const ecv = user.email_changed_at ? new Date(user.email_changed_at).getTime() : null;
-    const accessToken = signAccessToken({ userId: user.user_id, role: user.role, pwv, ecv }, ACCESS_TOKEN_TTL_SECONDS);
-    const newRawRefreshToken = generateOpaqueToken();
-    const newExpiresAt = new Date(Date.now() + REFRESH_TOKEN_TTL_MS);
-    await authRepository.createRefreshToken(user.user_id, hashToken(newRawRefreshToken), newExpiresAt, {
-      userAgent: context?.userAgent ?? stored.user_agent,
-      ipAddress: context?.ipAddress ?? stored.ip_address,
-    });
+    const accessToken = signAccessToken(
+      { userId: user.user_id, role: user.role, pwv, ecv, sid: rotation.token.family_id },
+      ACCESS_TOKEN_TTL_SECONDS
+    );
 
     return { accessToken, refreshToken: newRawRefreshToken };
   }
 
-  async logout(rawRefreshToken: string | undefined) {
-    if (!rawRefreshToken) {
-      return;
+  async logout(
+    rawRefreshToken: string | undefined,
+    accessSession?: { userId: string; sid?: string }
+  ) {
+    let revokedViaRefreshToken = false;
+    if (rawRefreshToken) {
+      const stored = await authRepository.getValidRefreshToken(hashToken(rawRefreshToken));
+      if (stored) {
+        await authRepository.revokeSessionFamilyForUser(stored.family_id, stored.user_id, 'logout');
+        revokedViaRefreshToken = true;
+      }
     }
-    const stored = await authRepository.getValidRefreshToken(hashToken(rawRefreshToken));
-    if (stored) {
-      await authRepository.revokeRefreshToken(stored.token_id);
+
+    if (!revokedViaRefreshToken && accessSession?.userId && accessSession?.sid) {
+      await authRepository.revokeSessionFamilyForUser(accessSession.sid, accessSession.userId, 'logout');
     }
   }
 

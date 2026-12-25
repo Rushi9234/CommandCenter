@@ -1,3 +1,5 @@
+process.env.TZ = 'UTC';
+
 import dotenv from 'dotenv';
 import path from 'path';
 import dns from 'dns';

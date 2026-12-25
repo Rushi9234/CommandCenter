@@ -28,8 +28,11 @@ jobs:
 
     env:
       NODE_ENV: test
+      TZ: UTC
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/commandcenter_test
       JWT_SECRET: ci-test-only-jwt-secret-not-used-outside-this-workflow
+      TOTP_ENCRYPTION_KEY: ci-test-only-totp-encryption-key-not-for-production
+      OAUTH_STATE_SECRET: ci-test-only-oauth-state-secret-not-for-production
       AUTO_VERIFY: 'true'
       # AI_PROVIDER is deliberately left at its 'groq' default (config/env.ts),
       # NOT set to 'none'. Several test files (privacyEnforcement.test.ts,
@@ -96,7 +99,9 @@ jobs:
 
       - name: Test
         working-directory: backend
-        run: npm test 2>&1 | tee test-output.log
+        run: |
+          set -o pipefail
+          npm test 2>&1 | tee test-output.log
 
       - name: Report Backend Test Summary
         if: always()
@@ -142,7 +147,9 @@ jobs:
 
       - name: Test
         working-directory: frontend
-        run: npm test -- --no-file-parallelism 2>&1 | tee test-output.log
+        run: |
+          set -o pipefail
+          npm test -- --no-file-parallelism 2>&1 | tee test-output.log
 
       - name: Report Frontend Test Summary
         if: always()

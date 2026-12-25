@@ -82,42 +82,37 @@ export default function Grid() {
   const top3 = leaderboard.length >= 3 ? leaderboard[2] : null;
 
   return (
-    <div className="min-h-screen bg-slate-50/70 text-slate-900 pb-12">
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5">
-        {/* COMPACT PAGE HEADER & PERIOD SELECTOR */}
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-xs relative overflow-hidden">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="space-y-1">
-              <div className="inline-flex items-center gap-1.5 text-indigo-600 text-[10px] font-extrabold uppercase tracking-wider">
-                <svg className="w-3.5 h-3.5 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+    <div className="min-h-full text-[#3B3552] pb-12">
+      <div className="max-w-clean mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-5 sm:space-y-6">
+        {/* HERO BANNER & PERIOD SELECTOR */}
+        <div className="rounded-[20px] bg-gradient-to-br from-[#3B3552] via-[#4E4380] to-[#2E5B84] p-4 sm:p-6 text-white shadow-clean-raised relative overflow-hidden">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div className="space-y-1.5">
+              <div className="inline-flex items-center gap-1.5 text-[#F3D98E] text-xs font-semibold uppercase tracking-wider">
+                <svg className="w-3.5 h-3.5 text-[#F3D98E]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M13 10V3L4 14h7v7l9-11h-7z" />
                 </svg>
                 LEADERBOARD
               </div>
-              <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 leading-snug">
+              <h1 className="text-[28px] font-semibold tracking-tight text-white leading-tight">
                 Top contributors drive real progress
               </h1>
-              <p className="text-xs text-slate-500 leading-normal">
+              <p className="text-sm text-slate-300 leading-normal max-w-xl">
                 See who's making an impact across CommandCenter. Higher contribution, stronger teams.
               </p>
             </div>
 
-            {/* Subtle Trophy Artwork Badge */}
-            <div className="hidden md:flex items-center gap-3 bg-indigo-50/50 border border-indigo-100 rounded-xl px-3.5 py-2 shrink-0">
-              <div className="w-9 h-9 rounded-lg bg-indigo-600 text-amber-300 flex items-center justify-center shrink-0 shadow-xs">
-                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 3v4M3 5h4m12 0h4m-2-2v4m-5 8v-2a2 2 0 00-2-2H9a2 2 0 00-2 2v2m10 0a2 2 0 01-2 2H9a2 2 0 01-2-2m10 0v4a2 2 0 01-2 2H9a2 2 0 01-2-2v-4m12 0H5" />
-                </svg>
-              </div>
-              <div>
-                <div className="text-xs font-bold text-slate-800">Workspace Rankings</div>
-                <div className="text-[11px] text-slate-500">Updated in real-time</div>
-              </div>
+            <div className="flex items-center gap-4 shrink-0 self-end md:self-center">
+              <img
+                src="/illustrations/leaderboard-trophy.svg"
+                alt="Leaderboard trophy and podium"
+                className="w-28 h-24 object-contain"
+              />
             </div>
           </div>
 
           {/* Integrated Period Tabs */}
-          <div className="mt-4 pt-3 border-t border-slate-100 flex items-center gap-2 overflow-x-auto">
+          <div className="mt-4 sm:mt-5 pt-3.5 sm:pt-4 border-t border-white/15 flex items-center gap-2 overflow-x-auto no-scrollbar flex-nowrap sm:flex-wrap">
             {PERIOD_OPTIONS.map((opt) => {
               const isActive = activePeriod === opt.id;
               return (
@@ -125,10 +120,10 @@ export default function Grid() {
                   key={opt.id}
                   onClick={() => handlePeriodChange(opt.id)}
                   type="button"
-                  className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
+                  className={`px-4 py-2 rounded-full text-xs font-semibold transition-all whitespace-nowrap cursor-pointer min-h-[38px] ${
                     isActive
-                      ? 'bg-indigo-600 text-white shadow-xs border border-indigo-500'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900 border border-slate-200/60'
+                      ? 'bg-white text-[#1F1D2B]'
+                      : 'bg-white/10 text-slate-200 hover:bg-white/20 hover:text-white'
                   }`}
                 >
                   {opt.label}
@@ -139,94 +134,82 @@ export default function Grid() {
         </div>
 
         {/* TWO-COLUMN LAYOUT: MAIN (8 cols) & SIDEBAR (4 cols) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* MAIN AREA */}
-          <div className="lg:col-span-8 space-y-5">
+          <div className="lg:col-span-8 space-y-6">
             {/* SUMMARY METRICS ROW */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <div className="grid grid-cols-3 gap-2 sm:gap-4">
               {/* Metric 1 */}
-              <div className="bg-white rounded-xl p-3.5 sm:p-4 border border-slate-200/80 shadow-xs flex items-center justify-between">
-                <div>
-                  <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Active Contributors</div>
-                  <div className="text-xl font-black text-slate-900 mt-0.5">{loading ? '...' : activeContributorsCount}</div>
-                  <div className="text-[10px] text-slate-500">Team members with activity</div>
+              <div className="rounded-[18px] border border-[#A9CFEF]/80 bg-[#E6F2FC] p-3 sm:p-5 flex items-center justify-between gap-2 shadow-clean-raised">
+                <div className="min-w-0">
+                  <div className="text-[10px] sm:text-xs font-semibold text-[#2E5B84] uppercase tracking-wider leading-tight">Active Contributors</div>
+                  <div className="text-[20px] sm:text-[28px] font-semibold text-[#3B3552] mt-1 leading-none">{loading ? '...' : activeContributorsCount}</div>
+                  <div className="hidden sm:block text-xs text-[#2E5B84] mt-1">Team members with activity</div>
                 </div>
-                <div className="w-9 h-9 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0 border border-indigo-100">
-                  <svg className="w-4.5 h-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
-                  </svg>
-                </div>
+                <img src="/illustrations/team-hub.png" alt="" aria-hidden="true" className="hidden sm:block w-12 h-12 object-contain shrink-0" />
               </div>
 
               {/* Metric 2 */}
-              <div className="bg-white rounded-xl p-3.5 sm:p-4 border border-slate-200/80 shadow-xs flex items-center justify-between">
-                <div>
-                  <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Active Streaks</div>
-                  <div className="text-xl font-black text-slate-900 mt-0.5">{loading ? '...' : activeStreaksCount}</div>
-                  <div className="text-[10px] text-slate-500">Members with 3+ day streak</div>
+              <div className="rounded-[18px] border border-[#F3D98E]/80 bg-[#FEF6DF] p-3 sm:p-5 flex items-center justify-between gap-2 shadow-clean-raised">
+                <div className="min-w-0">
+                  <div className="text-[10px] sm:text-xs font-semibold text-[#9A6010] uppercase tracking-wider leading-tight">Active Streaks</div>
+                  <div className="text-[20px] sm:text-[28px] font-semibold text-[#3B3552] mt-1 leading-none">{loading ? '...' : activeStreaksCount}</div>
+                  <div className="hidden sm:block text-xs text-[#9A6010] mt-1">Members with 3+ day streak</div>
                 </div>
-                <div className="w-9 h-9 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shrink-0 border border-amber-100">
-                  <svg className="w-4.5 h-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z" />
-                  </svg>
-                </div>
+                <img src="/illustrations/card-daily-log.png" alt="" aria-hidden="true" className="hidden sm:block w-12 h-12 object-contain shrink-0" />
               </div>
 
               {/* Metric 3 */}
-              <div className="bg-white rounded-xl p-3.5 sm:p-4 border border-slate-200/80 shadow-xs flex items-center justify-between">
-                <div>
-                  <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Avg Impact Score</div>
-                  <div className="text-xl font-black text-slate-900 mt-0.5">{loading ? '...' : avgImpactScore}</div>
-                  <div className="text-[10px] text-slate-500">Mean score for period</div>
+              <div className="rounded-[18px] border border-[#B8DFC6]/80 bg-[#EAF7EE] p-3 sm:p-5 flex items-center justify-between gap-2 shadow-clean-raised">
+                <div className="min-w-0">
+                  <div className="text-[10px] sm:text-xs font-semibold text-[#28734B] uppercase tracking-wider leading-tight">Avg Impact Score</div>
+                  <div className="text-[20px] sm:text-[28px] font-semibold text-[#3B3552] mt-1 leading-none">{loading ? '...' : avgImpactScore}</div>
+                  <div className="hidden sm:block text-xs text-[#28734B] mt-1">Mean score for period</div>
                 </div>
-                <div className="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 border border-emerald-100">
-                  <svg className="w-4.5 h-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-                  </svg>
-                </div>
+                <img src="/illustrations/card-analytics.png" alt="" aria-hidden="true" className="hidden sm:block w-12 h-12 object-contain shrink-0" />
               </div>
             </div>
 
             {/* COMPACT TOP CONTRIBUTORS PODIUM */}
             {!loading && !Boolean(error) && leaderboard.length >= 1 && (
-              <div className="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-xs space-y-3">
+              <div className="cc-card-clean p-6 space-y-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h3 className="text-sm sm:text-base font-bold text-slate-900">Top Contributors</h3>
-                    <p className="text-xs text-slate-500">Highest impact scores in the selected period</p>
+                    <h3 className="text-[20px] font-semibold text-[#3B3552]">Top Contributors</h3>
+                    <p className="text-xs text-[#5A5373]">Highest impact scores in the selected period</p>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end pt-1">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end pt-1">
                   {/* #2 Rank (Left) */}
                   {top2 ? (
                     <motion.div
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
-                      className="bg-slate-50/90 rounded-xl border border-slate-200/80 p-4 text-center shadow-2xs relative"
+                      className="bg-[#E6F2FC]/80 rounded-xl border border-[#A9CFEF]/80 p-4 text-center relative"
                     >
-                      <div className="w-6 h-6 rounded-full bg-slate-200 border border-slate-300 text-slate-800 font-extrabold text-[11px] flex items-center justify-center mx-auto mb-2">
+                      <div className="w-7 h-7 rounded-full bg-white border border-[#A9CFEF] text-[#2E5B84] font-semibold text-xs flex items-center justify-center mx-auto mb-2">
                         #2
                       </div>
                       <div className="flex justify-center mb-1.5">
                         <Avatar name={top2.full_name} src={top2.avatar_url} size="md" />
                       </div>
-                      <h4 className="font-bold text-slate-900 text-xs truncate">{top2.full_name}</h4>
-                      <p className="text-[10px] text-slate-400">@{top2.username}</p>
+                      <h4 className="font-semibold text-[#3B3552] text-sm truncate">{top2.full_name}</h4>
+                      <p className="text-xs text-[#5A5373]">@{top2.username}</p>
 
-                      <div className="mt-2 pt-1.5 border-t border-slate-200/60">
-                        <div className="text-[10px] text-slate-400 font-medium">Impact Score</div>
-                        <div className="text-lg font-black text-indigo-600">{top2.impact_score}</div>
+                      <div className="mt-2.5 pt-2 border-t border-[#A9CFEF]/50">
+                        <div className="text-[11px] text-[#2E5B84] font-medium">Impact Score</div>
+                        <div className="text-xl font-semibold text-[#3B3552]">{top2.impact_score}</div>
                       </div>
 
-                      <div className="mt-2 grid grid-cols-2 gap-1.5 text-[10px] bg-white rounded-lg p-1.5 border border-slate-200/50">
+                      <div className="mt-2 grid grid-cols-2 gap-1.5 text-xs bg-white/90 rounded-xl p-2 border border-[#A9CFEF]/40">
                         <div>
-                          <span className="text-slate-400 block text-[9px]">Streak</span>
-                          <span className="font-bold text-amber-600">{top2.streak_count}d</span>
+                          <span className="text-[#5A5373] block text-[10px]">Streak</span>
+                          <span className="font-semibold text-[#9A6010]">{top2.streak_count}d</span>
                         </div>
                         <div>
-                          <span className="text-slate-400 block text-[9px]">Recent Logs</span>
-                          <span className="font-bold text-emerald-600">{top2.recent_activity}</span>
+                          <span className="text-[#5A5373] block text-[10px]">Recent Logs</span>
+                          <span className="font-semibold text-[#28734B]">{top2.recent_activity}</span>
                         </div>
                       </div>
                     </motion.div>
@@ -239,35 +222,30 @@ export default function Grid() {
                     <motion.div
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
-                      className="bg-gradient-to-b from-amber-50/90 via-white to-white rounded-xl border-2 border-amber-300 ring-2 ring-amber-400/10 p-4 sm:p-4.5 text-center shadow-xs relative sm:-translate-y-1 order-first sm:order-none"
+                      className="bg-[#FEF6DF] rounded-xl border-2 border-[#F3D98E] p-5 text-center relative sm:-translate-y-1 order-first sm:order-none"
                     >
-                      <div className="absolute top-1.5 right-2 text-amber-400">
-                        <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-                          <path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z" />
-                        </svg>
-                      </div>
-                      <div className="w-7 h-7 rounded-full bg-gradient-to-tr from-amber-400 to-amber-200 text-slate-950 font-black text-xs flex items-center justify-center mx-auto mb-2 shadow-2xs border border-amber-300">
+                      <div className="w-8 h-8 rounded-full bg-[#1F1D2B] text-[#F3D98E] font-semibold text-xs flex items-center justify-center mx-auto mb-2">
                         #1
                       </div>
                       <div className="flex justify-center mb-1.5">
                         <Avatar name={top1.full_name} src={top1.avatar_url} size="lg" />
                       </div>
-                      <h4 className="font-extrabold text-slate-900 text-sm truncate">{top1.full_name}</h4>
-                      <p className="text-[10px] text-slate-400">@{top1.username}</p>
+                      <h4 className="font-semibold text-[#3B3552] text-sm truncate">{top1.full_name}</h4>
+                      <p className="text-xs text-[#9A6010]">@{top1.username}</p>
 
-                      <div className="mt-2 pt-1.5 border-t border-amber-200/60">
-                        <div className="text-[10px] text-slate-400 font-medium">Impact Score</div>
-                        <div className="text-xl font-black text-indigo-600">{top1.impact_score}</div>
+                      <div className="mt-2.5 pt-2 border-t border-[#F3D98E]/60">
+                        <div className="text-[11px] text-[#9A6010] font-medium">Impact Score</div>
+                        <div className="text-2xl font-semibold text-[#3B3552]">{top1.impact_score}</div>
                       </div>
 
-                      <div className="mt-2 grid grid-cols-2 gap-1.5 text-[10px] bg-amber-50/50 rounded-lg p-1.5 border border-amber-200/60">
+                      <div className="mt-2 grid grid-cols-2 gap-1.5 text-xs bg-white/90 rounded-xl p-2 border border-[#F3D98E]/60">
                         <div>
-                          <span className="text-slate-400 block text-[9px]">Streak</span>
-                          <span className="font-bold text-amber-600">{top1.streak_count}d</span>
+                          <span className="text-[#5A5373] block text-[10px]">Streak</span>
+                          <span className="font-semibold text-[#9A6010]">{top1.streak_count}d</span>
                         </div>
                         <div>
-                          <span className="text-slate-400 block text-[9px]">Recent Logs</span>
-                          <span className="font-bold text-emerald-600">{top1.recent_activity}</span>
+                          <span className="text-[#5A5373] block text-[10px]">Recent Logs</span>
+                          <span className="font-semibold text-[#28734B]">{top1.recent_activity}</span>
                         </div>
                       </div>
                     </motion.div>
@@ -278,30 +256,30 @@ export default function Grid() {
                     <motion.div
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
-                      className="bg-slate-50/90 rounded-xl border border-slate-200/80 p-4 text-center shadow-2xs relative"
+                      className="bg-[#F2EEFC]/80 rounded-xl border border-[#C1B7E6]/80 p-4 text-center relative"
                     >
-                      <div className="w-6 h-6 rounded-full bg-amber-900/10 border border-amber-800/20 text-amber-950 font-extrabold text-[11px] flex items-center justify-center mx-auto mb-2">
+                      <div className="w-7 h-7 rounded-full bg-white border border-[#C1B7E6] text-[#4E4380] font-semibold text-xs flex items-center justify-center mx-auto mb-2">
                         #3
                       </div>
                       <div className="flex justify-center mb-1.5">
                         <Avatar name={top3.full_name} src={top3.avatar_url} size="md" />
                       </div>
-                      <h4 className="font-bold text-slate-900 text-xs truncate">{top3.full_name}</h4>
-                      <p className="text-[10px] text-slate-400">@{top3.username}</p>
+                      <h4 className="font-semibold text-[#3B3552] text-sm truncate">{top3.full_name}</h4>
+                      <p className="text-xs text-[#5A5373]">@{top3.username}</p>
 
-                      <div className="mt-2 pt-1.5 border-t border-slate-200/60">
-                        <div className="text-[10px] text-slate-400 font-medium">Impact Score</div>
-                        <div className="text-lg font-black text-indigo-600">{top3.impact_score}</div>
+                      <div className="mt-2.5 pt-2 border-t border-[#C1B7E6]/50">
+                        <div className="text-[11px] text-[#4E4380] font-medium">Impact Score</div>
+                        <div className="text-xl font-semibold text-[#3B3552]">{top3.impact_score}</div>
                       </div>
 
-                      <div className="mt-2 grid grid-cols-2 gap-1.5 text-[10px] bg-white rounded-lg p-1.5 border border-slate-200/50">
+                      <div className="mt-2 grid grid-cols-2 gap-1.5 text-xs bg-white/90 rounded-xl p-2 border border-[#C1B7E6]/40">
                         <div>
-                          <span className="text-slate-400 block text-[9px]">Streak</span>
-                          <span className="font-bold text-amber-600">{top3.streak_count}d</span>
+                          <span className="text-[#5A5373] block text-[10px]">Streak</span>
+                          <span className="font-semibold text-[#9A6010]">{top3.streak_count}d</span>
                         </div>
                         <div>
-                          <span className="text-slate-400 block text-[9px]">Recent Logs</span>
-                          <span className="font-bold text-emerald-600">{top3.recent_activity}</span>
+                          <span className="text-[#5A5373] block text-[10px]">Recent Logs</span>
+                          <span className="font-semibold text-[#28734B]">{top3.recent_activity}</span>
                         </div>
                       </div>
                     </motion.div>
@@ -350,14 +328,10 @@ export default function Grid() {
 
             {/* EMPTY STATE */}
             {!loading && !Boolean(error) && leaderboard.length === 0 && (
-              <div className="bg-white rounded-2xl border border-slate-200/80 p-10 text-center shadow-xs my-3">
-                <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-500 border border-amber-200 flex items-center justify-center mx-auto mb-2">
-                  <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M5 3v4M3 5h4m12 0h4m-2-2v4m-5 8v-2a2 2 0 00-2-2H9a2 2 0 00-2 2v2m10 0a2 2 0 01-2 2H9a2 2 0 01-2-2m10 0v4a2 2 0 01-2 2H9a2 2 0 01-2-2v-4m12 0H5" />
-                  </svg>
-                </div>
-                <h3 className="text-sm font-bold text-slate-900">No ranking data yet</h3>
-                <p className="text-xs text-slate-600 mt-1 max-w-xs mx-auto">
+              <div className="cc-card-clean p-12 text-center my-3">
+                <img src="/illustrations/leaderboard-trophy.svg" alt="No ranking data" className="w-28 h-24 object-contain mx-auto mb-4" />
+                <h3 className="text-base font-semibold text-[#3B3552]">No ranking data yet</h3>
+                <p className="text-sm text-[#5A5373] mt-1 max-w-xs mx-auto">
                   Complete work and log activity to appear on the leaderboard.
                 </p>
               </div>
@@ -365,13 +339,13 @@ export default function Grid() {
 
             {/* DENSE ALL RANKINGS TABLE */}
             {!loading && !Boolean(error) && leaderboard.length > 0 && (
-              <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 sm:p-5 space-y-3">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+              <div className="cc-card-clean p-6 space-y-4">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                   <div>
-                    <h3 className="text-sm sm:text-base font-bold text-slate-900">All Rankings</h3>
-                    <p className="text-xs text-slate-500">Showing all contributors for the selected period</p>
+                    <h3 className="text-[20px] font-semibold text-[#3B3552]">All Rankings</h3>
+                    <p className="text-xs text-[#5A5373]">Showing all contributors for the selected period</p>
                   </div>
-                  <span className="text-xs font-semibold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-lg">
+                  <span className="text-xs font-semibold text-[#4E4380] bg-[#F2EEFC] border border-[#C1B7E6]/70 px-3 py-1 rounded-full">
                     {leaderboard.length} Contributors
                   </span>
                 </div>
@@ -452,58 +426,58 @@ export default function Grid() {
           {/* RIGHT SIDEBAR: YOUR POSITION (FIRST) & ONBOARDING GUIDE (SECOND) */}
           <div className="lg:col-span-4 space-y-5">
             {/* 1. YOUR POSITION CARD (TOP OF SIDEBAR) */}
-            <div className="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-xs space-y-3.5">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-                <h3 className="text-sm sm:text-base font-bold text-slate-900">Your Position</h3>
+            <div className="cc-card-clean p-5 space-y-4">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 className="text-base font-semibold text-[#3B3552]">Your Position</h3>
               </div>
 
               {currentUserData ? (
                 <div className="space-y-3">
                   {/* Rank User Header */}
-                  <div className="bg-gradient-to-r from-slate-50 to-indigo-50/50 p-3 rounded-xl border border-indigo-100 flex items-center gap-3">
+                  <div className="bg-[#F2EEFC] p-3.5 rounded-xl border border-[#C1B7E6]/80 flex items-center gap-3">
                     <div
-                      className={`w-9 h-9 rounded-xl font-black text-xs flex items-center justify-center shrink-0 shadow-2xs ${
+                      className={`w-9 h-9 rounded-xl font-semibold text-xs flex items-center justify-center shrink-0 ${
                         myRank === 1
-                          ? 'bg-amber-400 text-slate-950 border border-amber-300'
-                          : 'bg-indigo-600 text-white'
+                          ? 'bg-[#F3D98E] text-[#1F1D2B] border border-[#E2C265]'
+                          : 'bg-[#1F1D2B] text-white'
                       }`}
                     >
                       #{myRank}
                     </div>
                     <Avatar name={currentUserData.full_name} src={currentUserData.avatar_url} size="md" />
                     <div className="flex-1 min-w-0">
-                      <div className="font-bold text-slate-900 text-xs flex items-center gap-1.5 truncate">
+                      <div className="font-semibold text-[#3B3552] text-xs flex items-center gap-1.5 truncate">
                         <span className="truncate">{currentUserData.full_name}</span>
                         <StatusBadge status="You" />
                       </div>
-                      <div className="text-[10px] text-slate-500">@{currentUserData.username}</div>
+                      <div className="text-[11px] text-[#5A5373]">@{currentUserData.username}</div>
                     </div>
                   </div>
 
                   {/* 3 Metric Tiles */}
                   <div className="grid grid-cols-3 gap-2 text-center">
-                    <div className="bg-slate-50 p-2 rounded-lg border border-slate-100">
-                      <div className="text-[9px] font-bold text-slate-400 uppercase">Impact Score</div>
-                      <div className="text-sm font-black text-indigo-600 mt-0.5">{currentUserData.impact_score}</div>
+                    <div className="bg-[#E6F2FC]/80 p-2.5 rounded-xl border border-[#A9CFEF]/60">
+                      <div className="text-[9px] font-semibold text-[#2E5B84] uppercase">Impact Score</div>
+                      <div className="text-sm font-semibold text-[#3B3552] mt-0.5">{currentUserData.impact_score}</div>
                     </div>
 
-                    <div className="bg-slate-50 p-2 rounded-lg border border-slate-100">
-                      <div className="text-[9px] font-bold text-slate-400 uppercase">Streak</div>
-                      <div className="text-sm font-black text-amber-600 mt-0.5">{currentUserData.streak_count}d</div>
+                    <div className="bg-[#FEF6DF]/90 p-2.5 rounded-xl border border-[#F3D98E]/70">
+                      <div className="text-[9px] font-semibold text-[#9A6010] uppercase">Streak</div>
+                      <div className="text-sm font-semibold text-[#3B3552] mt-0.5">{currentUserData.streak_count}d</div>
                     </div>
 
-                    <div className="bg-slate-50 p-2 rounded-lg border border-slate-100">
-                      <div className="text-[9px] font-bold text-slate-400 uppercase">Recent Logs</div>
-                      <div className="text-sm font-black text-emerald-600 mt-0.5">{currentUserData.recent_activity}</div>
+                    <div className="bg-[#EAF7EE]/90 p-2.5 rounded-xl border border-[#B8DFC6]/70">
+                      <div className="text-[9px] font-semibold text-[#28734B] uppercase">Recent Logs</div>
+                      <div className="text-sm font-semibold text-[#3B3552] mt-0.5">{currentUserData.recent_activity}</div>
                     </div>
                   </div>
 
                   {/* Dynamic Status / Subtitle Banner */}
-                  <div className="bg-indigo-50/70 border border-indigo-100 rounded-xl p-2.5 text-xs text-indigo-900 flex items-center gap-2">
-                    <svg className="w-4 h-4 text-indigo-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <div className="bg-[#E6F2FC]/60 border border-[#A9CFEF]/70 rounded-xl p-3 text-xs text-[#2E5B84] flex items-center gap-2">
+                    <svg className="w-4 h-4 text-[#2E5B84] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
                     </svg>
-                    <span className="text-[11px] font-medium leading-tight">
+                    <span className="text-xs font-medium leading-tight">
                       {myRank === 1
                         ? "You're currently #1! Keep going and maintain your momentum."
                         : `Currently ranked #${myRank} among ${leaderboard.length} contributors.`}
@@ -511,7 +485,7 @@ export default function Grid() {
                   </div>
                 </div>
               ) : (
-                <div className="text-center py-4 text-slate-500 text-xs">
+                <div className="text-center py-4 text-[#5A5373] text-xs">
                   <p>Log activity to appear on the leaderboard and see your position.</p>
                 </div>
               )}
@@ -525,18 +499,14 @@ export default function Grid() {
                   initial={{ opacity: 0, scale: 0.98 }}
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.98 }}
-                  className="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-xs relative space-y-3"
+                  className="cc-card-clean p-5 relative space-y-3"
                 >
                   <div className="flex items-start justify-between">
-                    <div className="flex items-center gap-2">
-                      <div className="w-7 h-7 rounded-lg bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center shrink-0">
-                        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
-                        </svg>
-                      </div>
+                    <div className="flex items-center gap-2.5">
+                      <img src="/illustrations/card-suggestions.png" alt="Leaderboard guide" className="w-9 h-9 object-contain shrink-0" />
                       <div>
-                        <h3 className="text-xs sm:text-sm font-bold text-slate-900">How to use Leaderboard</h3>
-                        <p className="text-[10px] text-slate-500">Track progress & compare activity</p>
+                        <h3 className="text-xs sm:text-sm font-semibold text-[#3B3552]">How to use Leaderboard</h3>
+                        <p className="text-[11px] text-[#5A5373]">Track progress & compare activity</p>
                       </div>
                     </div>
                     <button

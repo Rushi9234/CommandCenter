@@ -4,6 +4,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import Profile from './Profile';
 import * as api from '../services/api';
 import { useAuth } from '../hooks/useAuth';
+import { UIThemeProvider } from '../hooks/useUITheme';
 
 vi.mock('../hooks/useAuth', () => ({
   useAuth: vi.fn(),
@@ -239,6 +240,59 @@ describe('Profile Page', () => {
 
       await waitFor(() => expect(api.revokeMySession).toHaveBeenCalledWith('sess-1'));
       expect(await screen.findByText('Session revoked')).toBeInTheDocument();
+    });
+  });
+
+  describe('Workspace Appearance theme switching', () => {
+    it('defaults to modern theme, switches to classic and back to modern, and persists in document root and localStorage', async () => {
+      window.localStorage.clear();
+      document.documentElement.removeAttribute('data-ui');
+
+      render(
+        <MemoryRouter>
+          <UIThemeProvider>
+            <Profile />
+          </UIThemeProvider>
+        </MemoryRouter>
+      );
+
+      await screen.findByText('Workspace Appearance');
+      expect(document.documentElement.getAttribute('data-ui')).toBe('modern');
+      expect(window.localStorage.getItem('cc_ui_theme')).toBe('modern');
+
+      fireEvent.click(screen.getByRole('button', { name: /Classic Light UI/i }));
+      expect(document.documentElement.getAttribute('data-ui')).toBe('classic');
+      expect(window.localStorage.getItem('cc_ui_theme')).toBe('classic');
+
+      fireEvent.click(screen.getByRole('button', { name: /Modern UI/i }));
+      expect(document.documentElement.getAttribute('data-ui')).toBe('modern');
+      expect(window.localStorage.getItem('cc_ui_theme')).toBe('modern');
+    });
+  });
+
+  describe('TwoFactorAuthCard tab visibility (BUG-1)', () => {
+    it('shows TwoFactorAuthCard only on Security & Sessions (and All Settings), not other tabs', async () => {
+      renderProfile();
+      await screen.findByText('user@example.com');
+
+      // Default tab is All Settings -> visible
+      expect(screen.getByTestId('two-factor-auth-section')).toBeInTheDocument();
+
+      // Profile Settings -> hidden
+      fireEvent.click(screen.getByRole('button', { name: 'Profile Settings' }));
+      expect(screen.queryByTestId('two-factor-auth-section')).not.toBeInTheDocument();
+
+      // Connectors & Integrations -> hidden
+      fireEvent.click(screen.getByRole('button', { name: 'Connectors & Integrations' }));
+      expect(screen.queryByTestId('two-factor-auth-section')).not.toBeInTheDocument();
+
+      // Notifications -> hidden
+      fireEvent.click(screen.getByRole('button', { name: 'Notifications' }));
+      expect(screen.queryByTestId('two-factor-auth-section')).not.toBeInTheDocument();
+
+      // Security & Sessions -> visible
+      fireEvent.click(screen.getByRole('button', { name: 'Security & Sessions' }));
+      expect(screen.getByTestId('two-factor-auth-section')).toBeInTheDocument();
     });
   });
 });

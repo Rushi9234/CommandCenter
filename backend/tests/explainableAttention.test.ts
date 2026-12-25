@@ -4,6 +4,7 @@ import { pgPool } from '../src/utils/database';
 import { resetDatabase, closeTestPool } from './utils/db';
 import { authHeader } from './utils/fixtures';
 import { signAccessToken } from '../src/modules/auth/jwt';
+import { APP_CALENDAR_DATE_SQL } from '../src/common/timezone';
 import crypto from 'crypto';
 
 async function createTestUser(roleName: string = 'member') {
@@ -407,7 +408,7 @@ describe('Target #5 — Explainable Attention & Work Signals Integration Suite',
     // Submit daily work today directly into DB
     await pgPool.query(
       `INSERT INTO daily_work_submissions (submission_id, team_id, user_id, work_date, confirmed_summary)
-       VALUES (gen_random_uuid(), $1, $2, CURRENT_DATE, 'Submitted today')`,
+       VALUES (gen_random_uuid(), $1, $2, ${APP_CALENDAR_DATE_SQL}, 'Submitted today')`,
       [teamId, owner.userId]
     );
 

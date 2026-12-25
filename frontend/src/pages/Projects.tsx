@@ -6,6 +6,7 @@ import { useRealtime, type RealtimeEvent } from '../hooks/useRealtime';
 import * as api from '../services/api';
 import WorkActivityTimeline from '../components/WorkActivityTimeline';
 import ContextualQuickGuide from '../components/common/ContextualQuickGuide';
+import { MobileSegmentedTabs } from '../components/common/MobileUI';
 
 export default function Projects() {
   const { user } = useAuth();
@@ -35,6 +36,7 @@ export default function Projects() {
   const [projectsError, setProjectsError] = useState('');
 
   const [activeTab, setActiveTab] = useState<'my_projects' | 'discover'>('my_projects');
+  const [mobileKanbanStage, setMobileKanbanStage] = useState<'todo' | 'in_progress' | 'review' | 'done'>('todo');
   const [publicProjects, setPublicProjects] = useState<any[]>([]);
   const [publicLoading, setPublicLoading] = useState(false);
   const [publicSearchQuery, setPublicSearchQuery] = useState('');
@@ -132,6 +134,7 @@ export default function Projects() {
   const [savingTaskEdit, setSavingTaskEdit] = useState(false);
 
   const [aiAnalysis, setAiAnalysis] = useState<any>(null);
+  const [aiError, setAiError] = useState('');
 
   const [newProject, setNewProject] = useState({
     projectName: '',
@@ -637,11 +640,22 @@ export default function Projects() {
     e.preventDefault();
     if (analyzingProject) return;
     setAnalyzingProject(true);
+    setAiError('');
     try {
       const response = await api.analyzeProject(aiInput);
-      setAiAnalysis(response.data.data);
+      const data = response.data.data;
+      if (
+        data?.isFallback ||
+        ((!data?.suggested_tasks || data.suggested_tasks.length === 0) &&
+          Array.isArray(data?.risks) &&
+          data.risks.includes('Unable to analyze at this time'))
+      ) {
+        setAiError('AI could not generate project tasks right now. Please check your AI configuration or try again.');
+        return;
+      }
+      setAiAnalysis(data);
     } catch (error: any) {
-      alert(error.response?.data?.error || 'Failed to analyze project');
+      setAiError(error.response?.data?.error || 'Failed to analyze project. Please try again.');
     } finally {
       setAnalyzingProject(false);
     }
@@ -650,6 +664,7 @@ export default function Projects() {
   const handleCreateFromAI = async () => {
     if (creatingFromAI) return;
     setCreatingFromAI(true);
+    setAiError('');
     try {
       const projectRes = await api.createProject({
         projectName: aiInput.projectName,
@@ -658,22 +673,24 @@ export default function Projects() {
       });
       const projectId = projectRes.data.data.project_id;
 
-      for (const task of aiAnalysis.suggested_tasks) {
+      for (const task of aiAnalysis?.suggested_tasks || []) {
+        const rawPriority = String(task.priority || 'medium').toLowerCase();
+        const normalizedPriority = ['low', 'medium', 'high'].includes(rawPriority) ? rawPriority : 'medium';
         await api.createTask(projectId, {
           title: task.title,
           description: task.description,
-          priority: task.priority,
+          priority: normalizedPriority,
         });
       }
 
       setShowAIModal(false);
       setAiAnalysis(null);
+      setAiError('');
       setAiInput({ projectName: '', description: '', requirements: '' });
       await loadProjects();
       setSelectedProjectId(projectId);
-      alert('Project created with AI-generated tasks!');
     } catch (error: any) {
-      alert(error.response?.data?.error || 'Failed to create project');
+      setAiError(error.response?.data?.error || 'Failed to create project');
     } finally {
       setCreatingFromAI(false);
     }
@@ -1111,43 +1128,48 @@ export default function Projects() {
   );
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="bg-white border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-6 py-6">
+    <div className="min-h-full pb-12">
+      <div className="bg-white/95 border-b border-slate-200/80">
+        <div className="max-w-clean mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6">
           <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900">Projects</h1>
-              <p className="text-gray-600 mt-1">Manage your projects, collaborate across teams, and discover public work</p>
+            <div className="flex items-center gap-4">
+              <div className="hidden sm:flex w-14 h-14 rounded-2xl bg-[#E6F2FC] border border-[#A9CFEF]/70 p-1.5 items-center justify-center shrink-0">
+                <img src="/illustrations/projects-board.png" alt="Projects workspace" className="w-full h-full object-contain" />
+              </div>
+              <div>
+                <h1 className="text-[28px] font-semibold text-[#3B3552] tracking-tight leading-tight">Projects</h1>
+                <p className="text-sm text-[#5A5373] mt-1">Manage your projects, collaborate across teams, and discover public work</p>
+              </div>
             </div>
             <div className="flex items-center gap-3 flex-wrap">
               <ContextualQuickGuide pageKey="projects" />
-              <button onClick={() => setShowAIModal(true)} className="btn-secondary">
+              <button onClick={() => setShowAIModal(true)} className="btn-secondary rounded-full min-h-[44px] px-5">
                 🤖 AI Project Setup
               </button>
-              <button onClick={() => setShowCreateModal(true)} className="btn-primary">
+              <button onClick={() => setShowCreateModal(true)} className="btn-primary rounded-full min-h-[44px] px-5">
                 + New Project
               </button>
             </div>
           </div>
 
           {/* Navigation Tabs */}
-          <div className="flex border-b border-gray-200 mt-6 -mb-6 gap-6">
+          <div className="cc-subtabs mt-4">
             <button
               onClick={() => setActiveTab('my_projects')}
-              className={`pb-3 text-sm font-semibold border-b-2 transition-colors ${
+              className={`cc-subtab ${
                 activeTab === 'my_projects'
-                  ? 'border-blue-600 text-blue-600'
-                  : 'border-transparent text-gray-500 hover:text-gray-700'
+                  ? 'cc-subtab-active'
+                  : ''
               }`}
             >
               MY PROJECTS ({projects.length})
             </button>
             <button
               onClick={() => setActiveTab('discover')}
-              className={`pb-3 text-sm font-semibold border-b-2 transition-colors ${
+              className={`cc-subtab ${
                 activeTab === 'discover'
-                  ? 'border-blue-600 text-blue-600'
-                  : 'border-transparent text-gray-500 hover:text-gray-700'
+                  ? 'cc-subtab-active'
+                  : ''
               }`}
             >
               DISCOVER PROJECTS
@@ -1156,7 +1178,7 @@ export default function Projects() {
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-6 py-8">
+      <div className="max-w-clean mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6">
         {(projectDeepLinkError || taskDeepLinkError) && (
           <div role="alert" className="mb-6 p-3 bg-yellow-50 border border-yellow-200 rounded-lg text-yellow-800 text-sm flex items-center justify-between">
             <span>{projectDeepLinkError || taskDeepLinkError}</span>
@@ -1172,11 +1194,11 @@ export default function Projects() {
 
         {activeTab === 'discover' ? (
           <div className="space-y-6">
-            <div className="pro-card p-6">
+            <div className="cc-card-clean p-6">
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
                 <div>
-                  <h2 className="text-lg font-bold text-gray-900">Discover Public Projects</h2>
-                  <p className="text-xs text-gray-500">Browse ongoing public team projects and request to collaborate safely.</p>
+                  <h2 className="text-[20px] font-semibold text-[#3B3552]">Discover Public Projects</h2>
+                  <p className="text-sm text-[#5A5373] mt-0.5">Browse ongoing public team projects and request to collaborate safely.</p>
                 </div>
                 <div className="w-full sm:w-72">
                   <input
@@ -1184,7 +1206,7 @@ export default function Projects() {
                     placeholder="Search public projects..."
                     value={publicSearchQuery}
                     onChange={(e) => setPublicSearchQuery(e.target.value)}
-                    className="input-field text-sm"
+                    className="input-field text-sm rounded-xl"
                   />
                 </div>
               </div>
@@ -1195,8 +1217,9 @@ export default function Projects() {
                   Loading discoverable projects...
                 </div>
               ) : publicProjects.length === 0 ? (
-                <div className="text-center py-12 text-gray-500 text-sm">
-                  No public projects available for discovery right now.
+                <div className="text-center py-12 text-sm text-[#5A5373]">
+                  <img src="/illustrations/empty-teams.png" alt="No public projects" className="w-28 h-28 object-contain mx-auto mb-3" />
+                  <p>No public projects available for discovery right now.</p>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -1205,24 +1228,35 @@ export default function Projects() {
                       p.project_name.toLowerCase().includes(publicSearchQuery.toLowerCase()) ||
                       (p.description && p.description.toLowerCase().includes(publicSearchQuery.toLowerCase()))
                     )
-                    .map((p) => {
+                    .map((p, idx) => {
                       const isOwner = p.created_by === user?.user_id;
+                      const pastelBanners = [
+                        { bg: 'bg-[#E6F2FC] border-[#A9CFEF]/70', img: '/illustrations/projects-board.png' },
+                        { bg: 'bg-[#F2EEFC] border-[#C1B7E6]/70', img: '/illustrations/goals-target.png' },
+                        { bg: 'bg-[#FEF6DF] border-[#F3D98E]/80', img: '/illustrations/team-hub.png' },
+                        { bg: 'bg-[#EAF7EE] border-[#B8DFC6]/80', img: '/illustrations/card-analytics.png' },
+                      ];
+                      const theme = pastelBanners[idx % pastelBanners.length];
                       return (
-                        <div key={p.project_id} className="border border-gray-200 rounded-xl p-5 bg-white shadow-xs flex flex-col justify-between hover:shadow-md transition-shadow">
+                        <div key={p.project_id} className="cc-card-clean p-6 flex flex-col justify-between">
                           <div>
-                            <div className="flex items-start justify-between gap-2 mb-2">
-                              <h3 className="font-bold text-gray-900 text-base">{p.project_name}</h3>
+                            <div className={`rounded-xl border px-3.5 py-2.5 mb-4 flex items-center justify-between ${theme.bg}`}>
+                              <div className="flex items-center gap-2.5">
+                                <img src={theme.img} alt="" aria-hidden="true" className="w-9 h-9 object-contain shrink-0" />
+                                <span className="text-xs font-semibold text-[#3B3552] capitalize">{p.priority} priority</span>
+                              </div>
                               <span className={`badge badge-${getStatusColor(p.status)} text-xs uppercase tracking-wider`}>
                                 {p.status}
                               </span>
                             </div>
-                            <p className="text-xs text-gray-600 line-clamp-3 mb-4">
+                            <h3 className="font-semibold text-[#3B3552] text-base mb-1.5">{p.project_name}</h3>
+                            <p className="text-xs text-[#5A5373] line-clamp-3 mb-4">
                               {p.description || 'No public description provided.'}
                             </p>
-                            <div className="text-xs text-gray-500 space-y-1 mb-4 border-t border-gray-100 pt-3">
+                            <div className="text-xs text-[#5A5373] space-y-1.5 mb-4 border-t border-slate-100 pt-3">
                               <div className="flex items-center justify-between">
                                 <span className="font-medium">Owner / Creator:</span>
-                                <span className="font-semibold text-gray-800">👤 {p.owner_name || (isOwner ? user?.full_name || 'You' : 'Project Creator')}</span>
+                                <span className="font-semibold text-[#3B3552]">👤 {p.owner_name || (isOwner ? user?.full_name || 'You' : 'Project Creator')}</span>
                               </div>
                               <div className="flex items-center justify-between">
                                 <span className="font-medium">Priority:</span>
@@ -1230,23 +1264,23 @@ export default function Projects() {
                               </div>
                               <div className="flex items-center justify-between">
                                 <span className="font-medium">Visibility:</span>
-                                <span className="text-emerald-600 font-semibold">🌐 Public</span>
+                                <span className="text-[#28734B] font-semibold">🌐 Public</span>
                               </div>
                             </div>
                           </div>
 
-                          <div className="border-t border-gray-100 pt-3 flex items-center justify-between">
+                          <div className="border-t border-slate-100 pt-3 flex items-center justify-between">
                             {isOwner ? (
-                              <span className="text-xs font-semibold text-blue-600 bg-blue-50 px-2.5 py-1 rounded-md">Your Project (Owner)</span>
+                              <span className="text-xs font-semibold text-[#2E5B84] bg-[#E6F2FC] px-3 py-1 rounded-full">Your Project (Owner)</span>
                             ) : p.collaboration_status === 'accepted' ? (
-                              <span className="text-xs font-semibold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-md">🤝 Collaborating</span>
+                              <span className="text-xs font-semibold text-[#28734B] bg-[#EAF7EE] px-3 py-1 rounded-full">🤝 Collaborating</span>
                             ) : p.collaboration_status === 'pending' ? (
-                              <span className="text-xs font-semibold text-amber-600 bg-amber-50 px-2.5 py-1 rounded-md">⏳ Request Pending</span>
+                              <span className="text-xs font-semibold text-[#9A6010] bg-[#FEF6DF] px-3 py-1 rounded-full">⏳ Request Pending</span>
                             ) : (
                               <button
                                 onClick={() => handleRequestCollaboration(p.project_id)}
                                 disabled={collaboratingProjectId === p.project_id}
-                                className="btn-secondary text-xs w-full py-2 flex items-center justify-center gap-1 font-semibold"
+                                className="btn-secondary rounded-full min-h-[44px] text-xs w-full py-2 flex items-center justify-center gap-1 font-semibold"
                               >
                                 {collaboratingProjectId === p.project_id ? (
                                   'Requesting...'
@@ -1267,8 +1301,8 @@ export default function Projects() {
           </div>
         ) : (
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-          <div className="lg:col-span-1">
-            <div className="pro-card p-4">
+          <div className="lg:col-span-1 space-y-4">
+            <div className="cc-card-clean p-4">
               <div className="flex items-center justify-between gap-2 mb-3">
                 <h2 className="text-sm font-semibold text-gray-900">Your Projects ({projects.length})</h2>
                 {myProjectsSearchQuery && (
@@ -1311,7 +1345,7 @@ export default function Projects() {
                   <button type="button" onClick={loadProjects} className="btn-secondary text-xs">Retry</button>
                 </div>
               ) : (
-                <div className="space-y-2 max-h-[32rem] overflow-y-auto pr-1">
+                <div className="flex lg:block gap-2 lg:gap-0 lg:space-y-2 overflow-x-auto lg:overflow-x-visible lg:max-h-[32rem] lg:overflow-y-auto no-scrollbar pb-1 lg:pb-0 lg:pr-1">
                   {projectsLoadedOnce && !!projectsError && (
                     <div role="alert" className="p-2 mb-2 bg-red-50 border border-red-200 rounded text-red-800 text-xs text-center">
                       Failed to refresh projects. Showing the last known results.
@@ -1328,10 +1362,10 @@ export default function Projects() {
                       <button
                         key={project.project_id}
                         onClick={() => selectProject(project)}
-                        className={`w-full text-left p-3 rounded-lg transition-all ${
+                        className={`shrink-0 lg:shrink min-w-[180px] lg:min-w-0 lg:w-full text-left p-3 rounded-2xl lg:rounded-xl transition-all ${
                           selectedProject?.project_id === project.project_id
-                            ? 'bg-blue-50 border-2 border-blue-500'
-                            : 'hover:bg-gray-50 border-2 border-transparent'
+                            ? 'bg-[#E6F2FC] border-2 border-[#75AEE0]'
+                            : 'bg-[var(--well-bg)] lg:bg-transparent hover:bg-[#F7F9FC] border-2 border-transparent'
                         }`}
                       >
                         <div className="font-medium text-gray-900">{project.project_name}</div>
@@ -1360,23 +1394,40 @@ export default function Projects() {
                 </div>
               )}
             </div>
+
+            <div className="rounded-xl bg-[#1F1D2B] p-4 text-white shadow-clean-raised">
+              <div className="flex items-center gap-3">
+                <img src="/illustrations/copilot-rocket.png" alt="AI Project Architect" className="w-12 h-12 rounded-xl object-contain shrink-0 bg-white/10 p-1" />
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-[#F3D98E] uppercase tracking-wider">Smart Setup</p>
+                  <p className="text-sm font-semibold text-white leading-snug">Plan tasks with AI</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAIModal(true)}
+                className="mt-3 w-full rounded-full bg-white text-[#1F1D2B] hover:bg-[#F3D98E] font-semibold text-xs py-2.5 min-h-[44px] transition-colors"
+              >
+                Launch AI Planner
+              </button>
+            </div>
           </div>
 
           <div className="lg:col-span-3">
             {projectsLoading && !projectsLoadedOnce ? (
-              <div role="status" className="pro-card p-12 text-center text-gray-500">
+              <div role="status" className="cc-card-clean p-12 text-center text-gray-500">
                 <div className="spinner w-8 h-8 mx-auto mb-4"></div>
                 Loading projects...
               </div>
             ) : !projectsLoadedOnce && !!projectsError ? (
-              <div role="alert" className="pro-card p-12 text-center">
+              <div role="alert" className="cc-card-clean p-12 text-center">
                 <p className="text-red-600 mb-4">{projectsError}</p>
-                <button type="button" onClick={loadProjects} className="btn-secondary">Retry</button>
+                <button type="button" onClick={loadProjects} className="btn-secondary rounded-full">Retry</button>
               </div>
             ) : selectedProject ? (
               <div className="space-y-6">
-                <div className="pro-card p-6">
-                  <div className="flex items-start justify-between">
+                <div className="cc-card-clean p-6">
+                  <div className="flex flex-col md:flex-row items-start justify-between gap-4">
                     <div className="flex-1">
                       <h2 className="text-2xl font-bold text-gray-900">{selectedProject.project_name}</h2>
                       <p className="text-gray-600 mt-2">{selectedProject.description}</p>
@@ -1446,19 +1497,19 @@ export default function Projects() {
                         </div>
                       )}
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                       {canWriteProject && (
-                        <button onClick={() => setShowTaskModal(true)} className="btn-primary">
+                        <button onClick={() => setShowTaskModal(true)} className="btn-primary rounded-full min-h-[44px]">
                           + Add Task
                         </button>
                       )}
                       {canWriteProject && (
-                        <button onClick={openEditModal} className="btn-secondary">
+                        <button onClick={openEditModal} className="btn-secondary rounded-full min-h-[44px]">
                           ✏️ Edit
                         </button>
                       )}
                       {canDeleteProject && (
-                        <button onClick={handleDeleteProject} disabled={deletingProject} className="btn-secondary text-red-600 disabled:opacity-50">
+                        <button onClick={handleDeleteProject} disabled={deletingProject} className="btn-secondary rounded-full min-h-[44px] text-red-600 disabled:opacity-50">
                           {deletingProject ? 'Deleting...' : '🗑️ Delete'}
                         </button>
                       )}
@@ -1467,14 +1518,14 @@ export default function Projects() {
                 </div>
 
                 {tasksLoading && !tasksLoadedOnce ? (
-                  <div role="status" className="pro-card p-12 text-center text-gray-500">
+                  <div role="status" className="cc-card-clean p-12 text-center text-gray-500">
                     <div className="spinner w-6 h-6 mx-auto mb-3"></div>
                     Loading tasks...
                   </div>
                 ) : !tasksLoadedOnce && !!tasksError ? (
-                  <div role="alert" className="pro-card p-12 text-center">
+                  <div role="alert" className="cc-card-clean p-12 text-center">
                     <p className="text-red-600 mb-4">{tasksError}</p>
-                    <button type="button" onClick={() => loadTasks()} className="btn-secondary">Retry</button>
+                    <button type="button" onClick={() => loadTasks()} className="btn-secondary rounded-full">Retry</button>
                   </div>
                 ) : (
                   <>
@@ -1548,8 +1599,27 @@ export default function Projects() {
                         </div>
                       </div>
                     )}
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                      {(['todo', 'in_progress', 'review', 'done'] as const).map((status) => (
+                    {/* Mobile Segmented Stage Selector (< lg) */}
+                    <div className="lg:hidden mb-3">
+                      <MobileSegmentedTabs<'todo' | 'in_progress' | 'review' | 'done'>
+                        active={mobileKanbanStage}
+                        onChange={setMobileKanbanStage}
+                        tabs={[
+                          { id: 'todo', label: 'Todo', count: tasksByStatus.todo.length },
+                          { id: 'in_progress', label: 'Active', count: tasksByStatus.in_progress.length },
+                          { id: 'review', label: 'In Review', count: tasksByStatus.review.length },
+                          { id: 'done', label: 'Completed', count: tasksByStatus.done.length },
+                        ]}
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-4 gap-4">
+                      {([
+                        { key: 'todo', well: 'bg-[#E6F2FC]/65 border border-[#A9CFEF]/70', pill: 'bg-white text-[#2E5B84]' },
+                        { key: 'in_progress', well: 'bg-[#FEF6DF]/75 border border-[#F3D98E]/80', pill: 'bg-white text-[#9A6010]' },
+                        { key: 'review', well: 'bg-[#F2EEFC]/75 border border-[#C1B7E6]/80', pill: 'bg-white text-[#4E4380]' },
+                        { key: 'done', well: 'bg-[#EAF7EE]/75 border border-[#B8DFC6]/80', pill: 'bg-white text-[#28734B]' },
+                      ] as const).map(({ key: status, well, pill }) => (
                         <div
                           key={status}
                           onDragOver={(e) => {
@@ -1566,14 +1636,19 @@ export default function Projects() {
                             void handleDropTaskOnColumn(status);
                           }}
                           data-testid={`kanban-col-${status}`}
-                          className={`pro-card p-4 transition-colors ${
-                            dragOverStatus === status ? 'ring-2 ring-blue-400 bg-blue-50/30' : ''
+                          className={`${well} rounded-2xl lg:rounded-xl p-3.5 flex flex-col transition-colors ${
+                            mobileKanbanStage !== status ? 'max-lg:hidden' : ''
+                          } ${
+                            dragOverStatus === status ? 'ring-2 ring-blue-400' : ''
                           }`}
                         >
-                          <h3 className="font-semibold text-gray-900 mb-3 capitalize">
-                            {status.replace('_', ' ')} ({tasksByStatus[status].length})
+                          <h3 className="font-semibold text-[#3B3552] text-sm mb-3 capitalize flex items-center justify-between">
+                            <span>{status.replace('_', ' ')} ({tasksByStatus[status].length})</span>
+                            <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${pill}`}>
+                              {tasksByStatus[status].length}
+                            </span>
                           </h3>
-                          <div className="space-y-2">
+                          <div className="space-y-2.5 flex-1">
                             {tasksByStatus[status].map((task, taskIdx) => {
                               const subtasksList: Array<{ id: string; title: string; completed: boolean }> = Array.isArray(task.subtasks) ? task.subtasks : [];
                               const completedSubtasks = subtasksList.filter((s) => s.completed).length;
@@ -1591,8 +1666,8 @@ export default function Projects() {
                                   setDraggedTaskId(null);
                                   setDragOverStatus(null);
                                 }}
-                                className={`p-3 bg-white border rounded-lg hover:shadow-sm transition-shadow ${
-                                  highlightedTaskId === task.task_id ? 'ring-2 ring-blue-500 border-blue-300' : 'border-gray-200'
+                                className={`cc-card-clean p-3.5 transition-shadow ${
+                                  highlightedTaskId === task.task_id ? 'ring-2 ring-blue-500 border-blue-400' : ''
                                 } ${canChangeTaskStatus(task) ? 'cursor-grab active:cursor-grabbing' : ''}`}
                               >
                                 <div className="flex items-start justify-between gap-2">
@@ -1756,7 +1831,50 @@ export default function Projects() {
                                     )}
                                   </div>
                                   {(canChangeTaskStatus(task) || canEditTask(task) || canDeleteTaskForUser(task)) && (
-                                    <div className="flex items-center gap-1">
+                                    <div className="flex items-center gap-1 flex-wrap justify-end">
+                                      {canChangeTaskStatus(task) && !(task.status === 'review' && !(isProjectCreator || isProjectTeamLeader)) && (
+                                        <div className="flex lg:hidden items-center gap-1">
+                                          {task.status !== 'todo' && (
+                                            <button
+                                              type="button"
+                                              disabled={updatingTaskId === task.task_id}
+                                              onClick={() =>
+                                                handleUpdateTaskStatus(
+                                                  task.task_id,
+                                                  task.status === 'done'
+                                                    ? 'review'
+                                                    : task.status === 'review'
+                                                    ? 'in_progress'
+                                                    : 'todo'
+                                                )
+                                              }
+                                              className="h-8 px-2.5 rounded-xl bg-[var(--well-bg)] border border-[var(--well-border)] text-[11px] font-bold text-[var(--text-primary)] disabled:opacity-40"
+                                            >
+                                              ← Back
+                                            </button>
+                                          )}
+                                          {task.status !== 'done' &&
+                                            !(task.status === 'review' && !(isProjectCreator || isProjectTeamLeader)) && (
+                                              <button
+                                                type="button"
+                                                disabled={updatingTaskId === task.task_id}
+                                                onClick={() =>
+                                                  handleUpdateTaskStatus(
+                                                    task.task_id,
+                                                    task.status === 'todo'
+                                                      ? 'in_progress'
+                                                      : task.status === 'in_progress'
+                                                      ? 'review'
+                                                      : 'done'
+                                                  )
+                                                }
+                                                className="h-8 px-2.5 rounded-xl bg-[var(--indigo-soft)] border border-[var(--border-subtle)] text-[11px] font-bold text-[var(--indigo)] disabled:opacity-40"
+                                              >
+                                                Next →
+                                              </button>
+                                            )}
+                                        </div>
+                                      )}
                                       {canChangeTaskStatus(task) && (
                                         task.status === 'review' && !(isProjectCreator || isProjectTeamLeader) ? (
                                           <span className="text-[11px] font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200/60">
@@ -1812,19 +1930,20 @@ export default function Projects() {
                       ))}
                     </div>
                     {tasks.length === 0 && (
-                      <div className="pro-card p-12 text-center text-gray-500">
-                        <p>No tasks yet. {canWriteProject ? 'Add your first task to get started.' : ''}</p>
+                      <div className="cc-card-clean p-10 text-center text-[#5A5373]">
+                        <img src="/illustrations/empty-tasks.png" alt="No tasks" className="w-24 h-24 object-contain mx-auto mb-3" />
+                        <p className="text-sm">No tasks yet. {canWriteProject ? 'Add your first task to get started.' : ''}</p>
                       </div>
                     )}
                   </>
                 )}
               </div>
             ) : (
-              <div className="pro-card p-12 text-center">
-                <div className="text-6xl mb-4">📋</div>
-                <h3 className="text-xl font-semibold text-gray-900 mb-2">No Project Selected</h3>
-                <p className="text-gray-600 mb-6">Select a project or create a new one</p>
-                <button onClick={() => setShowCreateModal(true)} className="btn-primary">
+              <div className="cc-card-clean p-12 text-center">
+                <img src="/illustrations/projects-board.png" alt="Select a project" className="w-28 h-28 object-contain mx-auto mb-4" />
+                <h3 className="text-[20px] font-semibold text-[#3B3552] mb-2">No Project Selected</h3>
+                <p className="text-sm text-[#5A5373] mb-6">Select a project or create a new one</p>
+                <button onClick={() => setShowCreateModal(true)} className="btn-primary rounded-full min-h-[44px] px-6">
                   Create Your First Project
                 </button>
               </div>
@@ -2057,9 +2176,31 @@ export default function Projects() {
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.9 }}
-              className="pro-card p-6 w-full max-w-2xl max-h-[90vh] overflow-auto"
+              className="cc-card p-6 w-full max-w-2xl max-h-[90vh] overflow-auto"
             >
-              <h2 className="text-xl font-bold text-gray-900 mb-4">🤖 AI Project Setup</h2>
+              <div className="flex items-center justify-between mb-4 rounded-xl bg-[#1F1D2B] text-white p-4">
+                <div className="flex items-center gap-3">
+                  <img src="/illustrations/copilot-rocket.png" alt="AI Project Setup" className="w-12 h-12 rounded-xl object-contain bg-white/10 p-1 shrink-0" />
+                  <div>
+                    <h2 className="text-lg font-semibold text-white">AI Project Setup</h2>
+                    <p className="text-xs text-slate-300">Generate initial tasks, stack, and risks</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={analyzingProject || creatingFromAI}
+                  onClick={() => { setAiAnalysis(null); setAiError(''); setShowAIModal(false); }}
+                  className="text-slate-300 hover:text-white text-xl leading-none px-2 py-1"
+                  aria-label="Close AI Project Setup"
+                >
+                  &times;
+                </button>
+              </div>
+              {aiError && (
+                <div role="alert" className="alert alert-error mb-4 text-xs">
+                  {aiError}
+                </div>
+              )}
               {!aiAnalysis ? (
                 <form onSubmit={handleAIAnalyze} className="space-y-4">
                   <div>

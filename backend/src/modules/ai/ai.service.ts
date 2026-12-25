@@ -55,6 +55,9 @@ const parseAIJson = <T>(content: string): T => {
 
   let cleaned = content.trim();
 
+  // Strip reasoning model <think>...</think> tags if emitted before JSON
+  cleaned = cleaned.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+
   // Remove markdown code fences
   cleaned = cleaned
     .replace(/^```json\s*/i, '')
@@ -206,8 +209,17 @@ Return ONLY valid JSON:
 }`;
 
   try {
-    const content = await callAI([{ role: 'user', content: prompt }], { max_tokens: 1500 });
-    return parseAIJson<ProjectAnalysis>(content);
+    const content = await callAI([{ role: 'user', content: prompt }], { max_tokens: 2000 });
+    const parsed = parseAIJson<ProjectAnalysis>(content);
+    const normalizedTasks = Array.isArray(parsed.suggested_tasks)
+      ? parsed.suggested_tasks.map((t) => {
+          const p = String(t.priority || 'medium').toLowerCase();
+          const priority: 'high' | 'medium' | 'low' =
+            p === 'high' || p === 'low' || p === 'medium' ? p : 'medium';
+          return { ...t, priority };
+        })
+      : [];
+    return { ...parsed, suggested_tasks: normalizedTasks };
   } catch (error) {
     console.error('AI Project Analysis Error:', error);
     return {
@@ -216,6 +228,7 @@ Return ONLY valid JSON:
       risks: ['Unable to analyze at this time'],
       timeline_estimate: 'Unknown',
       team_size_recommendation: 1,
+      isFallback: true,
     };
   }
 };

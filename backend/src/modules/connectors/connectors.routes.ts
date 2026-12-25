@@ -1,17 +1,70 @@
+import bcrypt from 'bcrypt';
 import { Router, Response } from 'express';
 import { z } from 'zod';
 import { authenticate, AuthRequest } from '../../middleware/auth';
 import { asyncHandler } from '../../common/middleware/asyncHandler';
 import { validate } from '../../common/middleware/validate';
-import { BadRequestError } from '../../common/errors';
+import { BadRequestError, ConflictError, UnauthorizedError } from '../../common/errors';
+import { getRateLimitProvider } from '../../common/rateLimit/rateLimitProviderFactory';
 import { pgPool } from '../../utils/database';
-import { buildTotpUri, generateRecoveryCodes, generateTotpSecret, verifyTotpCode } from '../auth/totp';
+import { authRepository } from '../auth/auth.repository';
+import { notificationsService } from '../notifications/notifications.service';
+import {
+  buildTotpUri,
+  decryptTotpSecret,
+  encryptTotpSecret,
+  generateRecoveryCodes,
+  generateTotpSecret,
+  hashRecoveryCodes,
+  verifyTotpCode,
+} from '../auth/totp';
 
 const router = Router();
+const totpManagementLimiter = getRateLimitProvider().createTotpManagementLimiter();
 
 const verifyTotpSchema = z.object({
   code: z.string().regex(/^\d{6}$/, 'Code must be 6 digits'),
 });
+
+const totpReauthSchema = z.object({
+  currentPassword: z.string().min(1).max(200).optional(),
+  code: z.string().trim().min(6, 'Verification or recovery code is required').max(32),
+});
+
+async function verifyTotpManagementReauth(userId: string, body: { currentPassword?: string; code: string }) {
+  const userRes = await pgPool.query(
+    'SELECT password_hash, totp_enabled, totp_secret FROM users WHERE user_id = $1',
+    [userId]
+  );
+  const user = userRes.rows[0];
+  if (!user || !user.totp_enabled || !user.totp_secret) {
+    throw new BadRequestError('2FA is not currently enabled');
+  }
+
+  // Accounts with a local password must confirm currentPassword as well as 2FA code.
+  if (user.password_hash) {
+    if (!body.currentPassword) {
+      throw new BadRequestError('Current password is required');
+    }
+    const passwordValid = await bcrypt.compare(body.currentPassword, user.password_hash);
+    if (!passwordValid) {
+      throw new UnauthorizedError('Current password is incorrect');
+    }
+  }
+
+  const trimmedCode = String(body.code || '').trim();
+  const secret = decryptTotpSecret(user.totp_secret);
+  let secondFactorValid = false;
+  if (/^\d{6}$/.test(trimmedCode)) {
+    secondFactorValid = verifyTotpCode(secret, trimmedCode);
+  }
+  if (!secondFactorValid) {
+    secondFactorValid = await authRepository.consumeTotpRecoveryCodeAtomic(userId, trimmedCode);
+  }
+  if (!secondFactorValid) {
+    throw new UnauthorizedError('Invalid 2FA verification or recovery code');
+  }
+}
 
 const pushSubscriptionSchema = z.object({
   endpoint: z.string().url(),
@@ -26,19 +79,39 @@ router.get(
   '/auth/2fa/status',
   authenticate,
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const result = await pgPool.query('SELECT totp_enabled FROM users WHERE user_id = $1', [req.user!.userId]);
-    res.json({ success: true, data: { enabled: Boolean(result.rows[0]?.totp_enabled) } });
+    const result = await pgPool.query(
+      'SELECT totp_enabled, password_hash IS NOT NULL AS has_password FROM users WHERE user_id = $1',
+      [req.user!.userId]
+    );
+    res.json({
+      success: true,
+      data: {
+        enabled: Boolean(result.rows[0]?.totp_enabled),
+        hasPassword: Boolean(result.rows[0]?.has_password),
+      },
+    });
   })
 );
 
 router.post(
   '/auth/2fa/setup',
   authenticate,
+  totpManagementLimiter,
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const userRes = await pgPool.query('SELECT email FROM users WHERE user_id = $1', [req.user!.userId]);
+    const userRes = await pgPool.query('SELECT email, totp_enabled FROM users WHERE user_id = $1', [req.user!.userId]);
+    if (userRes.rows[0]?.totp_enabled) {
+      throw new ConflictError('2FA is already enabled. Disable it before setting up a new authenticator.');
+    }
     const email = userRes.rows[0]?.email || 'user@commandcenter.app';
     const secret = generateTotpSecret();
-    await pgPool.query('UPDATE users SET totp_secret = $1 WHERE user_id = $2', [secret, req.user!.userId]);
+    const encryptedSecret = encryptTotpSecret(secret);
+    const updated = await pgPool.query(
+      'UPDATE users SET totp_secret = $1 WHERE user_id = $2 AND totp_enabled = FALSE RETURNING user_id',
+      [encryptedSecret, req.user!.userId]
+    );
+    if (updated.rowCount === 0) {
+      throw new ConflictError('2FA is already enabled. Disable it before setting up a new authenticator.');
+    }
     res.json({
       success: true,
       data: {
@@ -52,21 +125,33 @@ router.post(
 router.post(
   '/auth/2fa/verify',
   authenticate,
+  totpManagementLimiter,
   validate(verifyTotpSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
-    const userRes = await pgPool.query('SELECT totp_secret FROM users WHERE user_id = $1', [req.user!.userId]);
-    const secret = userRes.rows[0]?.totp_secret;
-    if (!secret) {
+    const userRes = await pgPool.query(
+      'SELECT totp_secret, totp_enabled FROM users WHERE user_id = $1',
+      [req.user!.userId]
+    );
+    if (userRes.rows[0]?.totp_enabled) {
+      throw new ConflictError('2FA is already enabled.');
+    }
+    const storedSecret = userRes.rows[0]?.totp_secret;
+    if (!storedSecret) {
       throw new BadRequestError('2FA setup has not been initiated');
     }
+    const secret = decryptTotpSecret(storedSecret);
     if (!verifyTotpCode(secret, req.body.code)) {
       throw new BadRequestError('Invalid 2FA verification code');
     }
     const recoveryCodes = generateRecoveryCodes();
-    await pgPool.query(
-      'UPDATE users SET totp_enabled = TRUE, totp_recovery_codes = $1 WHERE user_id = $2',
-      [JSON.stringify(recoveryCodes), req.user!.userId]
+    const hashedCodes = hashRecoveryCodes(recoveryCodes, req.user!.userId);
+    const updated = await pgPool.query(
+      'UPDATE users SET totp_enabled = TRUE, totp_recovery_codes = $1::jsonb WHERE user_id = $2 AND totp_enabled = FALSE RETURNING user_id',
+      [JSON.stringify(hashedCodes), req.user!.userId]
     );
+    if (updated.rowCount === 0) {
+      throw new ConflictError('2FA is already enabled.');
+    }
     res.json({ success: true, data: { enabled: true, recoveryCodes } });
   })
 );
@@ -74,12 +159,46 @@ router.post(
 router.post(
   '/auth/2fa/disable',
   authenticate,
+  totpManagementLimiter,
+  validate(totpReauthSchema),
   asyncHandler(async (req: AuthRequest, res: Response) => {
+    await verifyTotpManagementReauth(req.user!.userId, req.body);
     await pgPool.query(
-      "UPDATE users SET totp_enabled = FALSE, totp_secret = NULL, totp_recovery_codes = '[]'::jsonb WHERE user_id = $1",
+      "UPDATE users SET totp_enabled = FALSE, totp_secret = NULL, totp_recovery_codes = '[]'::jsonb, updated_at = CURRENT_TIMESTAMP WHERE user_id = $1",
       [req.user!.userId]
     );
+    await notificationsService.notifyUser({
+      recipientUserId: req.user!.userId,
+      category: 'security_2fa_disabled',
+      preferenceGroup: 'password_change',
+      title: 'Two-Factor Authentication Disabled',
+      message: 'Two-factor authentication was disabled on your account. If you did not make this change, secure your account immediately.',
+    });
     res.json({ success: true, data: { enabled: false } });
+  })
+);
+
+router.post(
+  '/auth/2fa/recovery-codes/regenerate',
+  authenticate,
+  totpManagementLimiter,
+  validate(totpReauthSchema),
+  asyncHandler(async (req: AuthRequest, res: Response) => {
+    await verifyTotpManagementReauth(req.user!.userId, req.body);
+    const recoveryCodes = generateRecoveryCodes();
+    const hashedCodes = hashRecoveryCodes(recoveryCodes, req.user!.userId);
+    await pgPool.query(
+      'UPDATE users SET totp_recovery_codes = $1::jsonb, updated_at = CURRENT_TIMESTAMP WHERE user_id = $2 AND totp_enabled = TRUE',
+      [JSON.stringify(hashedCodes), req.user!.userId]
+    );
+    await notificationsService.notifyUser({
+      recipientUserId: req.user!.userId,
+      category: 'security_2fa_recovery_regenerated',
+      preferenceGroup: 'password_change',
+      title: '2FA Recovery Codes Regenerated',
+      message: 'New 2FA recovery codes were generated for your account. Your previous recovery codes are no longer valid.',
+    });
+    res.json({ success: true, data: { recoveryCodes } });
   })
 );
 

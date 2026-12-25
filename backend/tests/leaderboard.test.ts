@@ -3,6 +3,7 @@ import { app } from './utils/testApp';
 import { pgPool } from '../src/utils/database';
 import { resetDatabase, closeTestPool, testPool } from './utils/db';
 import { authHeader, registerAndLogin } from './utils/fixtures';
+import { APP_CALENDAR_DATE_SQL, APP_TIMEZONE } from '../src/common/timezone';
 
 beforeEach(async () => {
   await resetDatabase();
@@ -22,7 +23,7 @@ const seedLogs = async (userId: string, entries: { daysAgo: number; wordCount: n
   for (const e of entries) {
     await testPool.query(
       `INSERT INTO daily_logs (user_id, entry_text, log_date, log_time, word_count, created_at)
-       VALUES ($1, 'fixture entry', CURRENT_DATE - $2::int, '09:00:00', $3, CURRENT_TIMESTAMP - ($2::int || ' days')::interval)`,
+       VALUES ($1, 'fixture entry', ${APP_CALENDAR_DATE_SQL} - $2::int, '09:00:00', $3, CURRENT_TIMESTAMP - ($2::int || ' days')::interval)`,
       [userId, e.daysAgo, e.wordCount]
     );
   }
@@ -426,6 +427,96 @@ describe('GET /api/leaderboard -- consistency points via active streak (BUG-03)'
     expect(entry).toBeDefined();
     expect(entry.streak_count).toBe(1);
     expect(entry.impact_score).toBe(7);
+  });
+});
+
+describe('GET /api/leaderboard -- IST period boundaries (today/week/month)', () => {
+  it('excludes logs and tasks 1s before IST midnight from period=today and includes those 1s after IST midnight', async () => {
+    const beforeUser = await registerAndLogin('ist_before');
+    const afterUser = await registerAndLogin('ist_after');
+
+    // Exact UTC TIMESTAMP (without time zone) for today's 00:00:00 IST
+    const istMidnightUtcSql = `(${APP_CALENDAR_DATE_SQL}::timestamp AT TIME ZONE '${APP_TIMEZONE}' AT TIME ZONE 'UTC')`;
+
+    await testPool.query(
+      `INSERT INTO daily_logs (user_id, entry_text, log_date, log_time, word_count, created_at)
+       VALUES ($1, 'before midnight IST', ${APP_CALENDAR_DATE_SQL} - 1, '23:59:59', 20, ${istMidnightUtcSql} - INTERVAL '1 second')`,
+      [beforeUser.userId]
+    );
+    await testPool.query(
+      `INSERT INTO daily_logs (user_id, entry_text, log_date, log_time, word_count, created_at)
+       VALUES ($1, 'after midnight IST', ${APP_CALENDAR_DATE_SQL}, '00:00:01', 20, ${istMidnightUtcSql} + INTERVAL '1 second')`,
+      [afterUser.userId]
+    );
+
+    const projBefore = await request(app)
+      .post('/api/projects')
+      .set(authHeader(beforeUser.token))
+      .send({ projectName: 'IST Before Project' })
+      .expect(201);
+    const taskBefore = await request(app)
+      .post(`/api/projects/${projBefore.body.data.project_id}/tasks`)
+      .set(authHeader(beforeUser.token))
+      .send({ title: 'Before IST midnight task', status: 'done' })
+      .expect(201);
+    await testPool.query(
+      `UPDATE tasks SET completed_at = ${istMidnightUtcSql} - INTERVAL '1 second' WHERE task_id = $1`,
+      [taskBefore.body.data.task_id]
+    );
+
+    const projAfter = await request(app)
+      .post('/api/projects')
+      .set(authHeader(afterUser.token))
+      .send({ projectName: 'IST After Project' })
+      .expect(201);
+    const taskAfter = await request(app)
+      .post(`/api/projects/${projAfter.body.data.project_id}/tasks`)
+      .set(authHeader(afterUser.token))
+      .send({ title: 'After IST midnight task', status: 'done' })
+      .expect(201);
+    await testPool.query(
+      `UPDATE tasks SET completed_at = ${istMidnightUtcSql} + INTERVAL '1 second' WHERE task_id = $1`,
+      [taskAfter.body.data.task_id]
+    );
+
+    const todayRes = await request(app)
+      .get('/api/leaderboard?period=today')
+      .set(authHeader(afterUser.token))
+      .expect(200);
+
+    const beforeToday = todayRes.body.data.find((e: any) => e.user_id === beforeUser.userId);
+    const afterToday = todayRes.body.data.find((e: any) => e.user_id === afterUser.userId);
+    // Users with 0 recent_activity in the selected period are filtered out by leaderboardService
+    expect(beforeToday).toBeUndefined();
+    expect(afterToday).toBeDefined();
+    expect(afterToday.recent_activity).toBe(1);
+    expect(afterToday.impact_score).toBe(5); // 1 done task (5) + 0 log quality (unscored direct insert)
+
+    // period=all includes both
+    const allRes = await request(app)
+      .get('/api/leaderboard?period=all')
+      .set(authHeader(afterUser.token))
+      .expect(200);
+    const beforeAll = allRes.body.data.find((e: any) => e.user_id === beforeUser.userId);
+    expect(beforeAll.recent_activity).toBe(1);
+    expect(beforeAll.impact_score).toBe(5);
+  });
+
+  it('computes daily, weekly, and monthly IST period_start at 00:00-05:30 UTC (e.g. 03:15 UTC = 08:45 IST)', async () => {
+    const res = await pgPool.query(
+      `WITH mock_now AS (SELECT '2026-11-24 03:15:00+00'::timestamptz AS ts)
+       SELECT
+         to_char((date_trunc('day', ts AT TIME ZONE '${APP_TIMEZONE}') AT TIME ZONE '${APP_TIMEZONE}' AT TIME ZONE 'UTC'), 'YYYY-MM-DD HH24:MI:SS') AS day_start_utc,
+         to_char((date_trunc('week', ts AT TIME ZONE '${APP_TIMEZONE}') AT TIME ZONE '${APP_TIMEZONE}' AT TIME ZONE 'UTC'), 'YYYY-MM-DD HH24:MI:SS') AS week_start_utc,
+         to_char((date_trunc('month', ts AT TIME ZONE '${APP_TIMEZONE}') AT TIME ZONE '${APP_TIMEZONE}' AT TIME ZONE 'UTC'), 'YYYY-MM-DD HH24:MI:SS') AS month_start_utc
+       FROM mock_now`
+    );
+
+    expect(res.rows[0]).toEqual({
+      day_start_utc: '2026-11-23 18:30:00',   // 2026-11-24 00:00:00 IST
+      week_start_utc: '2026-11-22 18:30:00',  // Monday 2026-11-23 00:00:00 IST
+      month_start_utc: '2026-10-31 18:30:00', // 2026-11-01 00:00:00 IST
+    });
   });
 });
 

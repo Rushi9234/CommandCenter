@@ -87,6 +87,30 @@ export const requireTeamMembership = (resolveTeamId: (req: AuthRequest) => Promi
   };
 };
 
+// Direct-membership-only variant (no parent-classroom inheritance) -- used
+// for private team chat boundaries where parent-team owners/admins must
+// not gain access to a child team's conversation unless explicitly added.
+export const requireDirectTeamMembership = (resolveTeamId: (req: AuthRequest) => Promise<string | null>) => {
+  return async (req: TeamRoleRequest, res: Response, next: NextFunction) => {
+    try {
+      const teamId = await resolveTeamId(req);
+      if (!teamId) {
+        return res.status(404).json({ error: 'Team not found' });
+      }
+
+      const role = await teamsRepository.getMemberRole(req.user!.userId, teamId);
+      if (!role) {
+        return res.status(403).json({ error: 'Not a member of this team' });
+      }
+
+      req.teamRole = role;
+      next();
+    } catch (error) {
+      next(error);
+    }
+  };
+};
+
 // Team or Parent-Classroom Owner Access Middleware -- allows team members OR owners/admins of parent classroom
 export const requireTeamOrParentAccess = (resolveTeamId: (req: AuthRequest) => Promise<string | null>) => {
   return async (req: TeamRoleRequest, res: Response, next: NextFunction) => {

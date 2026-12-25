@@ -17,6 +17,7 @@ import {
   forgotPasswordSchema,
   resetPasswordSchema,
   verifyEmailChangeSchema,
+  verifyMfaLoginSchema,
 } from '../modules/auth/auth.dto';
 import usersRoutes from '../modules/users/users.routes';
 import teamsRoutes from '../modules/teams/teams.routes';
@@ -44,12 +45,15 @@ import adminAnalyticsRoutes from '../modules/admin/adminAnalytics.routes';
 import searchRoutes from '../modules/search/search.routes';
 import livingCommandCenterRoutes from '../modules/livingCommandCenter/livingCommandCenter.routes';
 import connectorsRoutes from '../modules/connectors/connectors.routes';
+import reportsRoutes from '../modules/reports/reports.routes';
+import { reportsJobsService } from '../modules/reports/reports.jobs.service';
 
 import { authenticate } from '../middleware/auth';
 
 const router = Router();
 
 const authRateLimiter = getRateLimitProvider().createAuthLimiter();
+const mfaLoginRateLimiter = getRateLimitProvider().createMfaLoginLimiter();
 const oauthRateLimiter = getRateLimitProvider().createOAuthLimiter();
 const refreshRateLimiter = getRateLimitProvider().createRefreshLimiter();
 
@@ -59,7 +63,8 @@ const refreshRateLimiter = getRateLimitProvider().createRefreshLimiter();
 router.get('/auth/me', authenticate, asyncHandler(authController.getMe));
 router.post('/auth/register', authRateLimiter, validate(registerSchema), asyncHandler(authController.register));
 router.post('/auth/login', authRateLimiter, validate(loginSchema), asyncHandler(authController.login));
-router.post('/auth/verify-email', validate(verifyEmailSchema), asyncHandler(authController.verifyEmail));
+router.post('/auth/login/2fa', mfaLoginRateLimiter, validate(verifyMfaLoginSchema), asyncHandler(authController.verifyMfaLogin));
+router.post('/auth/verify-email', authRateLimiter, validate(verifyEmailSchema), asyncHandler(authController.verifyEmail));
 router.post('/auth/resend-verification', authRateLimiter, validate(resendVerificationSchema), asyncHandler(authController.resendVerification));
 router.post('/auth/verify-otp', authRateLimiter, validate(verifyOtpSchema), asyncHandler(authController.verifyOtp));
 router.post('/auth/resend-otp', authRateLimiter, validate(resendOtpSchema), asyncHandler(authController.resendOtp));
@@ -75,7 +80,7 @@ router.post('/auth/oauth/:provider/callback', oauthRateLimiter, asyncHandler(oau
 router.post('/auth/refresh', refreshRateLimiter, asyncHandler(authController.refresh));
 router.post('/auth/logout', asyncHandler(authController.logout));
 router.post('/auth/forgot-password', authRateLimiter, validate(forgotPasswordSchema), asyncHandler(authController.forgotPassword));
-router.post('/auth/reset-password', validate(resetPasswordSchema), asyncHandler(authController.resetPassword));
+router.post('/auth/reset-password', authRateLimiter, validate(resetPasswordSchema), asyncHandler(authController.resetPassword));
 
 // Phase 4 email-change verification: no authenticate() -- the token itself
 // is the credential (see auth.service.ts's verifyEmailChange) -- so this
@@ -122,6 +127,7 @@ router.use('/', adminAnalyticsRoutes);
 router.use('/', searchRoutes);
 router.use('/', livingCommandCenterRoutes);
 router.use('/', connectorsRoutes);
+router.use('/', reportsRoutes);
 
 // BUG-11: Vercel Cron maintenance endpoint (fail-closed if CRON_SECRET is unset)
 router.get(
@@ -141,7 +147,8 @@ router.get(
 
     const summary = await runMaintenanceCleanup();
     const dueReminders = await projectsService.sendDueDateReminders();
-    return res.json({ success: true, data: { ...summary, dueReminders } });
+    const reportRecovery = await reportsJobsService.runRecoverySweeper();
+    return res.json({ success: true, data: { ...summary, dueReminders, reportRecovery } });
   })
 );
 

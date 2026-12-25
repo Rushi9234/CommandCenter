@@ -176,17 +176,23 @@ const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 
 export const getActiveSessions = async (req: AuthRequest, res: Response) => {
   const rows = await authRepository.getActiveSessionsForUser(req.user!.userId);
+  const currentSid = req.user?.sid || null;
   const currentRefreshToken = req.cookies?.refresh_token as string | undefined;
-  const currentHash = currentRefreshToken ? hashToken(currentRefreshToken) : null;
+  const currentHash = !currentSid && currentRefreshToken ? hashToken(currentRefreshToken) : null;
 
   const sessions = rows.map((row) => ({
     token_id: row.token_id,
+    family_id: row.family_id,
+    session_id: row.family_id,
     user_agent: row.user_agent || null,
     ip_address: row.ip_address || null,
     created_at: row.created_at,
     last_used_at: row.last_used_at || row.created_at,
     expires_at: row.expires_at,
-    is_current: currentHash !== null && row.token_hash === currentHash,
+    is_current:
+      currentSid !== null
+        ? row.family_id === currentSid
+        : currentHash !== null && row.token_hash === currentHash,
   }));
 
   ok(res, sessions);
@@ -198,11 +204,29 @@ export const revokeSession = async (req: AuthRequest, res: Response) => {
     throw new BadRequestError('Invalid session ID');
   }
 
-  const revoked = await authRepository.revokeRefreshTokenForUser(tokenId, req.user!.userId);
+  const revoked = await authRepository.revokeRefreshTokenForUser(tokenId, req.user!.userId, 'user_revoked');
   if (!revoked) {
     throw new NotFoundError('Session not found or already revoked');
   }
 
-  ok(res, { revoked: true, token_id: revoked.token_id });
+  if (!revoked.already_revoked && revoked.revoked_count > 0) {
+    const ipAddress = (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() || req.ip;
+    const userAgent = req.headers['user-agent'] as string | undefined;
+    await securityAuditService.logSessionRevoked(
+      req.user!.userId,
+      revoked.family_id,
+      revoked.revoked_count,
+      ipAddress,
+      userAgent
+    );
+  }
+
+  ok(res, {
+    revoked: true,
+    already_revoked: revoked.already_revoked,
+    token_id: revoked.token_id,
+    family_id: revoked.family_id,
+    session_id: revoked.family_id,
+  });
 };
 

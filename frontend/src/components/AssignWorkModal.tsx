@@ -15,6 +15,8 @@ export interface AssignWorkModalProps {
   isClassOwner?: boolean;
 }
 
+const EMPTY_TEAMS: any[] = [];
+
 export const AssignWorkModal: React.FC<AssignWorkModalProps> = ({
   isOpen,
   onClose,
@@ -23,8 +25,8 @@ export const AssignWorkModal: React.FC<AssignWorkModalProps> = ({
   classroomId,
   teamId,
   currentTeamId,
-  teams = [],
-  availableTeams = [],
+  teams = EMPTY_TEAMS,
+  availableTeams = EMPTY_TEAMS,
 }) => {
   const effectiveClassId = classId || classroomId;
   const effectiveTeamId = teamId || currentTeamId;
@@ -230,7 +232,7 @@ export const AssignWorkModal: React.FC<AssignWorkModalProps> = ({
       }, 250);
       return () => clearTimeout(timer);
     } else {
-      setSearchResults([]);
+      setSearchResults((prev) => (prev.length === 0 ? prev : []));
     }
   }, [recipientType, individualScope, effectiveClassId, effectiveTeamId, effectiveTeams, memberSearchQuery]);
 

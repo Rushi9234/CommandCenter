@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useAuth } from '../hooks/useAuth';
 import { mapAuthError, MappedAuthError } from '../utils/authErrorMapper';
+import { Button, Card } from '../components/common/DesignSystem';
 
 export default function Register() {
   const [formData, setFormData] = useState({
@@ -38,128 +39,120 @@ export default function Register() {
 
   if (pendingVerification) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-50 via-white to-blue-50 p-4">
+      <div className="min-h-screen flex items-center justify-center bg-[var(--canvas-bg)] p-6">
         <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
+          initial={{ opacity: 0, scale: 0.97 }}
           animate={{ opacity: 1, scale: 1 }}
-          className="w-full max-w-md pro-card p-8 shadow-xl text-center"
+          className="w-full max-w-md"
         >
-          <div className="w-16 h-16 bg-gradient-to-br from-indigo-600 to-blue-600 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
-            <span className="text-white font-bold text-2xl">CC</span>
-          </div>
-          <h1 className="text-2xl font-bold text-gray-900 mb-3">Check Your Email</h1>
-          <p className="text-gray-600 mb-6 text-sm">
-            We sent a 6-digit OTP code and a verification link to <strong className="text-gray-900">{formData.email}</strong>.
-          </p>
-
-          <div className="space-y-3">
-            <button
-              onClick={() => navigate(`/verify-otp?email=${encodeURIComponent(formData.email)}`)}
-              className="btn-primary w-full"
-            >
-              Enter 6-Digit Code
-            </button>
-            <p className="text-xs text-gray-500">
-              Or click the <strong>&quot;Verify Account&quot;</strong> link inside your email inbox.
+          <Card variant="raised" padding="lg" className="text-center">
+            <img src="/logo-512.png" alt="CommandCenter logo" className="w-16 h-16 object-contain mx-auto mb-4" />
+            <h1 className="text-[28px] font-semibold text-slate-900 mb-3 tracking-tight">Check Your Email</h1>
+            <p className="text-sm font-normal text-slate-600 mb-6">
+              Verification code and link sent to <strong className="font-semibold text-slate-900">{formData.email}</strong>.
             </p>
-          </div>
 
-          <div className="mt-6 pt-6 border-t border-gray-100">
-            <Link to="/login" className="text-sm text-indigo-600 hover:text-indigo-700 font-medium">
-              Back to Sign In
-            </Link>
-          </div>
+            <div className="space-y-3">
+              <Button
+                type="button"
+                variant="primary"
+                onClick={() => navigate(`/verify-otp?email=${encodeURIComponent(formData.email)}`)}
+                className="w-full"
+              >
+                Enter 6-Digit Code
+              </Button>
+              <p className="text-xs font-normal text-slate-500">
+                Or open the <strong className="font-semibold">&quot;Verify Account&quot;</strong> link in your inbox.
+              </p>
+            </div>
+
+            <div className="mt-6">
+              <Link to="/login" className="text-sm text-blue-600 hover:text-blue-700 font-semibold">
+                Back to Sign In
+              </Link>
+            </div>
+          </Card>
         </motion.div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#F4F6FA] p-4 sm:p-6">
-      <motion.div
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.35, ease: 'easeOut' }}
-        className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 bg-white border border-slate-200/80 rounded-2xl shadow-xl overflow-hidden"
-      >
-        {/* Left Midnight Navy Brand Panel */}
-        <div className="hidden lg:flex lg:col-span-6 bg-[#0D1628] text-white p-7 flex-col justify-between">
-          <div className="space-y-3">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 bg-gradient-to-br from-indigo-600 to-blue-600 rounded-xl flex items-center justify-center shadow-md">
-                <span className="text-white font-bold text-sm">CC</span>
-              </div>
-              <div className="text-sm font-bold text-white">CommandCenter</div>
-            </div>
-
-            <div className="pt-1">
-              <h2 className="text-xl font-bold tracking-tight text-white">CommandCenter</h2>
-              <p className="text-sm text-slate-300 mt-1">
-                Join CommandCenter to boost your productivity
-              </p>
-            </div>
-
-            <div className="rounded-xl overflow-hidden border border-white/10 bg-[#091120] shadow-lg mt-2">
-              <img
-                src="/login-hero.jpg"
-                alt="CommandCenter workspace"
-                className="w-full h-52 object-cover"
-              />
-            </div>
+    <div className="min-h-screen flex flex-col lg:flex-row bg-[var(--canvas-bg)]">
+      {/* Brand Showcase Panel */}
+      <div className="hidden lg:flex lg:w-5/12 bg-[var(--frame-bg)] text-[var(--frame-text)] p-12 flex-col justify-between border-r border-[var(--frame-border)]">
+        <Link to="/" className="flex items-center gap-3 w-fit hover:opacity-85 transition-opacity">
+          <img src="/logo-512.png" alt="CommandCenter logo" className="w-8 h-8 object-contain shrink-0" />
+          <div>
+            <div className="font-semibold tracking-tight text-[20px] leading-tight">CommandCenter</div>
+            <div className="text-xs font-normal text-[var(--frame-muted)]">Cohort &amp; Execution OS</div>
           </div>
+        </Link>
 
-          <div className="pt-4 border-t border-white/10 text-xs text-slate-400">
-            By creating an account, you agree to our Terms of Service
-          </div>
+        <div className="space-y-4 max-w-md">
+          <span className="cc-pill cc-pill-blue">Get Started</span>
+          <h2 className="text-[28px] font-semibold tracking-tight leading-snug">
+            Launch your team workspace in under a minute.
+          </h2>
+          <p className="text-sm font-normal text-[var(--frame-muted)] leading-relaxed">
+            Organize cohorts, project boards, goals, and SOS support in one place.
+          </p>
         </div>
 
-        {/* Right Compact Registration Form (fits 100vh without scrolling) */}
-        <div className="lg:col-span-6 p-6 sm:p-8 flex flex-col justify-center">
-          <div className="flex items-center gap-2.5 mb-4 lg:hidden">
-            <div className="w-8 h-8 bg-gradient-to-br from-indigo-600 to-blue-600 rounded-lg flex items-center justify-center shadow-sm">
-              <span className="text-white font-bold text-xs">CC</span>
-            </div>
-            <span className="text-base font-bold text-slate-900">CommandCenter</span>
+        <div className="text-xs font-normal text-[var(--frame-muted)]">
+          Protected with email verification &amp; encrypted JWT sessions
+        </div>
+      </div>
+
+      {/* Registration Form Canvas */}
+      <div className="flex-1 flex items-center justify-center p-6 sm:p-8">
+        <motion.div
+          initial={{ opacity: 0, scale: 0.97 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.35, ease: "easeOut" }}
+          className="w-full max-w-md"
+        >
+          <div className="text-center mb-6">
+            <Link to="/" className="lg:hidden inline-block">
+              <img src="/logo-512.png" alt="CommandCenter logo" className="w-16 h-16 object-contain mx-auto mb-3" />
+            </Link>
+            <h1 className="text-[28px] font-semibold text-slate-900 tracking-tight">Create Account</h1>
+            <p className="text-sm font-normal text-slate-500 mt-1">Join CommandCenter to boost your productivity</p>
           </div>
 
-          <div className="mb-4">
-            <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Create Account</h1>
-            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-              Join CommandCenter to boost your productivity
-            </p>
-          </div>
+          <Card variant="raised" padding="lg">
+            {mappedError && (
+              <motion.div
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                role="alert"
+                className="alert alert-error mb-6 flex flex-col gap-2"
+              >
+                <span>{mappedError.message}</span>
+                {mappedError.isDuplicateEmail && (
+                  <div className="flex items-center gap-3 mt-1 text-xs">
+                    <Link to="/login" className="font-semibold text-blue-700 underline hover:text-blue-900">
+                      Sign In &rarr;
+                    </Link>
+                    <Link to="/forgot-password" className="font-semibold text-blue-700 underline hover:text-blue-900">
+                      Forgot Password? &rarr;
+                    </Link>
+                  </div>
+                )}
+              </motion.div>
+            )}
 
-          {mappedError && (
-            <motion.div
-              initial={{ opacity: 0, x: -12 }}
-              animate={{ opacity: 1, x: 0 }}
-              className="alert alert-error mb-4 text-xs sm:text-sm flex flex-col gap-1.5"
-            >
-              <span>{mappedError.message}</span>
-              {mappedError.isDuplicateEmail && (
-                <div className="flex items-center gap-3 mt-1 text-xs">
-                  <Link to="/login" className="font-semibold text-blue-700 underline hover:text-blue-900">
-                    Sign In &rarr;
-                  </Link>
-                  <Link to="/forgot-password" className="font-semibold text-blue-700 underline hover:text-blue-900">
-                    Forgot Password? &rarr;
-                  </Link>
-                </div>
-              )}
-            </motion.div>
-          )}
-
-          <form onSubmit={handleSubmit} className="space-y-3">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">
+                <label htmlFor="register-fullname" className="block text-sm font-semibold text-slate-800 mb-2">
                   Full Name
                 </label>
                 <input
+                  id="register-fullname"
                   type="text"
                   value={formData.fullName}
                   onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
-                  className="input-field py-2 text-sm"
+                  className="input-field"
                   placeholder="John Doe"
                   required
                   autoFocus
@@ -167,78 +160,86 @@ export default function Register() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">
+                <label htmlFor="register-username" className="block text-sm font-semibold text-slate-800 mb-2">
                   Username
                 </label>
                 <input
+                  id="register-username"
                   type="text"
                   value={formData.username}
                   onChange={(e) => setFormData({ ...formData, username: e.target.value })}
-                  className="input-field py-2 text-sm"
+                  className="input-field"
                   placeholder="johndoe"
                   required
                 />
               </div>
-            </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">
-                Email Address
-              </label>
-              <input
-                type="email"
-                value={formData.email}
-                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                className="input-field py-2 text-sm"
-                placeholder="you@company.com"
-                required
-              />
-            </div>
+              <div>
+                <label htmlFor="register-email" className="block text-sm font-semibold text-slate-800 mb-2">
+                  Email Address
+                </label>
+                <input
+                  id="register-email"
+                  type="email"
+                  value={formData.email}
+                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                  className="input-field"
+                  placeholder="you@company.com"
+                  required
+                />
+              </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">
-                Password
-              </label>
-              <input
-                type="password"
-                value={formData.password}
-                onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                className="input-field py-2 text-sm"
-                placeholder="Minimum 6 characters"
-                required
-                minLength={6}
-              />
-            </div>
+              <div>
+                <label htmlFor="register-password" className="block text-sm font-semibold text-slate-800 mb-2">
+                  Password
+                </label>
+                <input
+                  id="register-password"
+                  type="password"
+                  value={formData.password}
+                  onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                  className="input-field"
+                  placeholder="Minimum 6 characters"
+                  required
+                  minLength={6}
+                />
+              </div>
 
-            <button
-              type="submit"
-              disabled={loading}
-              className="btn-primary w-full mt-2 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {loading ? (
-                <span className="flex items-center justify-center gap-2">
-                  <span className="spinner w-4 h-4"></span>
-                  Creating account...
-                </span>
-              ) : (
-                'Create Account'
-              )}
-            </button>
-          </form>
-
-          <div className="mt-4 text-center">
-            <p className="text-sm text-gray-600">
-              Already have an account?{' '}
-              <Link
-                to="/login"
-                className="text-blue-600 hover:text-blue-700 font-medium transition-colors"
+              <Button
+                type="submit"
+                variant="primary"
+                disabled={loading}
+                className="w-full mt-4"
               >
-                Sign in
-              </Link>
-            </p>
-          </div>
-        </div>
-      </motion.div>
+                {loading ? (
+                  <span className="flex items-center justify-center gap-2">
+                    <span className="spinner w-4 h-4"></span>
+                    Creating account...
+                  </span>
+                ) : (
+                  'Create Account'
+                )}
+              </Button>
+            </form>
+
+            <div className="mt-6 text-center">
+              <p className="text-sm font-normal text-slate-600">
+                Already have an account?{' '}
+                <Link
+                  to="/login"
+                  className="text-blue-600 hover:text-blue-700 font-semibold transition-colors"
+                >
+                  Sign in
+                </Link>
+              </p>
+            </div>
+          </Card>
+
+          <p className="text-center text-xs font-normal text-slate-500 mt-4">
+            By creating an account, you agree to our Terms of Service
+          </p>
+        </motion.div>
+      </div>
     </div>
   );
 }

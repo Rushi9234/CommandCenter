@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { authenticate } from '../../middleware/auth';
 import { asyncHandler } from '../../common/middleware/asyncHandler';
 import { validate, validateUuidParams } from '../../common/middleware/validate';
-import { requireTeamMembership, teamIdFromParams } from '../../common/middleware/requireTeamRole';
+import { requireDirectTeamMembership, teamIdFromParams } from '../../common/middleware/requireTeamRole';
 import { requireConversationParticipant } from '../../common/middleware/requireConversationParticipant';
 import { getRateLimitProvider } from '../../common/rateLimit/rateLimitProviderFactory';
 import * as chatController from './chat.controller';
@@ -51,7 +51,7 @@ router.post(
   authenticate,
   validateUuidParams('teamId'),
   chatConversationRateLimiter,
-  requireTeamMembership(teamIdFromParams),
+  requireDirectTeamMembership(teamIdFromParams),
   asyncHandler(chatController.createTeamConversation)
 );
 

@@ -10,6 +10,9 @@ import { ExpressRateLimitProvider } from './expressRateLimitProvider';
 // means adding one class implementing RateLimitProvider and one branch
 // here -- no change to app.ts.
 let cachedProvider: RateLimitProvider | null = null;
+// Track every provider instantiated in this process so test resets still clear
+// stores held by route closures created before resetRateLimitProviderCache().
+const createdProviders = new Set<RateLimitProvider>();
 
 export const getRateLimitProvider = (): RateLimitProvider => {
   if (cachedProvider) {
@@ -26,6 +29,7 @@ export const getRateLimitProvider = (): RateLimitProvider => {
       break;
   }
 
+  createdProviders.add(cachedProvider);
   return cachedProvider;
 };
 
@@ -37,7 +41,9 @@ export const resetRateLimitProviderCache = (): void => {
 };
 
 export const resetAllRateLimitStores = (): void => {
-  if (cachedProvider && 'resetAllStores' in cachedProvider && typeof (cachedProvider as any).resetAllStores === 'function') {
-    (cachedProvider as any).resetAllStores();
+  for (const provider of createdProviders) {
+    if ('resetAllStores' in provider && typeof (provider as any).resetAllStores === 'function') {
+      (provider as any).resetAllStores();
+    }
   }
 };

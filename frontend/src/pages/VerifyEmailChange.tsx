@@ -78,17 +78,20 @@ export default function VerifyEmailChange() {
   }, [token]);
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 via-white to-indigo-50 p-4">
+    <div className="min-h-screen flex items-center justify-center bg-[var(--canvas-bg)] p-4">
       <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
+        initial={{ opacity: 0, scale: 0.97 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="w-full max-w-md pro-card p-8 shadow-xl text-center"
+        className="w-full max-w-md cc-card-clean p-8 text-center"
       >
+        <div className="w-16 h-16 rounded-2xl bg-[#EAF7EE] border border-[#B8DFC6]/80 p-2 mx-auto mb-4 flex items-center justify-center">
+          <img src="/logo-512.png" alt="CommandCenter logo" className="w-full h-full object-contain" />
+        </div>
         {status === 'no-token' && (
           <>
-            <h1 className="text-2xl font-bold text-gray-900 mb-3">Invalid link</h1>
-            <p className="text-gray-600 mb-6">This verification link is missing its token.</p>
-            <Link to="/login" className="text-blue-600 hover:text-blue-700 font-medium">
+            <h1 className="text-2xl font-semibold text-[#3B3552] mb-3">Invalid link</h1>
+            <p className="text-[#5A5373] mb-6 text-sm">This verification link is missing its token.</p>
+            <Link to="/login" className="text-[#2E5B84] hover:underline font-semibold text-sm">
               Back to sign in
             </Link>
           </>
