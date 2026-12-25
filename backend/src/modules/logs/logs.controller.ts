@@ -28,8 +28,3 @@ export const getInsights = async (req: AuthRequest, res: Response) => {
   const insights = await logsService.getInsights(req.user!.userId);
   ok(res, insights);
 };
-
-export const getStandup = async (req: AuthRequest, res: Response) => {
-  const standup = await logsService.getStandup(req.user!.userId, req.query.teamId as string | undefined);
-  ok(res, standup);
-};

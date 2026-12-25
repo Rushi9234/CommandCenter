@@ -1359,38 +1359,3 @@ Note: ${AI_DISCLAIMERS.SUGGESTION}`;
   }
 };
 
-// Phase 3 security audit: bullet_points are AI-derived from analyzeLog's
-// own already-masked input, so they're already indirectly protected --
-// this is a defense-in-depth mask at the boundary where this function's
-// own prompt is actually built, matching the "mask at the point content
-// enters a prompt" rule uniformly rather than relying on an upstream
-// guarantee. `member`/`sentiment` are an identifier and a number, not
-// free text -- left as-is.
-export const generateStandup = async (logs: any[], teamMembers: any[]) => {
-  const standupData = logs.map((log) => ({
-    member: log.username,
-    yesterday: (log.bullet_points?.slice(0, 3) || []).map((point: string) => maskPII(point)),
-    sentiment: log.sentiment_score || 0,
-  }));
-
-  const prompt = `Generate a team standup report.
-
-Team Updates:
-${JSON.stringify(standupData, null, 2)}
-
-Return ONLY valid JSON:
-{
-  "summary": "brief team summary",
-  "highlights": ["highlight 1", "highlight 2"],
-  "blockers": ["blocker if any"],
-  "team_mood": "positive/neutral/needs attention"
-}`;
-
-  try {
-    const content = await callAI([{ role: 'user', content: prompt }], { max_tokens: 500 });
-    return parseAIJson(content);
-  } catch (error) {
-    console.error('AI Standup Error:', error);
-    return { summary: 'Unable to generate standup', highlights: [], blockers: [], team_mood: 'neutral' };
-  }
-};

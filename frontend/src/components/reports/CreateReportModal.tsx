@@ -58,7 +58,6 @@ export const CreateReportModal: React.FC<CreateReportModalProps> = ({
   const [title, setTitle] = useState('');
   const [periodStart, setPeriodStart] = useState(defaults.start);
   const [periodEnd, setPeriodEnd] = useState(defaults.end);
-  const [includePrivateLogs, setIncludePrivateLogs] = useState(false);
   const [validationError, setValidationError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -92,7 +91,6 @@ export const CreateReportModal: React.FC<CreateReportModalProps> = ({
     setTitle('');
     setPeriodStart(defaults.start);
     setPeriodEnd(defaults.end);
-    setIncludePrivateLogs(false);
     setValidationError(null);
     setSubmitting(false);
   }, [isOpen, defaults.start, defaults.end]);
@@ -144,7 +142,6 @@ export const CreateReportModal: React.FC<CreateReportModalProps> = ({
 
   useEffect(() => {
     if (scopeType !== 'individual' || subjectUserId !== user?.user_id) {
-      setIncludePrivateLogs(false);
     }
   }, [scopeType, subjectUserId, user?.user_id]);
 
@@ -232,8 +229,7 @@ export const CreateReportModal: React.FC<CreateReportModalProps> = ({
         title: title.trim(),
         periodStart,
         periodEnd,
-        includePrivateLogs:
-          scopeType === 'individual' && subjectUserId === user?.user_id ? includePrivateLogs : false,
+        includePrivateLogs: false,
       });
       toast.success('Report draft created', 'Report Intelligence');
       onCreated(created);
@@ -439,22 +435,6 @@ export const CreateReportModal: React.FC<CreateReportModalProps> = ({
                 </div>
               </div>
 
-              {scopeType === 'individual' && subjectUserId === user?.user_id && (
-                <label className="flex items-start gap-2.5 p-3 rounded-lg bg-slate-50 border border-slate-200 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={includePrivateLogs}
-                    onChange={(e) => setIncludePrivateLogs(e.target.checked)}
-                    className="mt-0.5 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
-                  />
-                  <span className="text-xs text-gray-700">
-                    <strong className="font-semibold text-gray-900 block">
-                      Include my private daily logs (opt-in)
-                    </strong>
-                    Only available for your own individual report. Private logs are never visible in team or classroom reports.
-                  </span>
-                </label>
-              )}
             </div>
           )}
 
@@ -487,14 +467,6 @@ export const CreateReportModal: React.FC<CreateReportModalProps> = ({
                     <dt className="text-gray-500">Subject</dt>
                     <dd className="font-semibold text-gray-900 mt-0.5">
                       {selectedSubject?.full_name || user?.full_name || 'Current User'}
-                    </dd>
-                  </div>
-                )}
-                {scopeType === 'individual' && subjectUserId === user?.user_id && (
-                  <div>
-                    <dt className="text-gray-500">Private Daily Logs</dt>
-                    <dd className="font-semibold text-gray-900 mt-0.5">
-                      {includePrivateLogs ? 'Included (opt-in)' : 'Excluded'}
                     </dd>
                   </div>
                 )}

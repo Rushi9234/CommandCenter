@@ -30,7 +30,7 @@ describe('CreateReportModal', () => {
     vi.restoreAllMocks();
   });
 
-  it('validates title and reporting period constraints and restricts includePrivateLogs to self-individual', async () => {
+  it('validates title and reporting period constraints and never offers a private-log opt-in', async () => {
     vi.spyOn(api, 'getTeamMembers').mockResolvedValue({
       data: {
         data: [
@@ -55,16 +55,12 @@ describe('CreateReportModal', () => {
       expect(screen.getByLabelText('Report Subject')).toBeInTheDocument();
     });
 
-    // includePrivateLogs is visible for self
-    expect(screen.getByText('Include my private daily logs (opt-in)')).toBeInTheDocument();
-
-    // Switching subject to another user hides includePrivateLogs
+    // Private-log opt-in is disabled: no toggle for self or for another subject
+    expect(screen.queryByText('Include my private daily logs (opt-in)')).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Report Subject'), { target: { value: 'u-other' } });
     expect(screen.queryByText('Include my private daily logs (opt-in)')).not.toBeInTheDocument();
-
-    // Switch back to self and check opt-in
     fireEvent.change(screen.getByLabelText('Report Subject'), { target: { value: 'u-self' } });
-    fireEvent.click(screen.getByRole('checkbox'));
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
 
     // Invalid short title shows validation error
     fireEvent.change(screen.getByLabelText('Report Title'), { target: { value: 'ab' } });
@@ -84,7 +80,7 @@ describe('CreateReportModal', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
 
     expect(screen.getByText('Review Report Configuration')).toBeInTheDocument();
-    expect(screen.getByText('Included (opt-in)')).toBeInTheDocument();
+    expect(screen.queryByText(/Private Daily Logs/i)).not.toBeInTheDocument();
 
     const createSpy = vi.spyOn(reportsService, 'createReport').mockResolvedValue({
       report_id: 'rep-new',
@@ -102,7 +98,7 @@ describe('CreateReportModal', () => {
         title: 'Valid Report Title',
         periodStart: '2026-12-01',
         periodEnd: '2026-12-07',
-        includePrivateLogs: true,
+        includePrivateLogs: false,
       });
       expect(onCreated).toHaveBeenCalled();
       expect(onClose).toHaveBeenCalled();

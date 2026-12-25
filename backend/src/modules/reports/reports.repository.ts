@@ -246,17 +246,8 @@ export class ReportsRepository {
       scopeType === 'individual' ? [teamIds, periodStart, periodEnd, subjectUserId] : [teamIds, periodStart, periodEnd]
     );
 
-    // Strictly gated: private daily_logs are NEVER read unless individual + includePrivateLogs === true
-    let privateLogs: any[] = [];
-    if (scopeType === 'individual' && includePrivateLogs && subjectUserId) {
-      privateLogs = await query<any>(
-        `SELECT log_id, entry_summary, entry_text, log_date::text AS log_date, created_at
-         FROM daily_logs
-         WHERE user_id = $1 AND log_date >= $2::date AND log_date <= $3::date
-         ORDER BY log_date DESC, created_at DESC LIMIT 30`,
-        [subjectUserId, periodStart, periodEnd]
-      );
-    }
+    // Personal daily_logs are never read into report snapshots (private to their author).
+    const privateLogs: any[] = [];
 
     return { authors, tasks, goals, blockers, submissions, privateLogs };
   }
@@ -829,8 +820,12 @@ export class ReportsRepository {
         if (!prevSnap) {
           throw new NotFoundError('Previous report snapshot not found');
         }
+        // Never carry personal-log content into a new snapshot version.
         const clonedDoc: CanonicalReportDocument = {
           ...prevSnap.canonical_document,
+          sections: (prevSnap.canonical_document.sections || []).filter(
+            (sec: any) => sec.sectionKey !== 'private_daily_logs'
+          ),
           metadata: {
             ...prevSnap.canonical_document.metadata,
             snapshotVersion: nextVersion,
@@ -844,14 +839,14 @@ export class ReportsRepository {
             nextVersion,
             JSON.stringify(clonedDoc),
             JSON.stringify(prevSnap.metrics_json),
-            prevSnap.include_private_logs,
+            false,
           ]
         );
         await client.query(
           `INSERT INTO report_evidence (report_id, snapshot_version, evidence_origin, source_type, source_id, snapshot_payload, verified)
            SELECT report_id, $2, evidence_origin, source_type, source_id, snapshot_payload, verified
            FROM report_evidence
-           WHERE report_id = $1 AND snapshot_version = $3`,
+           WHERE report_id = $1 AND snapshot_version = $3 AND source_type <> 'daily_log'`,
           [params.reportId, nextVersion, prevVersion]
         );
       }

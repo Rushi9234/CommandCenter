@@ -89,7 +89,9 @@ export function computeDeterministicSnapshotMetrics(params: {
   snapshot: ReportSnapshotRow;
   evidence: ReportEvidenceRow[];
 }): DeterministicReportMetrics {
-  const { report, snapshot, evidence } = params;
+  const { report, snapshot } = params;
+  // Legacy personal-log evidence on old reports is excluded from any (re)generation.
+  const evidence = params.evidence.filter((e) => e.source_type !== 'daily_log');
   const periodStart = toCalendarDateString(report.period_start) || '';
   const periodEnd = toCalendarDateString(report.period_end) || '';
 
@@ -282,7 +284,9 @@ export async function buildDeterministicReport(params: {
   deterministicMetrics: DeterministicReportMetrics;
   charts: GeneratedChartArtifact[];
 }> {
-  const { report, snapshot, evidence } = params;
+  const { report, snapshot } = params;
+  // Legacy personal-log evidence on old reports is excluded from any (re)generation.
+  const evidence = params.evidence.filter((e) => e.source_type !== 'daily_log');
   const metrics = computeDeterministicSnapshotMetrics({ report, snapshot, evidence });
 
   const taskEv = evidence.filter((e) => e.source_type === 'task' && !isExcludedTaskStatus(e.snapshot_payload?.status));

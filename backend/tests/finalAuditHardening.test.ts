@@ -180,14 +180,6 @@ describe('Milestone 42 -- previously unrated, repeatable AI-provider GET endpoin
     expect(generateCompletionSpy).toHaveBeenCalledTimes(1);
   });
 
-  it('GET /logs/standup: under-limit requests succeed and call the provider', async () => {
-    generateCompletionSpy.mockResolvedValue('Standup summary');
-    const { token } = await registerAndLogin('m42_logs_standup_normal');
-
-    await request(app).get('/api/logs/standup').set(authHeader(token)).expect(200);
-    expect(generateCompletionSpy).toHaveBeenCalledTimes(1);
-  });
-
   it('a different user has their own independent budget on the same endpoint', async () => {
     generateCompletionSpy.mockResolvedValue('{"suggestions": [], "focus_areas": [], "productivity_tip": "tip"}');
     const userA = await registerAndLogin('m42_logs_isolation_a');

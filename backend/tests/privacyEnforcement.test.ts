@@ -148,24 +148,6 @@ describe('AI privacy enforcement (Milestone 32)', () => {
       expect(generateCompletionSpy).not.toHaveBeenCalled();
       expect(res.body.data.overall_assessment).toMatch(/disabled/i);
     });
-
-    it('standup: generateStandup is not called, standup summary is the clean disabled message, but real log data is still returned', async () => {
-      const { token } = await registerAndLogin('m32_standup_off');
-      await putSettings(token, { ai_enabled: false }).expect(200);
-
-      await request(app)
-        .post('/api/logs')
-        .set(authHeader(token))
-        .send({ entryText: 'Working on the standup privacy test today.' })
-        .expect(201);
-      generateCompletionSpy.mockClear();
-
-      const res = await request(app).get('/api/logs/standup').set(authHeader(token)).expect(200);
-
-      expect(generateCompletionSpy).not.toHaveBeenCalled();
-      expect(res.body.data.summary).toMatch(/disabled/i);
-      expect(res.body.data.logs).toHaveLength(1);
-    });
   });
 
   describe('ai_enabled=true (or untouched, default) preserves normal AI behavior', () => {
@@ -197,7 +179,7 @@ describe('AI privacy enforcement (Milestone 32)', () => {
       expect(res.body.data).toBe('Here is some real AI advice.');
     });
 
-    it('project analysis, blocker creation, mentor advice, suggestions, insights, and standup all still call the provider when AI is enabled', async () => {
+    it('project analysis, blocker creation, mentor advice, suggestions and insights all still call the provider when AI is enabled', async () => {
       generateCompletionSpy.mockResolvedValue('{}');
       const owner = await registerAndLogin('m32_all_on');
       const teamId = await createTeam(owner.token, `M32_AllOnTeam_${Date.now()}`);
@@ -231,9 +213,6 @@ describe('AI privacy enforcement (Milestone 32)', () => {
         .send({ entryText: 'Logging progress for the standup test.' })
         .expect(201);
       expect(generateCompletionSpy).toHaveBeenCalledTimes(6);
-
-      await request(app).get('/api/logs/standup').set(authHeader(owner.token)).expect(200);
-      expect(generateCompletionSpy).toHaveBeenCalledTimes(7);
     });
   });
 

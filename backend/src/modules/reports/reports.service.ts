@@ -641,10 +641,8 @@ export class ReportsService {
         reportsRepository.getLatestSnapshot(reportId, report.current_snapshot_version),
         reportsRepository.getReportEvidence(reportId, report.current_snapshot_version),
       ]);
-      const includePrivateLogs =
-        report.scope_type === 'individual' &&
-        Boolean(prevSnap?.include_private_logs) &&
-        report.subject_user_id === callerUserId;
+      // Private-log opt-in is disabled: new snapshot versions never include personal logs.
+      const includePrivateLogs = false;
 
       const seenUploaded = new Set<string>();
       const preservedUserUploaded = prevEvidence

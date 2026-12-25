@@ -398,9 +398,6 @@ export const sendAIAssistantMessage = (
 ) => api.post('/ai/assistant', { message, scopeType, scopeId, pageContext });
 
 
-export const generateStandup = (teamId?: string) =>
-  api.get('/logs/standup', { params: { teamId } });
-
 // Goals
 export const createGoal = (data: any) =>
   api.post('/goals', data);

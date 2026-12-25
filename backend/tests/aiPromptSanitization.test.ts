@@ -17,7 +17,6 @@ import {
   chatWithAI,
   analyzeBlocker,
   generateWorkSummary,
-  generateStandup,
 } from '../src/modules/ai/ai.service';
 
 const mockGenerateCompletion = jest.fn();
@@ -147,18 +146,6 @@ describe('AI prompt PII masking -- Phase 3 security audit finding', () => {
       const result = await analyzeBlocker('title', 'description', 'bug', undefined as any);
       expect(mockGenerateCompletion).toHaveBeenCalledTimes(1);
       expect(result).toEqual({});
-    });
-
-    it('generateStandup masks each bullet point', async () => {
-      await generateStandup([{ username: 'ada', bullet_points: [`contact ${LEAK_EMAIL}`], sentiment_score: 0 }], []);
-      const prompt = promptSentToProvider();
-      expect(prompt).not.toContain(LEAK_EMAIL);
-    });
-
-    it('generateStandup still returns the existing fallback shape on provider failure', async () => {
-      mockGenerateCompletion.mockRejectedValue(new Error('provider down'));
-      const result = await generateStandup([{ username: 'ada', bullet_points: ['x'], sentiment_score: 0 }], []);
-      expect(result).toEqual({ summary: 'Unable to generate standup', highlights: [], blockers: [], team_mood: 'neutral' });
     });
   });
 

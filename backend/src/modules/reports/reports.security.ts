@@ -7,6 +7,8 @@ const MAX_TEMPLATE_BYTES = 10 * 1024 * 1024; // 10 MB
 const MAX_XML_UNCOMPRESSED_BYTES = 25 * 1024 * 1024; // 25 MB ZIP-bomb guard
 const WRITE_ROLES = ['owner', 'admin', 'manager', 'member'];
 const LEADERSHIP_ROLES = ['owner', 'admin'];
+export const PRIVATE_LOGS_DISABLED_MESSAGE =
+  'Including personal daily logs in reports is disabled. Personal logs are private to their author.';
 
 async function resolveTeamAndCallerRole(callerUserId: string, teamId: string) {
   const team = await teamsRepository.getTeam(teamId);
@@ -29,6 +31,11 @@ export async function assertCanCreateReport(params: {
   subjectUserId?: string;
   includePrivateLogs: boolean;
 }) {
+  // Personal daily logs are private to their author; the report opt-in is disabled on the server.
+  if (params.includePrivateLogs) {
+    throw new BadRequestError(PRIVATE_LOGS_DISABLED_MESSAGE);
+  }
+
   const { team, directRole, effectiveRole } = await resolveTeamAndCallerRole(params.callerUserId, params.teamId);
 
   if (!effectiveRole) {

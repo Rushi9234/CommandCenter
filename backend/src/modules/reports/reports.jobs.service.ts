@@ -97,7 +97,7 @@ export class ReportsJobsService {
       }
 
       // Load saved snapshot + evidence (never substitute live DB tables)
-      const [report, snapshot, evidence] = await Promise.all([
+      const [report, snapshot, allEvidence] = await Promise.all([
         reportsRepository.getReportById(claimed.report_id),
         reportsRepository.getLatestSnapshot(claimed.report_id, claimed.snapshot_version),
         reportsRepository.getReportEvidence(claimed.report_id, claimed.snapshot_version),
@@ -106,6 +106,8 @@ export class ReportsJobsService {
       if (!report || !snapshot) {
         throw new NotFoundError('Report snapshot not found for generation job');
       }
+      // Legacy personal-log evidence on old reports never enters (re)generation.
+      const evidence = allEvidence.filter((e) => e.source_type !== 'daily_log');
       if (report.current_snapshot_version !== claimed.snapshot_version) {
         throw new ConflictError('Snapshot version mismatch; newer report version exists');
       }

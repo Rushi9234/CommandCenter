@@ -36,7 +36,8 @@ export function buildSynthesisPromptMessages(params: {
 
   // Data minimization & privacy gate:
   // Private daily_log rows are NEVER sent to AI unless scope is individual AND include_private_logs === true.
-  const allowPrivateLogs = report.scope_type === 'individual' && snapshot.include_private_logs === true;
+  // Disabled server-side: legacy daily_log evidence on old reports is never sent to AI.
+  const allowPrivateLogs = false;
 
   const eligibleEvidence = evidence
     .filter((e) => {

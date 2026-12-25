@@ -111,7 +111,7 @@ describe('Report Intelligence — Phase 1 Database, API & Security Foundation', 
       })
       .expect(403);
 
-    // 6. Owner cannot include another user's private daily_logs -> 403
+    // 6. Owner cannot include another user's private daily_logs -> 400 (opt-in disabled)
     await request(app)
       .post('/api/reports')
       .set(authHeader(owner.token))
@@ -124,7 +124,7 @@ describe('Report Intelligence — Phase 1 Database, API & Security Foundation', 
         periodStart: '2026-12-01',
         periodEnd: '2026-12-15',
       })
-      .expect(403);
+      .expect(400);
 
     // 7. Owner creates classroom report -> 201 + snapshot + audit log
     const createRes = await request(app)
@@ -381,7 +381,7 @@ describe('Report Intelligence — Phase 1 Database, API & Security Foundation', 
     expect(removedList.body.data).toHaveLength(0);
   });
 
-  it('C3: includes masked private daily_logs only for self individual opt-in and excludes otherwise', async () => {
+  it('C3: private daily_logs opt-in is disabled; reports never include daily_log evidence', async () => {
     const member = await registerAndLogin('c3_member');
     const other = await registerAndLogin('c3_other');
 
@@ -403,8 +403,8 @@ describe('Report Intelligence — Phase 1 Database, API & Security Foundation', 
       [other.userId]
     );
 
-    // Opt-in for self -> includes masked daily_log in evidence & canonical_document
-    const optInRes = await request(app)
+    // Opt-in is disabled server-side (personal logs are private) -> 400, no report created
+    await request(app)
       .post('/api/reports')
       .set(authHeader(member.token))
       .send({
@@ -416,19 +416,7 @@ describe('Report Intelligence — Phase 1 Database, API & Security Foundation', 
         periodStart: '2026-12-01',
         periodEnd: '2026-12-15',
       })
-      .expect(201);
-
-    const optInDetail = await request(app)
-      .get(`/api/reports/${optInRes.body.data.report_id}`)
-      .set(authHeader(member.token))
-      .expect(200);
-    const logEvidence = optInDetail.body.data.evidence.filter((e: any) => e.source_type === 'daily_log');
-    expect(logEvidence).toHaveLength(1);
-    expect(logEvidence[0].evidence_origin).toBe('system_record');
-    expect(logEvidence[0].verified).toBe(true);
-    expect(JSON.stringify(logEvidence[0].snapshot_payload)).not.toContain('secret@example.com');
-    expect(JSON.stringify(optInDetail.body.data.snapshot.canonical_document)).toContain('private_daily_logs');
-    expect(JSON.stringify(optInDetail.body.data.snapshot.canonical_document)).not.toContain('Other user private secret');
+      .expect(400);
 
     // Opt-out for self -> excludes daily_log
     const optOutRes = await request(app)
@@ -450,7 +438,7 @@ describe('Report Intelligence — Phase 1 Database, API & Security Foundation', 
       .expect(200);
     expect(optOutDetail.body.data.evidence.filter((e: any) => e.source_type === 'daily_log')).toHaveLength(0);
 
-    // Team scope with includePrivateLogs: true -> 403
+    // Team scope with includePrivateLogs: true -> 400 (disabled)
     await request(app)
       .post('/api/reports')
       .set(authHeader(member.token))
@@ -462,7 +450,7 @@ describe('Report Intelligence — Phase 1 Database, API & Security Foundation', 
         periodStart: '2026-12-01',
         periodEnd: '2026-12-15',
       })
-      .expect(403);
+      .expect(400);
   });
 
   it('H2: filters tasks, blockers, and goals accurately to the reporting period', async () => {
