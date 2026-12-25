@@ -242,8 +242,52 @@ describe('Projects — stale-response race protection (Project A -> Project B)',
     // -- the stale call must not have permanently corrupted the shared
     // version counter.
     vi.mocked(api.updateTask).mockResolvedValue({ data: { data: {} } } as any);
-    fireEvent.change(screen.getByLabelText('Status for Team task'), { target: { value: 'done' } });
-    await waitFor(() => expect(api.updateTask).toHaveBeenCalledWith('task-team', { status: 'done' }));
+    // (Team tasks can no longer be set to Done directly -- that goes through approval -- so use In Progress.)
+    fireEvent.change(screen.getByLabelText('Status for Team task'), { target: { value: 'in_progress' } });
+    await waitFor(() => expect(api.updateTask).toHaveBeenCalledWith('task-team', { status: 'in_progress' }));
+  });
+});
+
+describe('Projects — approving to Done on a team task', () => {
+  const REVIEW_TASK = { ...TASK_1, task_id: 'task-rev', title: 'Review me', status: 'review' };
+  const setup = async () => {
+    vi.mocked(api.getMyProjects).mockResolvedValue({ data: { data: [PROJECT_TEAM] } } as any);
+    vi.mocked(api.getProjectTasks).mockResolvedValue({ data: { data: [REVIEW_TASK] } } as any);
+    renderProjects();
+    await screen.findByText('Review me');
+  };
+
+  it('asks for confirmation and does NOT approve when the user cancels', async () => {
+    await setup();
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    fireEvent.change(screen.getByLabelText('Status for Review me'), { target: { value: 'done' } });
+    await waitFor(() => expect(confirmSpy).toHaveBeenCalled());
+    expect(api.approveTask).not.toHaveBeenCalled();
+    expect(api.updateTask).not.toHaveBeenCalled();
+    confirmSpy.mockRestore();
+  });
+
+  it('approves through the approve endpoint (never a direct status write) once confirmed', async () => {
+    await setup();
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    vi.mocked(api.approveTask).mockResolvedValue({ data: { data: {} } } as any);
+    fireEvent.change(screen.getByLabelText('Status for Review me'), { target: { value: 'done' } });
+    await waitFor(() => expect(api.approveTask).toHaveBeenCalledWith('task-rev'));
+    expect(api.updateTask).not.toHaveBeenCalled();
+    confirmSpy.mockRestore();
+  });
+
+  it('on failure shows the server message and reloads tasks so the card returns to its column', async () => {
+    await setup();
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => undefined);
+    vi.mocked(api.approveTask).mockRejectedValue({ response: { status: 403, data: { error: 'You cannot approve your own work.' } } });
+    const loadsBefore = vi.mocked(api.getProjectTasks).mock.calls.length;
+    fireEvent.change(screen.getByLabelText('Status for Review me'), { target: { value: 'done' } });
+    await waitFor(() => expect(alertSpy).toHaveBeenCalledWith('You cannot approve your own work.'));
+    expect(vi.mocked(api.getProjectTasks).mock.calls.length).toBeGreaterThan(loadsBefore);
+    confirmSpy.mockRestore();
+    alertSpy.mockRestore();
   });
 });
 

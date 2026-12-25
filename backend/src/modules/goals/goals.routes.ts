@@ -41,14 +41,14 @@ router.get(
   '/goals/:goalId/progress',
   authenticate,
   validateUuidParams('goalId'),
-  requireAccess((req) => goalsRepository.canAccessGoal(req.user!.userId, req.params.goalId), 'Access denied to this goal'),
+  requireAccess((req) => goalsRepository.canViewGoalForApproval(req.user!.userId, req.params.goalId), 'Access denied to this goal'),
   asyncHandler(goalsController.getGoalProgress)
 );
 router.get(
   '/goals/:goalId/evidence',
   authenticate,
   validateUuidParams('goalId'),
-  requireAccess((req) => goalsRepository.canAccessGoal(req.user!.userId, req.params.goalId), 'Access denied to this goal'),
+  requireAccess((req) => goalsRepository.canViewGoalForApproval(req.user!.userId, req.params.goalId), 'Access denied to this goal'),
   asyncHandler(goalsController.getGoalEvidence)
 );
 router.put(
@@ -81,14 +81,14 @@ router.post(
   '/goals/:goalId/approve',
   authenticate,
   validateUuidParams('goalId'),
-  requireAccess((req) => goalsRepository.isTeamLeader(req.user!.userId, req.params.goalId), 'Only a team owner or admin can approve goal completion'),
+  requireAccess((req) => goalsRepository.canApproveGoalAccess(req.user!.userId, req.params.goalId), 'Only a team owner or admin can approve goal completion'),
   asyncHandler(goalsController.approveGoal)
 );
 router.post(
   '/goals/:goalId/return',
   authenticate,
   validateUuidParams('goalId'),
-  requireAccess((req) => goalsRepository.isTeamLeader(req.user!.userId, req.params.goalId), 'Only a team owner or admin can return a goal for changes'),
+  requireAccess((req) => goalsRepository.canApproveGoalAccess(req.user!.userId, req.params.goalId), 'Only a team owner or admin can return a goal for changes'),
   validate(returnGoalSchema),
   asyncHandler(goalsController.returnGoal)
 );
@@ -104,14 +104,14 @@ router.post(
   '/goals/:goalId/approve-creation',
   authenticate,
   validateUuidParams('goalId'),
-  requireAccess((req) => goalsRepository.isTeamLeader(req.user!.userId, req.params.goalId), 'Only a team owner or admin can approve a team-goal proposal'),
+  requireAccess((req) => goalsRepository.canApproveGoalAccess(req.user!.userId, req.params.goalId), 'Only a team owner or admin can approve a team-goal proposal'),
   asyncHandler(goalsController.approveGoalCreation)
 );
 router.post(
   '/goals/:goalId/reject-creation',
   authenticate,
   validateUuidParams('goalId'),
-  requireAccess((req) => goalsRepository.isTeamLeader(req.user!.userId, req.params.goalId), 'Only a team owner or admin can reject a team-goal proposal'),
+  requireAccess((req) => goalsRepository.canApproveGoalAccess(req.user!.userId, req.params.goalId), 'Only a team owner or admin can reject a team-goal proposal'),
   asyncHandler(goalsController.rejectGoalCreation)
 );
 

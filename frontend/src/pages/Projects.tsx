@@ -732,16 +732,33 @@ export default function Projects() {
     if (updatingTaskId) return;
     const projectId = selectedProject?.project_id;
     const currentTask = tasks.find((t) => t.task_id === taskId);
+    // Team tasks become Done only by approval (from Review). Never approve on an accidental drag/click:
+    // ask first, and if the request fails put the card back (reload = server truth).
+    const isTeamTask = !!selectedProject?.team_id;
+    const approving = status === 'done' && isTeamTask && currentTask?.status !== 'done';
+    if (approving) {
+      if (currentTask?.status !== 'review') {
+        alert('Only tasks in Review can be approved. Ask the owner to submit it for review first.');
+        return;
+      }
+      if (!confirm(`Approve "${currentTask?.title ?? 'this task'}" and mark it Done? This cannot be undone by dragging.`)) {
+        return;
+      }
+    }
     setUpdatingTaskId(taskId);
     try {
-      await api.updateTask(taskId, {
-        status,
-        expected_updated_at: currentTask?.updated_at,
-      });
+      if (approving) {
+        await api.approveTask(taskId);
+      } else {
+        await api.updateTask(taskId, {
+          status,
+          expected_updated_at: currentTask?.updated_at,
+        });
+      }
       await loadTasks(projectId);
     } catch (error: any) {
+      await loadTasks(projectId);
       if (error.response?.status === 409) {
-        await loadTasks(projectId);
         return;
       }
       alert(error.response?.data?.error || 'Failed to update task');

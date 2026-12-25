@@ -10,6 +10,8 @@ import { createRealtimeEvent, realtimeProvider } from '../../realtime/inMemoryRe
 import { workStateHistoryService } from '../workStateHistory/workStateHistory.service';
 import { goalsRepository } from '../goals/goals.repository';
 import { query, queryOne } from '../../db/client';
+import { decideApproval, ApprovalDecision } from '../../common/approvalPolicy';
+import { workStateHistoryRepository } from '../workStateHistory/workStateHistory.repository';
 
 export class ProjectsService {
   async getAllPublicProjects(userId?: string, pagination?: { limit?: number; offset?: number }) {
@@ -498,6 +500,69 @@ export class ProjectsService {
     return false;
   }
 
+  /**
+   * Everyone whose work a team task is: owner, contributors, the creator of an unowned task, every past
+   * submitter for review, and the owner/contributors recorded in earlier history snapshots. Using history means
+   * removing yourself as owner/contributor after submitting does not make you an eligible approver.
+   */
+  private async collectTaskOwnWork(task: any): Promise<Set<string>> {
+    const own = new Set<string>();
+    if (task.owner) own.add(task.owner);
+    if (Array.isArray(task.contributors)) for (const c of task.contributors) if (c) own.add(c);
+    if (!task.owner && task.created_by) own.add(task.created_by);
+    try {
+      const rows = await workStateHistoryRepository.getArtifactTimeline({
+        artifactType: 'task',
+        artifactId: task.task_id,
+        limit: 100,
+      });
+      for (const r of rows || []) {
+        const ns: any = r.new_state || {};
+        if (ns.status === 'review' && r.actor_id) own.add(r.actor_id);
+        if (ns.owner) own.add(ns.owner);
+        if (Array.isArray(ns.contributors)) for (const c of ns.contributors) if (c) own.add(c);
+        const ps: any = r.previous_state || {};
+        if (ps.owner) own.add(ps.owner);
+      }
+    } catch (err) {
+      // History is best-effort for the submitter lookup; the live owner/contributors above still apply.
+      console.error('[projects] Failed to read task history for own-work check:', err);
+    }
+    return own;
+  }
+
+  /** Approval decision for a TEAM task. Personal-project tasks never reach this (no approval needed). */
+  private async decideTaskApproval(task: any, project: any, userId: string): Promise<ApprovalDecision> {
+    const team = await teamsRepository.getTeam(project.team_id);
+    const ownWork = await this.collectTaskOwnWork(task);
+    return decideApproval(
+      {
+        approverId: userId,
+        teamId: project.team_id,
+        ownWorkUserIds: ownWork,
+        assignedReviewerId: task.reviewer || null,
+        authorityRoles: ['owner', 'admin', 'manager'],
+        extraAuthorityUserIds: [project.created_by, team?.created_by],
+      },
+      {
+        getTeam: (id) => teamsRepository.getTeam(id),
+        getTeamMembers: (id) => teamsRepository.getTeamMembers(id),
+      }
+    );
+  }
+
+  private async recordSelfApproval(project: any, task: any, userId: string, fromStatus: string) {
+    await workStateHistoryService.recordTransition({
+      team_id: project.team_id,
+      artifact_type: 'task',
+      artifact_id: task.task_id,
+      event_type: 'self_approved',
+      actor_id: userId,
+      previous_state: { status: fromStatus },
+      new_state: { status: 'done', self_approved: true, reason: 'no_other_eligible_reviewer' },
+    });
+  }
+
   private async publishProjectRealtime(
     projectId: string,
     eventType: string,
@@ -563,6 +628,11 @@ export class ProjectsService {
         JSON.stringify(updates.contributors) !== JSON.stringify(task.contributors || []);
 
       if (touchesOwner || touchesReviewer || touchesContributors) {
+        if (project?.team_id && task.status === 'review') {
+          throw new ConflictError(
+            'Owner, contributors and reviewer are locked while a task is in review. Request changes first.'
+          );
+        }
         if (!canAssign) {
           throw new ForbiddenError('You are not authorized to assign task owners, reviewers, or contributors');
         }
@@ -572,6 +642,13 @@ export class ProjectsService {
             throw new ForbiddenError('Assigned user must be a current member of the target team');
           }
         }
+      }
+
+      // Team tasks become 'done' only through POST /tasks/:id/approve (from 'review'), never by a direct edit.
+      if (project?.team_id && canAssign && updates.status === 'done' && task.status !== 'done') {
+        throw new BadRequestError(
+          'Team tasks must be submitted for review and approved by an eligible reviewer before they are done.'
+        );
       }
 
       // Harsh collaborator rule: If a collaborator marks a task 'done' or submits it,
@@ -697,7 +774,14 @@ export class ProjectsService {
           event_type: eventType,
           actor_id: userId,
           previous_state: { status: task.status, owner: task.owner, priority: task.priority, goal_id: task.goal_id },
-          new_state: { status: updated.status, owner: updated.owner, priority: updated.priority, goal_id: updated.goal_id },
+          new_state: {
+            status: updated.status,
+            owner: updated.owner,
+            contributors: updated.contributors || [],
+            reviewer: updated.reviewer || null,
+            priority: updated.priority,
+            goal_id: updated.goal_id,
+          },
         });
       }
 
@@ -800,7 +884,13 @@ export class ProjectsService {
         event_type: 'status_changed',
         actor_id: userId,
         previous_state: { status: task.status },
-        new_state: { status: 'review', notes: notes || undefined },
+        new_state: {
+          status: 'review',
+          notes: notes || undefined,
+          owner: updated?.owner ?? task.owner ?? null,
+          contributors: updated?.contributors || task.contributors || [],
+          reviewer: updated?.reviewer ?? task.reviewer ?? null,
+        },
       });
     }
 
@@ -833,10 +923,23 @@ export class ProjectsService {
     }
 
     const project = await projectsRepository.getProject(task.project_id);
-    const canAssign = await this.getAssignmentAuthority(task.project_id, userId);
+    let selfApproved = false;
 
-    if (!canAssign) {
-      throw new ForbiddenError('Only the project owner or team leader can approve tasks');
+    if (project?.team_id) {
+      if (task.status !== 'pending' && task.status !== 'review') {
+        throw new BadRequestError('Only tasks in review can be approved. Submit the task for review first.');
+      }
+      const decision = await this.decideTaskApproval(task, project, userId);
+      if (decision.allowed === false) {
+        throw new ForbiddenError(decision.reason);
+      }
+      selfApproved = decision.mode === 'self_approved';
+    } else {
+      // Personal project: no approval workflow, only the project owner may do this.
+      const canAssign = await this.getAssignmentAuthority(task.project_id, userId);
+      if (!canAssign) {
+        throw new ForbiddenError('Only the project owner or team leader can approve tasks');
+      }
     }
 
     if (task.status === 'pending') {
@@ -847,6 +950,7 @@ export class ProjectsService {
       });
 
       if (project?.team_id) {
+        if (selfApproved) await this.recordSelfApproval(project, task, userId, 'pending');
         await workStateHistoryService.recordTransition({
           team_id: project.team_id,
           artifact_type: 'task',
@@ -879,6 +983,7 @@ export class ProjectsService {
     const updated = await tasksRepository.updateTask(taskId, { status: 'done', completed_at: new Date() });
 
     if (project?.team_id) {
+      if (selfApproved) await this.recordSelfApproval(project, task, userId, task.status);
       await workStateHistoryService.recordTransition({
         team_id: project.team_id,
         artifact_type: 'task',
@@ -952,10 +1057,20 @@ export class ProjectsService {
     }
 
     const project = await projectsRepository.getProject(task.project_id);
-    const canAssign = await this.getAssignmentAuthority(task.project_id, userId);
 
-    if (!canAssign) {
-      throw new ForbiddenError('Only the project owner or team leader can request changes');
+    if (project?.team_id) {
+      if (task.status !== 'review') {
+        throw new BadRequestError('Changes can only be requested on tasks in review.');
+      }
+      const decision = await this.decideTaskApproval(task, project, userId);
+      if (decision.allowed === false) {
+        throw new ForbiddenError(decision.reason);
+      }
+    } else {
+      const canAssign = await this.getAssignmentAuthority(task.project_id, userId);
+      if (!canAssign) {
+        throw new ForbiddenError('Only the project owner or team leader can request changes');
+      }
     }
 
     const updated = await tasksRepository.updateTask(taskId, { status: 'in_progress', completed_at: null });
