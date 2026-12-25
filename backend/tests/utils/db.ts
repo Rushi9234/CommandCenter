@@ -61,6 +61,7 @@ const TABLES = [
   'projects',
   'join_requests',
   'team_invites',
+  'oauth_states',
   'refresh_tokens',
   'rate_limits',
   'realtime_events',

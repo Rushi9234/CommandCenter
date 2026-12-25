@@ -23,7 +23,7 @@ const seedLogs = async (userId: string, entries: { daysAgo: number; wordCount: n
   for (const e of entries) {
     await testPool.query(
       `INSERT INTO daily_logs (user_id, entry_text, log_date, log_time, word_count, created_at)
-       VALUES ($1, 'fixture entry', CURRENT_DATE - $2::int, '09:00:00', $3, CURRENT_TIMESTAMP - ($2::int || ' days')::interval)`,
+       VALUES ($1, 'fixture entry', ${APP_CALENDAR_DATE_SQL} - $2::int, '09:00:00', $3, CURRENT_TIMESTAMP - ($2::int || ' days')::interval)`,
       [userId, e.daysAgo, e.wordCount]
     );
   }

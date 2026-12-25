@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { Request, Response } from 'express';
 import { oauthService } from '../modules/auth/oauth.service';
 import { setSessionCookies } from '../common/middleware/auth-cookies';
@@ -5,13 +6,22 @@ import { env } from '../config/env';
 
 const OAUTH_COOKIE_NAME = 'oauth_state';
 
-const validateRedirectUri = (urlStr?: string): string | undefined => {
+const safeEqual = (a: string, b: string): boolean => {
+  const bufA = Buffer.from(a);
+  const bufB = Buffer.from(b);
+  return bufA.length === bufB.length && crypto.timingSafeEqual(bufA, bufB);
+};
+
+export const validateRedirectUri = (urlStr?: string): string | undefined => {
   if (!urlStr) return undefined;
   try {
     const parsed = new URL(urlStr);
     const frontendParsed = new URL(env.frontendUrl);
-    // Enforce matching origin with frontendUrl to prevent open redirects
-    if (parsed.origin === frontendParsed.origin || parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1') {
+    if (parsed.origin === frontendParsed.origin) {
+      return urlStr;
+    }
+    // Only allow localhost redirects outside production
+    if (!env.isProduction && (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1')) {
       return urlStr;
     }
   } catch {
@@ -29,7 +39,8 @@ export const initiateOAuth = async (req: Request, res: Response) => {
     const provider = providerParam as 'google' | 'microsoft';
 
     const requestedRedirectUri = validateRedirectUri(req.query.redirectUri as string);
-    const { authUrl, stateToken } = oauthService.getAuthorizationUrl(provider, requestedRedirectUri);
+    const { authUrl, stateToken, expiresAt } = oauthService.getAuthorizationUrl(provider, requestedRedirectUri);
+    await oauthService.persistStateToken(stateToken, provider, expiresAt);
 
     res.cookie(OAUTH_COOKIE_NAME, stateToken, {
       httpOnly: true,
@@ -48,7 +59,6 @@ export const initiateOAuth = async (req: Request, res: Response) => {
       data: {
         provider,
         authUrl,
-        stateToken,
       },
     });
   } catch (error: any) {
@@ -67,6 +77,7 @@ export const handleOAuthCallback = async (req: Request, res: Response) => {
     // Handle provider error (e.g. user cancelled login)
     const providerError = req.query.error || req.body?.error;
     if (providerError) {
+      res.clearCookie(OAUTH_COOKIE_NAME, { path: '/' });
       const errorMsg = String(req.query.error_description || providerError);
       if (req.method === 'GET') {
         return res.redirect(`${env.frontendUrl}/login?error=${encodeURIComponent(errorMsg)}`);
@@ -75,36 +86,62 @@ export const handleOAuthCallback = async (req: Request, res: Response) => {
     }
 
     const code = (req.query.code || req.body?.code || '') as string;
-    const stateToken = (req.query.state || req.body?.state || req.cookies?.[OAUTH_COOKIE_NAME] || '') as string;
+    const submittedState = String(req.query.state || req.body?.state || '');
+    const cookieState = String(req.cookies?.[OAUTH_COOKIE_NAME] || '');
 
     if (!code) {
       return res.status(400).json({ error: 'Authorization code is required' });
     }
+
+    // Bind callback state parameter to the initiating browser's oauth_state cookie (Login CSRF protection)
+    if (!submittedState || !cookieState || !safeEqual(submittedState, cookieState)) {
+      res.clearCookie(OAUTH_COOKIE_NAME, { path: '/' });
+      const msg = 'Invalid or missing OAuth state cookie';
+      if (req.method === 'GET') {
+        return res.redirect(`${env.frontendUrl}/login?error=${encodeURIComponent(msg)}`);
+      }
+      return res.status(400).json({ error: msg });
+    }
+
+    const stateToken = submittedState;
 
     // Security Fix (SEC-01): Strictly prohibit testIdentityOverride outside automated tests.
     // In production or development, testIdentityOverride is completely ignored and dropped.
     const isTestEnv = process.env.NODE_ENV === 'test';
     const testOverride = isTestEnv ? req.body?.testIdentityOverride : undefined;
 
-    const session = await oauthService.handleOAuthCallback(provider, code, stateToken, testOverride);
+    const result = await oauthService.handleOAuthCallback(provider, code, stateToken, testOverride);
 
     // Clear state cookie
     res.clearCookie(OAUTH_COOKIE_NAME, { path: '/' });
 
+    if ('mfaRequired' in result) {
+      if (req.method === 'GET') {
+        return res.redirect(
+          `${env.frontendUrl}/login?mfa=required#mfa_challenge=${encodeURIComponent(result.mfaChallengeToken)}`
+        );
+      }
+      return res.json({
+        success: true,
+        message: 'Two-factor authentication required.',
+        data: result,
+      });
+    }
+
     // Set HTTP-only session cookies
-    setSessionCookies(res, session.accessToken, session.refreshToken);
+    setSessionCookies(res, result.accessToken, result.refreshToken);
 
     if (req.method === 'GET') {
-      // Browser callback redirection (use hash fragment so JWT is not sent in server logs or Referer headers)
-      return res.redirect(`${env.frontendUrl}/login/success#token=${encodeURIComponent(session.token)}`);
+      // Browser callback redirection to existing frontend route (hash fragment avoids server logs / Referer leaks)
+      return res.redirect(`${env.frontendUrl}/oauth/callback/${provider}#token=${encodeURIComponent(result.token)}`);
     }
 
     res.json({
       success: true,
       message: `${provider === 'google' ? 'Google' : 'Microsoft'} login successful!`,
       data: {
-        user: session.user,
-        token: session.token,
+        user: result.user,
+        token: result.token,
       },
     });
   } catch (error: any) {

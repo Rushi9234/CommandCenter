@@ -31,6 +31,8 @@ jobs:
       TZ: UTC
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/commandcenter_test
       JWT_SECRET: ci-test-only-jwt-secret-not-used-outside-this-workflow
+      TOTP_ENCRYPTION_KEY: ci-test-only-totp-encryption-key-not-for-production
+      OAUTH_STATE_SECRET: ci-test-only-oauth-state-secret-not-for-production
       AUTO_VERIFY: 'true'
       # AI_PROVIDER is deliberately left at its 'groq' default (config/env.ts),
       # NOT set to 'none'. Several test files (privacyEnforcement.test.ts,

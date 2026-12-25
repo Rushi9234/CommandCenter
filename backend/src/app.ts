@@ -7,7 +7,6 @@ import routes from './routes';
 import { pgPool } from './utils/database';
 import { errorHandler } from './common/middleware/errorHandler';
 import { requestId } from './common/middleware/requestId';
-import { getRateLimitProvider } from './common/rateLimit/rateLimitProviderFactory';
 import { env } from './config/env';
 
 // Express app is now built and exported here rather than constructed inline
@@ -96,33 +95,10 @@ app.use(express.urlencoded({ limit: '10mb', extended: true }));
 app.use(cookieParser());
 app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')));
 
-// Milestone 17: the actual limiter configuration (threshold, window, key,
-// 429 response, and which library/store backs it) lives entirely inside
-// common/rateLimit/ -- app.ts only knows it gets back Express middleware.
-// See common/rateLimit/README.md for why this abstraction exists.
-const authRateLimiter = getRateLimitProvider().createAuthLimiter();
-
-app.use('/api/auth/login', authRateLimiter);
-app.use('/api/auth/register', authRateLimiter);
-app.use('/api/auth/forgot-password', authRateLimiter);
-// Milestone 55: verify-email had no throttling at all, unlike every other
-// sensitive/human-initiated auth route below -- same limiter, same wiring
-// pattern, no new rate-limiting code.
-app.use('/api/auth/verify-email', authRateLimiter);
-
-// Milestone 33: these three had no throttling at all. resend-verification
-// and reset-password have the same "infrequent, sensitive, human-
-// initiated" shape as the three routes above -- resend-verification even
-// has an email in its body, so it gets the exact same IP+email limiter;
-// reset-password has no email, so the same limiter's key naturally
-// degrades to IP-only, which is the correct behavior for blunting
-// reset-token guessing (there's no account to key on before the token is
-// verified). refresh is different -- automatic, frequent, no email in its
-// body -- so it gets its own limiter (see createRefreshLimiter's comment).
-app.use('/api/auth/resend-verification', authRateLimiter);
-app.use('/api/auth/reset-password', authRateLimiter);
-app.use('/api/auth/refresh', getRateLimitProvider().createRefreshLimiter());
-
+// Auth and refresh rate limiting is consolidated in routes/index.ts so each
+// endpoint uses exactly one limiter instance and never double-counts hits
+// against the shared PostgresRateLimitStore in production.
+//
 // Note: password-change and avatar rate limiting are both applied inside
 // users.routes.ts, AFTER the `authenticate` middleware runs on that router.
 // Mounting either one here (ahead of the router, and therefore ahead of

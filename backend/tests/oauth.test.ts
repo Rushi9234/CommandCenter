@@ -4,7 +4,15 @@ import { pgPool } from '../src/utils/database';
 import { resetDatabase, closeTestPool, testPool } from './utils/db';
 import { buildUser, register } from './utils/fixtures';
 import { oauthService } from '../src/modules/auth/oauth.service';
+import { authRepository } from '../src/modules/auth/auth.repository';
+import { hashToken } from '../src/modules/auth/jwt';
 import { env } from '../src/config/env';
+
+async function issuePersistedState(provider: 'google' | 'microsoft') {
+  const { stateToken, payload } = oauthService.generateStateToken(provider);
+  await oauthService.persistStateToken(stateToken, provider, payload.expiresAt);
+  return stateToken;
+}
 
 beforeEach(async () => {
   await resetDatabase();
@@ -60,10 +68,28 @@ describe('OAuth 2.0 / OIDC Authorization Code Flow with PKCE (Phase 2)', () => {
     it('rejects callback with missing or tampered state token', async () => {
       const res = await request(app)
         .post('/api/auth/oauth/google/callback')
+        .set('Cookie', ['oauth_state=tampered.state.token'])
         .send({ code: 'test_code', state: 'tampered.state.token' })
         .expect(400);
 
       expect(res.body.error).toMatch(/malformed|invalid/i);
+    });
+
+    it('rejects callback when oauth_state cookie is missing or mismatches state parameter', async () => {
+      const { stateToken } = oauthService.generateStateToken('google');
+
+      const missingCookie = await request(app)
+        .post('/api/auth/oauth/google/callback')
+        .send({ code: 'test_code', state: stateToken })
+        .expect(400);
+      expect(missingCookie.body.error).toMatch(/state cookie/i);
+
+      const mismatchCookie = await request(app)
+        .post('/api/auth/oauth/google/callback')
+        .set('Cookie', ['oauth_state=different_cookie_state'])
+        .send({ code: 'test_code', state: stateToken })
+        .expect(400);
+      expect(mismatchCookie.body.error).toMatch(/state cookie/i);
     });
 
     it('rejects callback when provider in state does not match endpoint', async () => {
@@ -71,6 +97,7 @@ describe('OAuth 2.0 / OIDC Authorization Code Flow with PKCE (Phase 2)', () => {
 
       const res = await request(app)
         .post('/api/auth/oauth/microsoft/callback')
+        .set('Cookie', [`oauth_state=${stateToken}`])
         .send({ code: 'test_code', state: stateToken })
         .expect(400);
 
@@ -80,7 +107,7 @@ describe('OAuth 2.0 / OIDC Authorization Code Flow with PKCE (Phase 2)', () => {
 
   describe('OAuth User Provisioning & Account Linking', () => {
     it('provisions a new verified user upon successful Google OAuth callback', async () => {
-      const { stateToken } = oauthService.generateStateToken('google');
+      const stateToken = await issuePersistedState('google');
 
       const testIdentity = {
         provider: 'google' as const,
@@ -92,6 +119,7 @@ describe('OAuth 2.0 / OIDC Authorization Code Flow with PKCE (Phase 2)', () => {
 
       const res = await request(app)
         .post('/api/auth/oauth/google/callback')
+        .set('Cookie', [`oauth_state=${stateToken}`])
         .send({
           code: 'valid_google_code',
           state: stateToken,
@@ -114,8 +142,19 @@ describe('OAuth 2.0 / OIDC Authorization Code Flow with PKCE (Phase 2)', () => {
       expect(dbRes.rows[0].password_hash).toBeNull();
     });
 
+    it('redirects GET callback to existing /oauth/callback/:provider route with hash token', async () => {
+      const stateToken = await issuePersistedState('google');
+      const res = await request(app)
+        .get('/api/auth/oauth/google/callback')
+        .set('Cookie', [`oauth_state=${stateToken}`])
+        .query({ code: 'get_callback_code', state: stateToken })
+        .expect(302);
+
+      expect(res.headers.location).toMatch(/\/oauth\/callback\/google#token=/);
+    });
+
     it('authenticates existing OAuth user on subsequent logins without duplicate creation', async () => {
-      const { stateToken: state1 } = oauthService.generateStateToken('microsoft');
+      const state1 = await issuePersistedState('microsoft');
       const testIdentity = {
         provider: 'microsoft' as const,
         providerId: 'ms_sub_987654321',
@@ -127,13 +166,15 @@ describe('OAuth 2.0 / OIDC Authorization Code Flow with PKCE (Phase 2)', () => {
       // First callback (provisioning)
       await request(app)
         .post('/api/auth/oauth/microsoft/callback')
+        .set('Cookie', [`oauth_state=${state1}`])
         .send({ code: 'code_1', state: state1, testIdentityOverride: testIdentity })
         .expect(200);
 
       // Second callback (login)
-      const { stateToken: state2 } = oauthService.generateStateToken('microsoft');
+      const state2 = await issuePersistedState('microsoft');
       const res2 = await request(app)
         .post('/api/auth/oauth/microsoft/callback')
+        .set('Cookie', [`oauth_state=${state2}`])
         .send({ code: 'code_2', state: state2, testIdentityOverride: testIdentity })
         .expect(200);
 
@@ -148,7 +189,7 @@ describe('OAuth 2.0 / OIDC Authorization Code Flow with PKCE (Phase 2)', () => {
       const localUser = buildUser('link_target');
       await register(localUser).expect(201);
 
-      const { stateToken } = oauthService.generateStateToken('google');
+      const stateToken = await issuePersistedState('google');
       const testIdentity = {
         provider: 'google' as const,
         providerId: 'google_sub_link_1001',
@@ -159,6 +200,7 @@ describe('OAuth 2.0 / OIDC Authorization Code Flow with PKCE (Phase 2)', () => {
 
       const res = await request(app)
         .post('/api/auth/oauth/google/callback')
+        .set('Cookie', [`oauth_state=${stateToken}`])
         .send({ code: 'code_link', state: stateToken, testIdentityOverride: testIdentity })
         .expect(200);
 
@@ -182,7 +224,7 @@ describe('OAuth 2.0 / OIDC Authorization Code Flow with PKCE (Phase 2)', () => {
         [localUser.email]
       );
 
-      const { stateToken } = oauthService.generateStateToken('google');
+      const stateToken = await issuePersistedState('google');
       const testIdentity = {
         provider: 'google' as const,
         providerId: 'new_conflicting_google_id',
@@ -193,10 +235,41 @@ describe('OAuth 2.0 / OIDC Authorization Code Flow with PKCE (Phase 2)', () => {
 
       const res = await request(app)
         .post('/api/auth/oauth/google/callback')
+        .set('Cookie', [`oauth_state=${stateToken}`])
         .send({ code: 'code_conflict', state: stateToken, testIdentityOverride: testIdentity })
         .expect(400);
 
       expect(res.body.error).toMatch(/already linked to a different google account/i);
+    });
+
+    it('atomically consumes oauth_states row once and rejects replay, expired, and wrong-provider states', async () => {
+      const stateToken = await issuePersistedState('google');
+      const stateHash = hashToken(stateToken);
+
+      // Wrong provider must not consume the state
+      const wrongProvider = await authRepository.consumeOAuthState(stateHash, 'microsoft');
+      expect(wrongProvider).toBeNull();
+
+      // Concurrent consume: exactly one caller wins DELETE ... RETURNING
+      const [r1, r2] = await Promise.all([
+        authRepository.consumeOAuthState(stateHash, 'google'),
+        authRepository.consumeOAuthState(stateHash, 'google'),
+      ]);
+      const winners = [r1, r2].filter(Boolean);
+      expect(winners).toHaveLength(1);
+
+      // Replay must fail
+      const replay = await authRepository.consumeOAuthState(stateHash, 'google');
+      expect(replay).toBeNull();
+
+      // Expired state must fail
+      const expiredToken = await issuePersistedState('google');
+      await testPool.query(
+        "UPDATE oauth_states SET expires_at = NOW() - INTERVAL '1 minute' WHERE state_hash = $1",
+        [hashToken(expiredToken)]
+      );
+      const expiredRes = await authRepository.consumeOAuthState(hashToken(expiredToken), 'google');
+      expect(expiredRes).toBeNull();
     });
 
     it('SEC-01: rejects/ignores testIdentityOverride when NODE_ENV is set to production', async () => {
@@ -204,7 +277,7 @@ describe('OAuth 2.0 / OIDC Authorization Code Flow with PKCE (Phase 2)', () => {
       try {
         process.env.NODE_ENV = 'production';
 
-        const { stateToken } = oauthService.generateStateToken('google');
+        const stateToken = await issuePersistedState('google');
         const maliciousOverride = {
           provider: 'google' as const,
           providerId: 'attacker_sub_999',
@@ -215,6 +288,7 @@ describe('OAuth 2.0 / OIDC Authorization Code Flow with PKCE (Phase 2)', () => {
 
         const res = await request(app)
           .post('/api/auth/oauth/google/callback')
+          .set('Cookie', [`oauth_state=${stateToken}`])
           .send({ code: 'dummy_fake_code', state: stateToken, testIdentityOverride: maliciousOverride });
 
         // Since NODE_ENV !== 'test', testIdentityOverride is completely dropped/ignored.
@@ -242,9 +316,10 @@ describe('OAuth 2.0 / OIDC Authorization Code Flow with PKCE (Phase 2)', () => {
         (env as any).googleClientId = '';
         (env as any).googleClientSecret = '';
 
-        const { stateToken } = oauthService.generateStateToken('google');
+        const stateToken = await issuePersistedState('google');
         const res = await request(app)
           .post('/api/auth/oauth/google/callback')
+          .set('Cookie', [`oauth_state=${stateToken}`])
           .send({ code: 'dummy_google_code', state: stateToken })
           .expect(503);
 
@@ -269,9 +344,10 @@ describe('OAuth 2.0 / OIDC Authorization Code Flow with PKCE (Phase 2)', () => {
         (env as any).microsoftClientId = '';
         (env as any).microsoftClientSecret = '';
 
-        const { stateToken } = oauthService.generateStateToken('microsoft');
+        const stateToken = await issuePersistedState('microsoft');
         const res = await request(app)
           .post('/api/auth/oauth/microsoft/callback')
+          .set('Cookie', [`oauth_state=${stateToken}`])
           .send({ code: 'dummy_microsoft_code', state: stateToken })
           .expect(503);
 

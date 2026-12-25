@@ -36,15 +36,15 @@ describe('BUG-11: Scheduled maintenance cleanup endpoint (/api/internal/cron/cle
 
     // Seed 1 expired refresh token, 1 revoked refresh token, and 1 active refresh token
     await testPool.query(
-      `INSERT INTO refresh_tokens (user_id, token_hash, expires_at)
+      `INSERT INTO refresh_tokens (user_id, token_hash, expires_at, family_id)
        VALUES
-         ($1, 'hash_expired', CURRENT_TIMESTAMP - INTERVAL '1 hour'),
-         ($1, 'hash_active', CURRENT_TIMESTAMP + INTERVAL '7 days')`,
+         ($1, 'hash_expired', CURRENT_TIMESTAMP - INTERVAL '1 hour', gen_random_uuid()),
+         ($1, 'hash_active', CURRENT_TIMESTAMP + INTERVAL '7 days', gen_random_uuid())`,
       [userId]
     );
     await testPool.query(
-      `INSERT INTO refresh_tokens (user_id, token_hash, expires_at, revoked_at)
-       VALUES ($1, 'hash_revoked', CURRENT_TIMESTAMP + INTERVAL '7 days', CURRENT_TIMESTAMP - INTERVAL '5 minutes')`,
+      `INSERT INTO refresh_tokens (user_id, token_hash, expires_at, revoked_at, family_id)
+       VALUES ($1, 'hash_revoked', CURRENT_TIMESTAMP + INTERVAL '7 days', CURRENT_TIMESTAMP - INTERVAL '5 minutes', gen_random_uuid())`,
       [userId]
     );
 

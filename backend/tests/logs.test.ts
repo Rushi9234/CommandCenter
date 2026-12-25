@@ -3,6 +3,7 @@ import { app } from './utils/testApp';
 import { pgPool } from '../src/utils/database';
 import { resetDatabase, closeTestPool } from './utils/db';
 import { authHeader, registerAndLogin } from './utils/fixtures';
+import { APP_CALENDAR_DATE_SQL } from '../src/common/timezone';
 
 beforeEach(async () => {
   await resetDatabase();
@@ -64,7 +65,7 @@ describe('POST /api/logs -- multiple entries per day', () => {
       `SELECT COUNT(*) AS count
        FROM daily_logs
        WHERE user_id = $1
-       AND log_date = CURRENT_DATE`,
+       AND log_date = ${APP_CALENDAR_DATE_SQL}`,
       [userId]
     );
 
@@ -97,7 +98,7 @@ describe('POST /api/logs -- streak_count synchronization (BUG-03)', () => {
     // Seed log for yesterday
     await pgPool.query(
       `INSERT INTO daily_logs (user_id, entry_text, log_date, log_time, word_count, created_at)
-       VALUES ($1, 'Yesterday log', CURRENT_DATE - 1, '09:00:00', 20, CURRENT_TIMESTAMP - interval '1 day')`,
+       VALUES ($1, 'Yesterday log', ${APP_CALENDAR_DATE_SQL} - 1, '09:00:00', 20, CURRENT_TIMESTAMP - interval '1 day')`,
       [userId]
     );
 

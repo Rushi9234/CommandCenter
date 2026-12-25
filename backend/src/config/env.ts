@@ -49,8 +49,8 @@ export const env = {
   // only the factory does.
   emailProvider: process.env.EMAIL_PROVIDER || 'console',
   emailFrom: process.env.EMAIL_FROM || 'CommandCenter <commandcenter@gmail.com>',
-  supportEmail: process.env.SUPPORT_EMAIL || process.env.ADMIN_EMAIL || 'rushikedar40@gmail.com',
-  adminEmail: (process.env.ADMIN_EMAIL || process.env.SUPPORT_EMAIL || 'rushikedar40@gmail.com').toLowerCase(),
+  supportEmail: (process.env.SUPPORT_EMAIL || '').trim(),
+  adminEmail: (process.env.ADMIN_EMAIL || '').trim().toLowerCase(),
   // Phone verification (Profile Phase 4): which SmsProvider implementation
   // smsProviderFactory.ts's getSmsProvider() selects. 'console' (the free
   // default) if unset -- matching emailProvider's exact precedent, this
@@ -87,4 +87,6 @@ export const env = {
   microsoftClientSecret: process.env.MICROSOFT_CLIENT_SECRET || '',
   microsoftTenantId: process.env.MICROSOFT_TENANT_ID || 'common',
   microsoftRedirectUri: process.env.MICROSOFT_REDIRECT_URI || '',
+  oauthStateSecret: (process.env.OAUTH_STATE_SECRET || '').trim(),
+  totpEncryptionKey: (process.env.TOTP_ENCRYPTION_KEY || '').trim(),
 };

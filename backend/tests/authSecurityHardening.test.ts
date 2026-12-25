@@ -115,7 +115,7 @@ describe('Milestone 38 -- refresh-token rotation, reuse detection, and expiry re
     const { userId } = await registerAndLogin('m38_expired_refresh');
     const rawToken = generateOpaqueToken();
     await pgPool.query(
-      "INSERT INTO refresh_tokens (user_id, token_hash, expires_at) VALUES ($1, $2, NOW() - interval '1 hour')",
+      "INSERT INTO refresh_tokens (user_id, token_hash, expires_at, family_id) VALUES ($1, $2, NOW() - interval '1 hour', gen_random_uuid())",
       [userId, hashToken(rawToken)]
     );
 

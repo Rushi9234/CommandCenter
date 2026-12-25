@@ -9,12 +9,14 @@ export interface AuthRequest extends Request {
   user?: {
     userId: string;
     role: string;
+    sid?: string;
   };
   authViaCookie?: boolean;
   file?: Express.Multer.File;
 }
 
 const UNSAFE_METHODS = ['POST', 'PUT', 'PATCH', 'DELETE'];
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // The only place in the app that accepts a token and turns it into
 // `req.user` -- every route that needs auth goes through this, and this is
@@ -89,8 +91,27 @@ export const authenticate = asyncHandler<AuthRequest>(async (req: AuthRequest, r
   // already in circulation the moment this deploys (they aged out
   // within LEGACY_BEARER_TOKEN_TTL_SECONDS / ACCESS_TOKEN_TTL_SECONDS
   // of that deploy either way).
-  const invalidationFields = await authRepository.getSessionInvalidationFields(decoded.userId);
+  // Validate sid format before querying Postgres so malformed values yield 401
+  // instead of a 22P02 UUID parse error.
+  if (decoded.sid !== undefined && (typeof decoded.sid !== 'string' || !UUID_REGEX.test(decoded.sid))) {
+    return res.status(401).json({ error: 'Invalid token' });
+  }
+
+  const invalidationFields = await authRepository.getSessionInvalidationFields(decoded.userId, decoded.sid);
   if (!invalidationFields) {
+    return res.status(401).json({ error: 'Invalid token' });
+  }
+
+  // P0.4 Phase 2 active-session enforcement:
+  // - Tokens carrying `sid` must map to an active, unexpired refresh_tokens
+  //   family owned by decoded.userId. Revoking the session (logout, per-device
+  //   revoke, or refresh-token reuse detection) immediately invalidates its JWTs.
+  // - Temporary compatibility policy: legacy JWTs issued before Phase 2 lack
+  //   `sid` (decoded.sid === undefined). They remain accepted under pwv/ecv
+  //   checks so existing sessions are not force-logged out on deploy; they
+  //   expire naturally within 15m (cookie) or 7d (legacy Bearer), after which
+  //   `sid` can be made mandatory.
+  if (decoded.sid !== undefined && invalidationFields.session_active !== true) {
     return res.status(401).json({ error: 'Invalid token' });
   }
   const passwordChangedAt = invalidationFields.password_changed_at ?? null;
@@ -128,7 +149,11 @@ export const authenticate = asyncHandler<AuthRequest>(async (req: AuthRequest, r
     return res.status(401).json({ error: 'Invalid token' });
   }
 
-  req.user = { userId: decoded.userId, role: invalidationFields?.role || decoded.role };
+  req.user = {
+    userId: decoded.userId,
+    role: invalidationFields?.role || decoded.role,
+    ...(decoded.sid ? { sid: decoded.sid } : {}),
+  };
   req.authViaCookie = viaCookie;
 
   if (viaCookie && UNSAFE_METHODS.includes(req.method) && !csrfTokenMatches(req)) {

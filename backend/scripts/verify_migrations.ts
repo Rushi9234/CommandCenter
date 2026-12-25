@@ -58,6 +58,11 @@ async function verifyMigrations() {
       { table: 'daily_work_entries', column: 'entry_id' },
       { table: 'daily_work_submissions', column: 'submission_id' },
       { table: 'notifications', column: 'conversation_id' },
+      { table: 'oauth_states', column: 'state_hash' },
+      { table: 'refresh_tokens', column: 'family_id' },
+      { table: 'refresh_tokens', column: 'parent_token_id' },
+      { table: 'refresh_tokens', column: 'replaced_by_token_id' },
+      { table: 'refresh_tokens', column: 'revocation_reason' },
     ];
 
     for (const check of schemaChecks) {

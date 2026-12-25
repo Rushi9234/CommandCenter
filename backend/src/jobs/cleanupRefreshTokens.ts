@@ -4,6 +4,7 @@ import { pgPool } from '../utils/database';
 
 export interface CleanupSummary {
   deletedRefreshTokens: number;
+  deletedOAuthStates: number;
   deletedRateLimits: number;
   deletedRealtimeEvents: number;
   deletedReadNotifications: number;
@@ -17,6 +18,9 @@ export interface CleanupSummary {
  */
 export const runMaintenanceCleanup = async (): Promise<CleanupSummary> => {
   const deletedTokens = await authRepository.deleteExpiredRefreshTokens();
+  const deletedOAuthStatesRows = await query<{ state_hash: string }>(
+    'DELETE FROM oauth_states WHERE expires_at <= CURRENT_TIMESTAMP RETURNING state_hash'
+  );
   const deletedRateLimitsRows = await query<{ key: string }>(
     'DELETE FROM rate_limits WHERE reset_time <= CURRENT_TIMESTAMP RETURNING key'
   );
@@ -35,6 +39,7 @@ export const runMaintenanceCleanup = async (): Promise<CleanupSummary> => {
 
   return {
     deletedRefreshTokens: deletedTokens.length,
+    deletedOAuthStates: deletedOAuthStatesRows.length,
     deletedRateLimits: deletedRateLimitsRows.length,
     deletedRealtimeEvents: deletedRealtimeRows.length,
     deletedReadNotifications: deletedNotificationsRows.length,
@@ -51,6 +56,7 @@ const runCli = async () => {
     const summary = await runMaintenanceCleanup();
     console.log(
       `Maintenance cleanup: removed ${summary.deletedRefreshTokens} refresh token(s), ` +
+        `${summary.deletedOAuthStates} expired OAuth state(s), ` +
         `${summary.deletedRateLimits} expired rate limit(s), ` +
         `${summary.deletedRealtimeEvents} expired realtime event(s), ` +
         `${summary.deletedReadNotifications} old read notification(s), ` +

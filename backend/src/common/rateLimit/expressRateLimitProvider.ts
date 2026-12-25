@@ -4,6 +4,30 @@ import { RateLimitProvider } from './rateLimitProvider.interface';
 import { AuthRequest } from '../../middleware/auth';
 import { normalizePhoneToE164 } from '../phone';
 import { PostgresRateLimitStore } from './postgresRateLimitStore';
+import { hashToken, verifyMfaChallengeToken } from '../../modules/auth/jwt';
+
+/**
+ * Verifies the MFA challenge token before deriving rate-limit keys so
+ * untrusted token payloads can never spoof another user's rate-limit bucket.
+ */
+export function resolveMfaLimiterKeys(
+  challengeToken: string | undefined,
+  ip: string
+): { challengeKey: string; userKey: string; ipKey: string } | null {
+  if (!challengeToken || typeof challengeToken !== 'string') {
+    return null;
+  }
+  try {
+    const verified = verifyMfaChallengeToken(challengeToken);
+    return {
+      challengeKey: hashToken(challengeToken),
+      userKey: verified.userId,
+      ipKey: ipKeyGenerator(ip || ''),
+    };
+  } catch {
+    return null;
+  }
+}
 
 export class ExpressRateLimitProvider implements RateLimitProvider {
   private activeStores: Store[] = [];
@@ -128,6 +152,99 @@ export class ExpressRateLimitProvider implements RateLimitProvider {
       keyGenerator: (req) => ipKeyGenerator(req.ip || ''),
       handler: (_req, res) => {
         res.status(429).json({ error: 'Too many OAuth attempts. Please try again later.' });
+      },
+    });
+
+    return (req, res, next) => {
+      if (process.env.DISABLE_RATE_LIMIT_FOR_TESTS === 'true') {
+        return next();
+      }
+      return limiter(req, res, next);
+    };
+  }
+
+  /**
+   * Dedicated MFA login verification limiter (H2):
+   * Verifies mfaChallengeToken first (rejects invalid/missing tokens with 401),
+   * then applies layered caps:
+   * - 5 attempts / 15 min per challenge token hash
+   * - 10 attempts / 15 min per verified user ID
+   * - 30 attempts / 15 min per client IP
+   */
+  createMfaLoginLimiter(): RequestHandler {
+    const challengeLimiter = rateLimit({
+      store: this.createStore('mfa_challenge:'),
+      windowMs: 15 * 60 * 1000,
+      max: 5,
+      standardHeaders: true,
+      legacyHeaders: false,
+      validate: { singleCount: false },
+      keyGenerator: (req: any) => req._mfaRateLimitKeys.challengeKey,
+      handler: (_req, res) => {
+        res.status(429).json({ error: 'Too many 2FA attempts for this sign-in challenge. Please sign in again.' });
+      },
+    });
+
+    const userLimiter = rateLimit({
+      store: this.createStore('mfa_user:'),
+      windowMs: 15 * 60 * 1000,
+      max: 10,
+      standardHeaders: true,
+      legacyHeaders: false,
+      validate: { singleCount: false },
+      keyGenerator: (req: any) => req._mfaRateLimitKeys.userKey,
+      handler: (_req, res) => {
+        res.status(429).json({ error: 'Too many 2FA attempts for this account. Please try again later.' });
+      },
+    });
+
+    const ipLimiter = rateLimit({
+      store: this.createStore('mfa_ip:'),
+      windowMs: 15 * 60 * 1000,
+      max: 30,
+      standardHeaders: true,
+      legacyHeaders: false,
+      validate: { singleCount: false },
+      keyGenerator: (req: any) => ipKeyGenerator(req.ip || ''),
+      handler: (_req, res) => {
+        res.status(429).json({ error: 'Too many 2FA attempts from this IP. Please try again later.' });
+      },
+    });
+
+    return (req: any, res, next) => {
+      if (process.env.DISABLE_RATE_LIMIT_FOR_TESTS === 'true') {
+        return next();
+      }
+      return ipLimiter(req, res, (err) => {
+        if (err) return next(err);
+        const keys = resolveMfaLimiterKeys(req.body?.mfaChallengeToken, req.ip || '');
+        if (!keys) {
+          return res.status(401).json({ error: 'Invalid or expired MFA challenge token' });
+        }
+        req._mfaRateLimitKeys = keys;
+        return userLimiter(req, res, (err2) => {
+          if (err2) return next(err2);
+          return challengeLimiter(req, res, next);
+        });
+      });
+    };
+  }
+
+  /**
+   * Distributed per-user rate limiter for authenticated 2FA management endpoints
+   * (/auth/2fa/setup, /verify, /disable, /recovery-codes/regenerate).
+   * Must be mounted after `authenticate` so req.user.userId is populated.
+   */
+  createTotpManagementLimiter(): RequestHandler {
+    const limiter = rateLimit({
+      store: this.createStore('totp_mgmt:'),
+      windowMs: 15 * 60 * 1000,
+      max: 10,
+      standardHeaders: true,
+      legacyHeaders: false,
+      keyGenerator: (req: AuthRequest) => req.user?.userId || ipKeyGenerator(req.ip || ''),
+      handler: (_req, res) => {
+        res.status(429).json({ error: 'Too many 2FA management attempts. Please try again later.' });
       },
     });
 

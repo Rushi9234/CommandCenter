@@ -1,18 +1,21 @@
 import { useState, useEffect } from 'react';
-import { useNavigate, Link, useSearchParams } from 'react-router-dom';
+import { useNavigate, useLocation, Link, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useAuth } from '../hooks/useAuth';
 import { mapAuthError, MappedAuthError } from '../utils/authErrorMapper';
 
 export default function Login() {
   const [searchParams] = useSearchParams();
+  const location = useLocation();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [mfaChallengeToken, setMfaChallengeToken] = useState<string | null>(null);
+  const [mfaCode, setMfaCode] = useState('');
   const [mappedError, setMappedError] = useState<MappedAuthError | null>(null);
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const { login, loginWithOAuth } = useAuth();
+  const { login, completeMfaLogin, loginWithOAuth } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -20,6 +23,26 @@ export default function Login() {
     const passwordReset = searchParams.get('password_reset');
     const emailChanged = searchParams.get('email_changed');
     const oauthStatus = searchParams.get('oauth');
+
+    // Securely read and immediately remove #mfa_challenge from the URL (OAuth GET callback)
+    const hash = window.location.hash || '';
+    const hashParams = new URLSearchParams(hash.startsWith('#') ? hash.slice(1) : hash);
+    const hashChallenge = hashParams.get('mfa_challenge');
+    if (hashChallenge) {
+      window.history.replaceState(null, '', window.location.pathname);
+      setMfaChallengeToken(hashChallenge);
+      setInfoMessage('Enter your 6-digit authenticator code or a recovery code to finish signing in.');
+      return;
+    }
+
+    // Support OAuth POST callback handing off challenge token via in-memory router state
+    const navState = location.state as { mfaChallengeToken?: string } | null;
+    if (navState?.mfaChallengeToken) {
+      setMfaChallengeToken(navState.mfaChallengeToken);
+      setInfoMessage('Enter your 6-digit authenticator code or a recovery code to finish signing in.');
+      navigate(location.pathname, { replace: true, state: null });
+      return;
+    }
 
     if (reason === 'session_expired') {
       setInfoMessage('Your session has expired or your credentials were updated. Please sign in again.');
@@ -30,7 +53,7 @@ export default function Login() {
     } else if (oauthStatus === 'failed') {
       setMappedError({ message: "Google sign-in couldn't be completed. Please try again." });
     }
-  }, [searchParams]);
+  }, [searchParams, location.pathname, location.state, navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -39,10 +62,34 @@ export default function Login() {
     setLoading(true);
 
     try {
-      await login(email, password);
+      const result = await login(email, password);
+      if (result?.mfaRequired) {
+        setMfaChallengeToken(result.mfaChallengeToken);
+        setMfaCode('');
+        setPassword('');
+        setInfoMessage('Enter your 6-digit authenticator code or a recovery code to finish signing in.');
+        return;
+      }
       navigate('/pulse');
     } catch (err: any) {
       setMappedError(mapAuthError(err, 'Invalid email or password. Please check your credentials and try again.'));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleMfaSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!mfaChallengeToken || !mfaCode.trim()) return;
+    setMappedError(null);
+    setLoading(true);
+    try {
+      await completeMfaLogin(mfaChallengeToken, mfaCode.trim());
+      setMfaChallengeToken(null);
+      setMfaCode('');
+      navigate('/pulse');
+    } catch (err: any) {
+      setMappedError(mapAuthError(err, 'Invalid verification or recovery code. Please try again.'));
     } finally {
       setLoading(false);
     }
@@ -155,6 +202,47 @@ export default function Login() {
             </motion.div>
           )}
 
+          {mfaChallengeToken ? (
+            <form onSubmit={handleMfaSubmit} className="space-y-4" data-testid="mfa-challenge-form">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                  Authenticator or Recovery Code
+                </label>
+                <input
+                  type="text"
+                  value={mfaCode}
+                  onChange={(e) => setMfaCode(e.target.value)}
+                  className="input-field font-mono tracking-wider text-center"
+                  placeholder="123456 or recovery code"
+                  autoComplete="one-time-code"
+                  maxLength={32}
+                  required
+                  autoFocus
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="btn-primary w-full disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {loading ? 'Verifying...' : 'Verify & Sign In'}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setMfaChallengeToken(null);
+                  setMfaCode('');
+                  setMappedError(null);
+                  setInfoMessage(null);
+                }}
+                className="w-full text-sm text-gray-600 hover:text-gray-900 font-medium py-1"
+              >
+                Cancel and return to sign in
+              </button>
+            </form>
+          ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1.5">
@@ -205,6 +293,7 @@ export default function Login() {
               )}
             </button>
           </form>
+          )}
 
           <div className="relative my-6">
             <div className="absolute inset-0 flex items-center">

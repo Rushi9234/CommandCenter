@@ -5,6 +5,7 @@ import { resetDatabase, closeTestPool, testPool } from './utils/db';
 import { buildUser, register, login, extractCookie } from './utils/fixtures';
 import * as emailProviderFactory from '../src/services/email/providers/emailProviderFactory';
 import * as emailService from '../src/services/emailService';
+import { env } from '../src/config/env';
 
 beforeEach(async () => {
   await resetDatabase();
@@ -562,6 +563,16 @@ describe('Phase 2A -- OTP-based Password Reset & Security Hardening', () => {
 });
 
 describe('Single Admin Account Setup & Authorization', () => {
+  const originalAdminEmail = env.adminEmail;
+
+  beforeEach(() => {
+    (env as { adminEmail: string }).adminEmail = 'rushikedar40@gmail.com';
+  });
+
+  afterEach(() => {
+    (env as { adminEmail: string }).adminEmail = originalAdminEmail;
+  });
+
   it('automatically assigns admin role when designated admin email registers', async () => {
     const adminUser = {
       email: 'rushikedar40@gmail.com',
