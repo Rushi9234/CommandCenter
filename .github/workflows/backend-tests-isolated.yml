@@ -1,0 +1,119 @@
+name: Isolated tests (backend + frontend)
+
+# Runs manually and on pushes to fix/privacy-and-approvals ONLY. Uses no repository secrets and no env files: every
+# value is a dummy or local one, dotenv is stubbed, and outbound non-local connections are blocked and logged.
+on:
+  workflow_dispatch:
+  push:
+    branches: [fix/privacy-and-approvals]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: isolated-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit-and-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: ituser
+          POSTGRES_PASSWORD: ci-throwaway-password
+          POSTGRES_DB: commandcenter_test
+        ports:
+          - 127.0.0.1:5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ituser -d commandcenter_test"
+          --health-interval 5s --health-timeout 5s --health-retries 15
+    env:
+      CC_IT_DATABASE_URL: postgresql://ituser:ci-throwaway-password@127.0.0.1:5432/commandcenter_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: backend/.nvmrc
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+        working-directory: backend
+      - name: Type check
+        run: npx tsc --noEmit
+        working-directory: backend
+      - name: Unit tests
+        run: node scripts/test-isolated.mjs --suite unit
+        working-directory: backend
+      - name: Integration tests (real Postgres service)
+        run: node scripts/test-isolated.mjs --no-docker --suite integration
+        working-directory: backend
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-unit-integration
+          path: backend/test-results-isolated/
+
+  existing-suite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ['1/4', '2/4', '3/4', '4/4']
+    # each matrix job gets its own service container, so shards never share a database
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: ituser
+          POSTGRES_PASSWORD: ci-throwaway-password
+          POSTGRES_DB: commandcenter_test
+        ports:
+          - 127.0.0.1:5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ituser -d commandcenter_test"
+          --health-interval 5s --health-timeout 5s --health-retries 15
+    env:
+      CC_IT_DATABASE_URL: postgresql://ituser:ci-throwaway-password@127.0.0.1:5432/commandcenter_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: backend/.nvmrc
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+        working-directory: backend
+      - name: Existing suite, shard ${{ matrix.shard }} (timings printed per file)
+        run: node scripts/test-isolated.mjs --no-docker --suite legacy --shard ${{ matrix.shard }}
+        working-directory: backend
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-existing-suite-${{ strategy.job-index }}
+          path: backend/test-results-isolated/
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      - name: Type check
+        run: npx tsc --noEmit
+        working-directory: frontend
+      - name: Unit tests (vitest)
+        run: npx vitest run
+        working-directory: frontend
+      - name: Build (no env files, no secrets)
+        run: npx vite build --outDir ../dist-check --emptyOutDir --mode isolatedtest
+        working-directory: frontend

@@ -177,7 +177,7 @@ describe('Target #5 — Explainable Attention & Work Signals Integration Suite',
 
   // 4. Reopened Work Signal
   it('4. REOPENED_WORK_FLAPPING signal is generated when task is reopened from done', async () => {
-    const { teamId, owner } = await buildTeamFixture();
+    const { teamId, owner, admin } = await buildTeamFixture();
 
     const projRes = await request(app)
       .post('/api/projects')
@@ -192,7 +192,9 @@ describe('Target #5 — Explainable Attention & Work Signals Integration Suite',
         .expect(201)
     ).body.data.task_id;
 
-    await request(app).put(`/api/tasks/${taskId}`).set(authHeader(owner.token)).send({ status: 'done' }).expect(200);
+    await request(app).put(`/api/tasks/${taskId}`).set(authHeader(owner.token)).send({ status: 'review' }).expect(200);
+    // Team tasks reach done only via approval (approved by the team admin, a different leader than the submitter).
+    await request(app).post(`/api/tasks/${taskId}/approve`).set(authHeader(admin.token)).expect(200);
     await request(app).put(`/api/tasks/${taskId}`).set(authHeader(owner.token)).send({ status: 'in_progress' }).expect(200);
 
     const res = await request(app)

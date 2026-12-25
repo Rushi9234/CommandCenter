@@ -84,7 +84,7 @@ describe('Target #3 — Living Work Pulse Suite', () => {
 
   // 1. Task completed event surfaces in team pulse
   it('1. Task completed event surfaces in team pulse', async () => {
-    const { teamId, owner, member } = await buildTeamFixture();
+    const { teamId, owner, member, admin } = await buildTeamFixture();
 
     const projRes = await request(app)
       .post('/api/projects')
@@ -102,8 +102,10 @@ describe('Target #3 — Living Work Pulse Suite', () => {
     await request(app)
       .put(`/api/tasks/${taskId}`)
       .set(authHeader(owner.token))
-      .send({ status: 'done' })
+      .send({ status: 'review' })
       .expect(200);
+    // Team tasks reach done only via approval (approved by the team admin, a different leader than the submitter).
+    await request(app).post(`/api/tasks/${taskId}/approve`).set(authHeader(admin.token)).expect(200);
 
     const pulseRes = await request(app)
       .get(`/api/pulse/teams/${teamId}`)
@@ -118,7 +120,7 @@ describe('Target #3 — Living Work Pulse Suite', () => {
 
   // 2. Task reopened event surfaces with correct state diff
   it('2. Task reopened event surfaces in team pulse', async () => {
-    const { teamId, owner } = await buildTeamFixture();
+    const { teamId, owner, admin } = await buildTeamFixture();
 
     const projRes = await request(app)
       .post('/api/projects')
@@ -133,7 +135,9 @@ describe('Target #3 — Living Work Pulse Suite', () => {
         .expect(201)
     ).body.data.task_id;
 
-    await request(app).put(`/api/tasks/${taskId}`).set(authHeader(owner.token)).send({ status: 'done' }).expect(200);
+    await request(app).put(`/api/tasks/${taskId}`).set(authHeader(owner.token)).send({ status: 'review' }).expect(200);
+    // Team tasks reach done only via approval (approved by the team admin, a different leader than the submitter).
+    await request(app).post(`/api/tasks/${taskId}/approve`).set(authHeader(admin.token)).expect(200);
     await request(app).put(`/api/tasks/${taskId}`).set(authHeader(owner.token)).send({ status: 'in_progress' }).expect(200);
 
     const pulseRes = await request(app)
@@ -399,7 +403,10 @@ describe('Target #3 — Living Work Pulse Suite', () => {
         .expect(201)
     ).body.data.task_id;
 
-    await request(app).put(`/api/tasks/${taskId}`).set(authHeader(childOwner.token)).send({ status: 'done' }).expect(200);
+    await request(app).put(`/api/tasks/${taskId}`).set(authHeader(childOwner.token)).send({ status: 'review' }).expect(200);
+    // Team tasks reach done only via approval. childOwner submitted the work, so the parent
+    // classroom's owner (parentUser) is the eligible approver; self-approval is not allowed here.
+    await request(app).post(`/api/tasks/${taskId}/approve`).set(authHeader(parentUser.token)).expect(200);
 
     const classRes = await request(app)
       .get(`/api/pulse/classrooms/${parentTeamId}`)

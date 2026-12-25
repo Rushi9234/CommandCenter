@@ -153,10 +153,17 @@ describe('GET /api/leaderboard -- impact_score formula', () => {
         .set(authHeader(userWorker.token))
         .send({ title: `worker task ${i}` })
         .expect(201);
+      // Team tasks can no longer be set to done directly: submit for review, then
+      // approve. userWorker is the sole team leader, so the recorded self-approval
+      // fallback applies (same outcome the test always asserted: the worker gets credit).
       await request(app)
         .put(`/api/tasks/${taskRes.body.data.task_id}`)
         .set(authHeader(userWorker.token))
-        .send({ status: 'done' })
+        .send({ status: 'review' })
+        .expect(200);
+      await request(app)
+        .post(`/api/tasks/${taskRes.body.data.task_id}/approve`)
+        .set(authHeader(userWorker.token))
         .expect(200);
     }
 
@@ -437,6 +444,17 @@ describe('GET /api/leaderboard -- IST period boundaries (today/week/month)', () 
 
     // Exact UTC TIMESTAMP (without time zone) for today's 00:00:00 IST
     const istMidnightUtcSql = `(${APP_CALENDAR_DATE_SQL}::timestamp AT TIME ZONE '${APP_TIMEZONE}' AT TIME ZONE 'UTC')`;
+
+    // The leaderboard now only lists people who share a team with the viewer, so put
+    // both users in one team (the period-boundary logic under test is unchanged).
+    const istTeam = await testPool.query(
+      `INSERT INTO teams (team_name, created_by) VALUES ('IST boundary team', $1) RETURNING team_id`,
+      [afterUser.userId]
+    );
+    await testPool.query(
+      `INSERT INTO team_members (team_id, user_id, role) VALUES ($1, $2, 'owner'), ($1, $3, 'member')`,
+      [istTeam.rows[0].team_id, afterUser.userId, beforeUser.userId]
+    );
 
     await testPool.query(
       `INSERT INTO daily_logs (user_id, entry_text, log_date, log_time, word_count, created_at)

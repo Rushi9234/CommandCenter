@@ -19,7 +19,9 @@
     "test:docker:up": "docker compose -f ../docker-compose.test.yml up -d --wait",
     "test:docker:migrate": "node -e \"require('dotenv').config({path:'.env.docker.test',override:true}); const u=process.env.DATABASE_URL||''; if(!u.includes('localhost:5433')||!u.includes('commandcenter_test')){console.error('Refusing to migrate non-Docker DB:',u);process.exit(1);} require('child_process').execSync('npx node-pg-migrate up --no-check-order',{stdio:'inherit',env:{...process.env,DATABASE_URL:u}});\"",
     "test:docker:down": "docker compose -f ../docker-compose.test.yml down -v",
-    "test:watch": "jest --runInBand --watch"
+    "test:watch": "jest --runInBand --watch",
+    "test:isolated": "node scripts/test-isolated.mjs",
+    "browser-check": "node scripts/browser-check.mjs"
   },
   "dependencies": {
     "@upstash/qstash": "^2.13.0",
