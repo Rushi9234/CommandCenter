@@ -13,7 +13,7 @@
   "dependencies": {
     "apexcharts": "^8.9.1",
     "axios": "^1.6.7",
-    "framer-motion": "^11.0.5",
+    "framer-motion": "^13.1.0",
     "react": "^18.2.0",
     "react-apexcharts": "^2.2.1",
     "react-dom": "^18.2.0",
