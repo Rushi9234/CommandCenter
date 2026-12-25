@@ -6,48 +6,50 @@ import { pgPool } from '../utils/database';
 // pgPool defined in utils/database.ts -- there is exactly one connection
 // pool in the entire app as of Milestone 3.
 
-export const query = async <T = any>(text: string, params?: any[]): Promise<T[]> => {
-  let client: PoolClient | null = null;
-  try {
-    client = await pgPool.connect();
-    const result = await client.query(text, params);
-    return result.rows;
-  } catch (err: any) {
-    if (client) {
-      try {
-        client.release(true);
-      } catch {
-        /* ignore */
-      }
-      client = null;
-    }
-    const isTransientConnError =
-      err?.code === 'ECONNRESET' ||
-      err?.code === 'ETIMEDOUT' ||
-      (err?.message &&
-        (err.message.includes('Connection terminated') ||
-          err.message.includes('timeout exceeded') ||
-          err.message.includes('closed') ||
-          err.message.includes('ECONNRESET') ||
-          err.message.includes('socket disconnected') ||
-          err.message.includes('Client network socket')));
+const isTransientConnectionError = (err: any): boolean =>
+  err?.code === 'ECONNRESET' ||
+  err?.code === 'ETIMEDOUT' ||
+  Boolean(
+    err?.message &&
+      (err.message.includes('Connection terminated') ||
+        err.message.includes('timeout exceeded') ||
+        err.message.includes('closed') ||
+        err.message.includes('ECONNRESET') ||
+        err.message.includes('socket disconnected') ||
+        err.message.includes('Client network socket'))
+  );
 
-    if (isTransientConnError) {
-      await new Promise((r) => setTimeout(r, 250));
-      const retryClient = await pgPool.connect();
-      try {
-        const retryResult = await retryClient.query(text, params);
-        return retryResult.rows;
-      } finally {
-        retryClient.release();
-      }
-    }
-    throw err;
-  } finally {
-    if (client) {
+export const query = async <T = any>(text: string, params?: any[]): Promise<T[]> => {
+  const maxAttempts = 3;
+  let lastError: any;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    let client: PoolClient | null = null;
+    try {
+      client = await pgPool.connect();
+      const result = await client.query(text, params);
       client.release();
+      return result.rows;
+    } catch (err: any) {
+      lastError = err;
+      if (client) {
+        try {
+          client.release(true);
+        } catch {
+          /* ignore */
+        }
+        client = null;
+      }
+
+      if (!isTransientConnectionError(err) || attempt === maxAttempts) {
+        throw err;
+      }
+
+      await new Promise((r) => setTimeout(r, attempt === 1 ? 300 : 750));
     }
   }
+
+  throw lastError;
 };
 
 export const queryOne = async <T = any>(text: string, params?: any[]): Promise<T | null> => {

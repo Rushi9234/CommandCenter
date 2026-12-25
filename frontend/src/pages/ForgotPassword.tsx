@@ -26,24 +26,27 @@ export default function ForgotPassword() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 via-white to-indigo-50 p-4">
+    <div className="min-h-screen flex items-center justify-center bg-[var(--canvas-bg)] p-4">
       <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
+        initial={{ opacity: 0, scale: 0.97 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="w-full max-w-md pro-card p-8 shadow-xl"
+        className="w-full max-w-md cc-card-clean p-8"
       >
-        <h1 className="text-2xl font-bold text-gray-900 mb-2 text-center">Reset your password</h1>
-        <p className="text-gray-600 mb-6 text-center text-sm">
+        <div className="w-16 h-16 rounded-2xl bg-[#F2EEFC] border border-[#C1B7E6]/80 p-2 mx-auto mb-4 flex items-center justify-center">
+          <img src="/illustrations/profile-settings.svg" alt="Password recovery" className="w-full h-full object-contain" />
+        </div>
+        <h1 className="text-2xl font-semibold text-[#3B3552] mb-2 text-center tracking-tight">Reset your password</h1>
+        <p className="text-[#5A5373] mb-6 text-center text-sm">
           Select your preferred recovery method and enter your email address.
         </p>
 
         {/* Method selector tabs */}
-        <div className="flex bg-gray-100 p-1 rounded-xl mb-6 text-xs font-semibold">
+        <div className="cc-subtabs w-full mb-6">
           <button
             type="button"
             onClick={() => { setMode('link'); setSubmitted(false); }}
-            className={`flex-1 py-2 rounded-lg transition-all ${
-              mode === 'link' ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-600 hover:text-gray-900'
+            className={`cc-subtab flex-1 justify-center ${
+              mode === 'link' ? 'cc-subtab-active' : ''
             }`}
           >
             Email Reset Link
@@ -51,8 +54,8 @@ export default function ForgotPassword() {
           <button
             type="button"
             onClick={() => { setMode('otp'); setSubmitted(false); }}
-            className={`flex-1 py-2 rounded-lg transition-all ${
-              mode === 'otp' ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-600 hover:text-gray-900'
+            className={`cc-subtab flex-1 justify-center ${
+              mode === 'otp' ? 'cc-subtab-active' : ''
             }`}
           >
             6-Digit OTP Code

@@ -147,31 +147,34 @@ export default function AdminDashboard() {
   };
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6">
-      {/* Header & Controls */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-slate-200 pb-4">
-        <div>
-          <div className="text-xs font-semibold text-blue-600 uppercase tracking-wider mb-1">
-            Global Admin Platform Analytics
+    <div className="px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6 max-w-clean mx-auto space-y-5 sm:space-y-6">
+      {/* Header Banner & Controls */}
+      <div className="rounded-xl bg-[#1F1D2B] p-6 text-white shadow-clean-raised flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div className="flex items-center gap-4">
+          <img src="/illustrations/analytics-hero.svg" alt="Platform Analytics" className="hidden sm:block w-28 h-24 object-contain shrink-0" />
+          <div>
+            <div className="text-xs font-semibold text-[#F3D98E] uppercase tracking-wider mb-1">
+              Global Admin Platform Analytics
+            </div>
+            <h1 className="text-[28px] font-semibold text-white tracking-tight leading-tight">Platform-Wide Overview</h1>
+            <p className="text-sm text-slate-300 mt-1">
+              Realtime database analytics across users, classes, teams, projects, tasks, and support tickets.
+            </p>
           </div>
-          <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">Platform-Wide Overview</h1>
-          <p className="text-xs text-slate-600 mt-1">
-            Realtime database analytics across users, classes, teams, projects, tasks, and support tickets.
-          </p>
         </div>
 
         {/* Analytics Controls (Part E) */}
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3 shrink-0">
           <select
             value={period}
             onChange={(e) => setPeriod(e.target.value)}
-            className="bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 px-3 py-2 shadow-2xs focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="bg-white/10 border border-white/20 rounded-full text-xs font-semibold text-white px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#F3D98E]"
           >
-            <option value="7days">📅 Last 7 days</option>
-            <option value="30days">📅 Last 30 days</option>
-            <option value="90days">📅 Last 90 days</option>
-            <option value="12months">📅 Last 12 months</option>
-            <option value="custom">📅 Custom Date Range</option>
+            <option value="7days" className="text-slate-900">📅 Last 7 days</option>
+            <option value="30days" className="text-slate-900">📅 Last 30 days</option>
+            <option value="90days" className="text-slate-900">📅 Last 90 days</option>
+            <option value="12months" className="text-slate-900">📅 Last 12 months</option>
+            <option value="custom" className="text-slate-900">📅 Custom Date Range</option>
           </select>
 
           {period === 'custom' && (
@@ -180,20 +183,20 @@ export default function AdminDashboard() {
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="bg-white border border-slate-200 rounded-lg text-xs p-1.5 shadow-2xs"
+                className="bg-white border border-slate-200 text-slate-900 rounded-xl text-xs p-2"
                 required
               />
-              <span className="text-xs text-slate-400">to</span>
+              <span className="text-xs text-slate-300">to</span>
               <input
                 type="date"
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
-                className="bg-white border border-slate-200 rounded-lg text-xs p-1.5 shadow-2xs"
+                className="bg-white border border-slate-200 text-slate-900 rounded-xl text-xs p-2"
                 required
               />
               <button
                 type="submit"
-                className="px-2.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold transition-colors"
+                className="px-3.5 py-2 bg-[#F3D98E] hover:bg-white text-[#1F1D2B] rounded-full text-xs font-semibold transition-colors"
               >
                 Apply
               </button>
@@ -203,13 +206,23 @@ export default function AdminDashboard() {
           <button
             onClick={fetchDashboardData}
             disabled={loading}
-            className="p-2 text-slate-600 hover:text-blue-600 bg-white border border-slate-200 hover:border-blue-300 rounded-lg shadow-2xs transition-all flex items-center gap-1 text-xs font-semibold"
+            className="rounded-full bg-white text-[#1F1D2B] hover:bg-[#F3D98E] px-4 py-2.5 text-xs font-semibold flex items-center gap-1.5 transition-colors"
             title="Refresh Platform Analytics"
           >
-            <span className={loading ? 'animate-spin' : ''}>🔄</span>
+            <span className={loading ? 'animate-spin inline-block' : ''}>↻</span>
             <span className="hidden sm:inline">Refresh</span>
           </button>
         </div>
+      </div>
+
+      {/* Admin SubTabs */}
+      <div className="cc-subtabs">
+        <Link to="/admin/dashboard" className="cc-subtab cc-subtab-active">
+          Platform Overview
+        </Link>
+        <Link to="/admin/tickets" className="cc-subtab">
+          Support Queue
+        </Link>
       </div>
 
       {/* Explicit Error State Banner (Safeguard) */}
@@ -227,7 +240,7 @@ export default function AdminDashboard() {
 
       {loading ? (
         <div className="space-y-6 animate-pulse">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
             {[1, 2, 3, 4].map((n) => (
               <div key={n} className="h-28 bg-slate-200 rounded-xl"></div>
             ))}
@@ -240,110 +253,98 @@ export default function AdminDashboard() {
       ) : kpis ? (
         <>
           {/* Part C — Platform-Wide KPI Cards (Row 1: Users, Active Users, Classes, Teams) */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-2xs space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Total Users</span>
-                <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-sm">
-                  👥
-                </div>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+            <div className="rounded-xl border border-[#A9CFEF]/80 bg-[#E6F2FC] p-5 shadow-clean-raised flex items-center justify-between gap-3">
+              <div>
+                <span className="text-xs font-semibold text-[#2E5B84] uppercase tracking-wider">Total Users</span>
+                <div className="text-[28px] font-semibold text-[#3B3552] mt-1 leading-none">{kpis.total_users}</div>
+                <div className="text-xs text-[#2E5B84] mt-1 font-medium">Verified accounts</div>
               </div>
-              <div className="text-2xl font-extrabold text-slate-900">{kpis.total_users}</div>
-              <div className="text-[11px] text-slate-500 font-medium">
-                Verified platform accounts
-              </div>
+              <img src="/illustrations/team-hub.png" alt="" aria-hidden="true" className="w-12 h-12 object-contain shrink-0" />
             </div>
 
-            <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-2xs space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Active Users (24h / 7d / 30d)</span>
-                <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold text-sm">
-                  ⚡
+            <div className="rounded-xl border border-[#B8DFC6]/80 bg-[#EAF7EE] p-5 shadow-clean-raised flex items-center justify-between gap-3">
+              <div>
+                <span className="text-xs font-semibold text-[#28734B] uppercase tracking-wider">Active Users (24h)</span>
+                <div className="text-[28px] font-semibold text-[#3B3552] mt-1 leading-none">{kpis.active_users_24h}</div>
+                <div className="text-xs text-[#28734B] mt-1 font-medium">
+                  7d: {kpis.active_users_7d} • 30d: {kpis.active_users_30d}
                 </div>
               </div>
-              <div className="text-2xl font-extrabold text-slate-900">{kpis.active_users_24h}</div>
-              <div className="text-[11px] text-emerald-600 font-medium">
-                7d: {kpis.active_users_7d} • 30d: {kpis.active_users_30d} active users
-              </div>
+              <img src="/illustrations/copilot-rocket.png" alt="" aria-hidden="true" className="w-12 h-12 object-contain shrink-0" />
             </div>
 
-            <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-2xs space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Total Classes</span>
-                <div className="w-8 h-8 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center font-bold text-sm">
-                  🎓
-                </div>
+            <div className="rounded-xl border border-[#C1B7E6]/80 bg-[#F2EEFC] p-5 shadow-clean-raised flex items-center justify-between gap-3">
+              <div>
+                <span className="text-xs font-semibold text-[#4E4380] uppercase tracking-wider">Total Classes</span>
+                <div className="text-[28px] font-semibold text-[#3B3552] mt-1 leading-none">{kpis.total_classes}</div>
+                <div className="text-xs text-[#4E4380] mt-1 font-medium">Classroom containers</div>
               </div>
-              <div className="text-2xl font-extrabold text-slate-900">{kpis.total_classes}</div>
-              <div className="text-[11px] text-purple-600 font-medium">
-                Educational classroom containers
-              </div>
+              <img src="/illustrations/card-daily-log.png" alt="" aria-hidden="true" className="w-12 h-12 object-contain shrink-0" />
             </div>
 
-            <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-2xs space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Total Teams</span>
-                <div className="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center font-bold text-sm">
-                  🏢
+            <div className="rounded-xl border border-[#F3D98E]/80 bg-[#FEF6DF] p-5 shadow-clean-raised flex items-center justify-between gap-3">
+              <div>
+                <span className="text-xs font-semibold text-[#9A6010] uppercase tracking-wider">Total Teams</span>
+                <div className="text-[28px] font-semibold text-[#3B3552] mt-1 leading-none">{kpis.total_teams}</div>
+                <div className="text-xs text-[#9A6010] mt-1 font-medium">
+                  {kpis.personal_teams} Personal • {kpis.class_associated_teams} Class
                 </div>
               </div>
-              <div className="text-2xl font-extrabold text-slate-900">{kpis.total_teams}</div>
-              <div className="text-[11px] text-slate-500 font-medium">
-                {kpis.personal_teams} Personal • {kpis.class_associated_teams} Class-linked
-              </div>
+              <img src="/illustrations/projects-board.png" alt="" aria-hidden="true" className="w-12 h-12 object-contain shrink-0" />
             </div>
           </div>
 
           {/* Part C — KPI Cards (Row 2: Projects & Tasks Breakdown) */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-2xs space-y-2">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+            <div className="cc-card-clean p-5 space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Total Projects</span>
-                <div className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-sm">
+                <span className="text-xs font-semibold text-[#5A5373] uppercase tracking-wider">Total Projects</span>
+                <div className="w-8 h-8 rounded-lg bg-[#F2EEFC] text-[#4E4380] flex items-center justify-center font-bold text-sm">
                   📁
                 </div>
               </div>
-              <div className="text-2xl font-extrabold text-slate-900">{kpis.total_projects}</div>
-              <div className="text-[11px] text-indigo-600 font-medium">
+              <div className="text-2xl font-semibold text-[#3B3552]">{kpis.total_projects}</div>
+              <div className="text-xs text-[#4E4380] font-medium">
                 {kpis.solo_projects} Solo • {kpis.team_projects} Team • {kpis.class_linked_projects} Class
               </div>
             </div>
 
-            <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-2xs space-y-2">
+            <div className="cc-card-clean p-5 space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Total Tasks</span>
-                <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-sm">
+                <span className="text-xs font-semibold text-[#5A5373] uppercase tracking-wider">Total Tasks</span>
+                <div className="w-8 h-8 rounded-lg bg-[#E6F2FC] text-[#2E5B84] flex items-center justify-center font-bold text-sm">
                   ✅
                 </div>
               </div>
-              <div className="text-2xl font-extrabold text-slate-900">{kpis.total_tasks}</div>
-              <div className="text-[11px] text-blue-600 font-medium">
+              <div className="text-2xl font-semibold text-[#3B3552]">{kpis.total_tasks}</div>
+              <div className="text-xs text-[#2E5B84] font-medium">
                 {kpis.completed_tasks} Completed • {kpis.pending_tasks} Pending
               </div>
             </div>
 
-            <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-2xs space-y-2">
+            <div className="cc-card-clean p-5 space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">In Progress & Review</span>
-                <div className="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center font-bold text-sm">
+                <span className="text-xs font-semibold text-[#5A5373] uppercase tracking-wider">In Progress & Review</span>
+                <div className="w-8 h-8 rounded-lg bg-[#FEF6DF] text-[#9A6010] flex items-center justify-center font-bold text-sm">
                   🔄
                 </div>
               </div>
-              <div className="text-2xl font-extrabold text-slate-900">{kpis.in_progress_tasks}</div>
-              <div className="text-[11px] text-amber-600 font-medium">
+              <div className="text-2xl font-semibold text-[#3B3552]">{kpis.in_progress_tasks}</div>
+              <div className="text-xs text-[#9A6010] font-medium">
                 Active work & peer review tasks
               </div>
             </div>
 
-            <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-2xs space-y-2">
+            <div className="cc-card-clean p-5 space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Overdue Tasks</span>
+                <span className="text-xs font-semibold text-[#5A5373] uppercase tracking-wider">Overdue Tasks</span>
                 <div className="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center font-bold text-sm">
                   ⏰
                 </div>
               </div>
-              <div className="text-2xl font-extrabold text-rose-600">{kpis.overdue_tasks}</div>
-              <div className="text-[11px] text-rose-600 font-medium">
+              <div className="text-2xl font-semibold text-rose-600">{kpis.overdue_tasks}</div>
+              <div className="text-xs text-rose-600 font-medium">
                 Requires immediate instructor review
               </div>
             </div>
@@ -477,7 +478,7 @@ export default function AdminDashboard() {
                         fontFamily: 'inherit',
                         zoom: { enabled: false },
                       },
-                      colors: ['#3b82f6', '#10b981'],
+                      colors: ['#5D93C4', '#28734B'],
                       stroke: { curve: 'smooth', width: 2 },
                       fill: {
                         type: 'gradient',
@@ -490,15 +491,15 @@ export default function AdminDashboard() {
                       },
                       xaxis: {
                         categories: trends.task_activity.map((pt) => pt.date.slice(5)),
-                        labels: { style: { colors: '#94a3b8', fontSize: '10px' }, rotate: 0 },
+                        labels: { style: { colors: '#61597E', fontSize: '10px' }, rotate: 0 },
                         axisBorder: { show: false },
                         axisTicks: { show: false },
                       },
                       yaxis: {
-                        labels: { style: { colors: '#94a3b8', fontSize: '10px' } },
+                        labels: { style: { colors: '#61597E', fontSize: '10px' } },
                       },
                       grid: {
-                        borderColor: '#f1f5f9',
+                        borderColor: '#E2DDF0',
                         strokeDashArray: 3,
                         padding: { top: 0, right: 10, bottom: 0, left: 10 },
                       },
@@ -543,7 +544,7 @@ export default function AdminDashboard() {
                         toolbar: { show: false },
                         fontFamily: 'inherit',
                       },
-                      colors: ['#8b5cf6'],
+                      colors: ['#7D6CC2'],
                       plotOptions: {
                         bar: {
                           borderRadius: 4,
@@ -553,15 +554,15 @@ export default function AdminDashboard() {
                       dataLabels: { enabled: false },
                       xaxis: {
                         categories: trends.user_registrations.map((pt) => pt.date.slice(5)),
-                        labels: { style: { colors: '#94a3b8', fontSize: '10px' }, rotate: 0 },
+                        labels: { style: { colors: '#61597E', fontSize: '10px' }, rotate: 0 },
                         axisBorder: { show: false },
                         axisTicks: { show: false },
                       },
                       yaxis: {
-                        labels: { style: { colors: '#94a3b8', fontSize: '10px' } },
+                        labels: { style: { colors: '#61597E', fontSize: '10px' } },
                       },
                       grid: {
-                        borderColor: '#f1f5f9',
+                        borderColor: '#E2DDF0',
                         strokeDashArray: 3,
                         padding: { top: 0, right: 10, bottom: 0, left: 10 },
                       },
@@ -608,7 +609,7 @@ export default function AdminDashboard() {
                         fontFamily: 'inherit',
                         zoom: { enabled: false },
                       },
-                      colors: ['#3b82f6', '#10b981'],
+                      colors: ['#5D93C4', '#28734B'],
                       stroke: { curve: 'smooth', width: 2 },
                       fill: {
                         type: 'gradient',
@@ -621,15 +622,15 @@ export default function AdminDashboard() {
                       },
                       xaxis: {
                         categories: trends.support_tickets.map((pt) => pt.date.slice(5)),
-                        labels: { style: { colors: '#94a3b8', fontSize: '10px' }, rotate: 0 },
+                        labels: { style: { colors: '#61597E', fontSize: '10px' }, rotate: 0 },
                         axisBorder: { show: false },
                         axisTicks: { show: false },
                       },
                       yaxis: {
-                        labels: { style: { colors: '#94a3b8', fontSize: '10px' } },
+                        labels: { style: { colors: '#61597E', fontSize: '10px' } },
                       },
                       grid: {
-                        borderColor: '#f1f5f9',
+                        borderColor: '#E2DDF0',
                         strokeDashArray: 3,
                         padding: { top: 0, right: 10, bottom: 0, left: 10 },
                       },
@@ -652,19 +653,22 @@ export default function AdminDashboard() {
 
           {/* Row 5: Recent Tickets Queue Table & Quick Actions */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div className="lg:col-span-2 bg-white border border-slate-200 rounded-xl p-5 shadow-2xs space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+            <div className="lg:col-span-2 cc-card-clean p-6 space-y-4">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900">Recent Support Queue</h3>
-                  <p className="text-[11px] text-slate-500">Click any row to open ticket detail drawer.</p>
+                  <h3 className="text-base font-semibold text-[#3B3552]">Recent Support Queue</h3>
+                  <p className="text-xs text-[#5A5373]">Click any row to open ticket detail drawer.</p>
                 </div>
-                <Link to="/admin/tickets" className="text-xs font-semibold text-blue-600 hover:text-blue-800">
+                <Link to="/admin/tickets" className="text-xs font-semibold text-[#2E5B84] hover:underline">
                   View Full Support Queue →
                 </Link>
               </div>
 
               {recentTickets.length === 0 ? (
-                <div className="text-center py-8 text-xs text-slate-400">No support tickets found in system.</div>
+                <div className="text-center py-8 text-xs text-[#5A5373]">
+                  <img src="/illustrations/empty-tasks.png" alt="No tickets" className="w-20 h-20 object-contain mx-auto mb-2" />
+                  No support tickets found in system.
+                </div>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs border-collapse">
@@ -711,39 +715,39 @@ export default function AdminDashboard() {
             </div>
 
             {/* Navigation & Quick Actions */}
-            <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-2xs space-y-4">
-              <h3 className="text-sm font-bold text-slate-900 border-b border-slate-200 pb-3">Quick Navigation</h3>
+            <div className="cc-card-clean p-6 space-y-4">
+              <h3 className="text-base font-semibold text-[#3B3552] border-b border-slate-100 pb-3">Quick Navigation</h3>
               <div className="grid grid-cols-2 gap-3">
                 <Link
                   to="/admin/tickets"
-                  className="p-3 bg-slate-50 border border-slate-200 hover:border-blue-400 rounded-xl text-center space-y-1 hover:bg-blue-50/50 transition-all group"
+                  className="p-4 bg-[#FEF6DF] border border-[#F3D98E]/80 rounded-xl text-center space-y-2 hover:-translate-y-0.5 transition-all group"
                 >
-                  <div className="text-xl">🎧</div>
-                  <div className="text-xs font-bold text-slate-800 group-hover:text-blue-600">Support Queue</div>
+                  <img src="/illustrations/sos-support.png" alt="" aria-hidden="true" className="w-11 h-11 object-contain mx-auto" />
+                  <div className="text-xs font-semibold text-[#3B3552]">Support Queue</div>
                 </Link>
 
                 <Link
                   to="/teams"
-                  className="p-3 bg-slate-50 border border-slate-200 hover:border-blue-400 rounded-xl text-center space-y-1 hover:bg-blue-50/50 transition-all group"
+                  className="p-4 bg-[#E6F2FC] border border-[#A9CFEF]/80 rounded-xl text-center space-y-2 hover:-translate-y-0.5 transition-all group"
                 >
-                  <div className="text-xl">🏢</div>
-                  <div className="text-xs font-bold text-slate-800 group-hover:text-blue-600">Manage Teams</div>
+                  <img src="/illustrations/team-hub.png" alt="" aria-hidden="true" className="w-11 h-11 object-contain mx-auto" />
+                  <div className="text-xs font-semibold text-[#3B3552]">Manage Teams</div>
                 </Link>
 
                 <Link
                   to="/analytics"
-                  className="p-3 bg-slate-50 border border-slate-200 hover:border-blue-400 rounded-xl text-center space-y-1 hover:bg-blue-50/50 transition-all group"
+                  className="p-4 bg-[#EAF7EE] border border-[#B8DFC6]/80 rounded-xl text-center space-y-2 hover:-translate-y-0.5 transition-all group"
                 >
-                  <div className="text-xl">📊</div>
-                  <div className="text-xs font-bold text-slate-800 group-hover:text-blue-600">Class Analytics</div>
+                  <img src="/illustrations/card-analytics.png" alt="" aria-hidden="true" className="w-11 h-11 object-contain mx-auto" />
+                  <div className="text-xs font-semibold text-[#3B3552]">Class Analytics</div>
                 </Link>
 
                 <Link
                   to="/help-center"
-                  className="p-3 bg-slate-50 border border-slate-200 hover:border-blue-400 rounded-xl text-center space-y-1 hover:bg-blue-50/50 transition-all group"
+                  className="p-4 bg-[#F2EEFC] border border-[#C1B7E6]/80 rounded-xl text-center space-y-2 hover:-translate-y-0.5 transition-all group"
                 >
-                  <div className="text-xl">📚</div>
-                  <div className="text-xs font-bold text-slate-800 group-hover:text-blue-600">Help Center</div>
+                  <img src="/illustrations/card-suggestions.png" alt="" aria-hidden="true" className="w-11 h-11 object-contain mx-auto" />
+                  <div className="text-xs font-semibold text-[#3B3552]">Help Center</div>
                 </Link>
               </div>
             </div>

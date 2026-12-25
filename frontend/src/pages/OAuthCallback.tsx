@@ -85,8 +85,11 @@ export default function OAuthCallback() {
   }, [provider, providerLabel, searchParams, handleOAuthCallback, navigate]);
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
-      <div className="max-w-md w-full p-8 bg-white rounded-xl shadow-lg text-center">
+    <div className="min-h-screen flex items-center justify-center bg-[var(--canvas-bg)] p-4">
+      <div className="max-w-md w-full p-8 cc-card-clean text-center">
+        <div className="w-16 h-16 rounded-2xl bg-[#E6F2FC] border border-[#A9CFEF]/80 p-2 mx-auto mb-4 flex items-center justify-center">
+          <img src="/logo-512.png" alt="CommandCenter logo" className="w-full h-full object-contain" />
+        </div>
         {error ? (
           <div>
             <div className="w-12 h-12 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto mb-4 text-xl font-bold">

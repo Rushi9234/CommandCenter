@@ -18,7 +18,7 @@ export class GroqProvider implements AIProvider {
 
     const response = await fetch(GROQ_API_URL, {
       method: 'POST',
-      signal: AbortSignal.timeout(15000),
+      signal: AbortSignal.timeout(22000),
       headers: {
         Authorization: `Bearer ${env.groqApiKey}`,
         'Content-Type': 'application/json',
@@ -76,7 +76,7 @@ export class GroqProvider implements AIProvider {
 
     const response = await fetch(GROQ_API_URL, {
       method: 'POST',
-      signal: AbortSignal.timeout(15000),
+      signal: AbortSignal.timeout(22000),
       headers: {
         Authorization: `Bearer ${env.groqApiKey}`,
         'Content-Type': 'application/json',

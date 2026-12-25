@@ -4,6 +4,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import Profile from './Profile';
 import * as api from '../services/api';
 import { useAuth } from '../hooks/useAuth';
+import { UIThemeProvider } from '../hooks/useUITheme';
 
 vi.mock('../hooks/useAuth', () => ({
   useAuth: vi.fn(),
@@ -239,6 +240,33 @@ describe('Profile Page', () => {
 
       await waitFor(() => expect(api.revokeMySession).toHaveBeenCalledWith('sess-1'));
       expect(await screen.findByText('Session revoked')).toBeInTheDocument();
+    });
+  });
+
+  describe('Workspace Appearance theme switching', () => {
+    it('defaults to modern theme, switches to classic and back to modern, and persists in document root and localStorage', async () => {
+      window.localStorage.clear();
+      document.documentElement.removeAttribute('data-ui');
+
+      render(
+        <MemoryRouter>
+          <UIThemeProvider>
+            <Profile />
+          </UIThemeProvider>
+        </MemoryRouter>
+      );
+
+      await screen.findByText('Workspace Appearance');
+      expect(document.documentElement.getAttribute('data-ui')).toBe('modern');
+      expect(window.localStorage.getItem('cc_ui_theme')).toBe('modern');
+
+      fireEvent.click(screen.getByRole('button', { name: /Classic Light UI/i }));
+      expect(document.documentElement.getAttribute('data-ui')).toBe('classic');
+      expect(window.localStorage.getItem('cc_ui_theme')).toBe('classic');
+
+      fireEvent.click(screen.getByRole('button', { name: /Modern UI/i }));
+      expect(document.documentElement.getAttribute('data-ui')).toBe('modern');
+      expect(window.localStorage.getItem('cc_ui_theme')).toBe('modern');
     });
   });
 });

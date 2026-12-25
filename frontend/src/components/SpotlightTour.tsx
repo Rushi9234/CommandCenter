@@ -246,10 +246,11 @@ export default function SpotlightTour({ isOpen, onClose, steps = DEFAULT_TOUR_ST
       return;
     }
 
-    const cardWidth = 340;
+    const minMargin = 16;
+    const cardWidth = Math.min(340, window.innerWidth - minMargin * 2);
     const cardHeight = 230;
     const padding = 16;
-    const minMargin = 16;
+    const bottomReserve = window.innerWidth < 1024 ? 84 : minMargin;
 
     let placement: 'top' | 'bottom' | 'left' | 'right' = 'right';
     let top = 0;
@@ -295,7 +296,7 @@ export default function SpotlightTour({ isOpen, onClose, steps = DEFAULT_TOUR_ST
 
     // Clamp strictly to visible viewport boundaries
     left = Math.max(minMargin, Math.min(left, window.innerWidth - cardWidth - minMargin));
-    top = Math.max(minMargin, Math.min(top, window.innerHeight - cardHeight - minMargin));
+    top = Math.max(minMargin, Math.min(top, window.innerHeight - cardHeight - bottomReserve));
 
     setCardPosition({ top, left, placement });
   }, [isOpen, targetRect]);
@@ -387,8 +388,8 @@ export default function SpotlightTour({ isOpen, onClose, steps = DEFAULT_TOUR_ST
                   width: targetRect.width + 12,
                   height: targetRect.height + 12,
                   borderRadius: '12px',
-                  border: '2px solid #2563eb',
-                  boxShadow: '0 0 0 4px rgba(37, 99, 235, 0.25), 0 0 20px rgba(37, 99, 235, 0.35)',
+                  border: '2px solid #4E4380',
+                  boxShadow: '0 0 0 4px rgba(193, 183, 230, 0.45), 0 0 20px rgba(60, 40, 80, 0.22)',
                 }}
               />
             )}
@@ -400,7 +401,7 @@ export default function SpotlightTour({ isOpen, onClose, steps = DEFAULT_TOUR_ST
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: prefersReducedMotion ? 1 : 0.95 }}
                 transition={{ duration: prefersReducedMotion ? 0 : 0.2 }}
-                className="fixed bg-white rounded-2xl shadow-2xl p-6 z-[10000] w-[340px] border border-slate-200"
+                className="fixed bg-white rounded-2xl shadow-2xl p-5 sm:p-6 z-[10000] w-[min(340px,calc(100vw-2rem))] border border-slate-200"
                 style={{
                   top: `${cardPosition.top}px`,
                   left: `${cardPosition.left}px`,
@@ -502,16 +503,17 @@ export default function SpotlightTour({ isOpen, onClose, steps = DEFAULT_TOUR_ST
 
             {/* Centered Guide Card (When no target element, e.g. Welcome / Finish) */}
             {!targetRect && (
-              <motion.div
-                initial={{ opacity: 0, scale: prefersReducedMotion ? 1 : 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: prefersReducedMotion ? 1 : 0.95 }}
-                transition={{ duration: prefersReducedMotion ? 0 : 0.2 }}
-                className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white rounded-2xl shadow-2xl p-6 z-[10000] w-[340px] border border-slate-200"
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="tour-title"
-              >
+              <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4 pointer-events-none">
+                <motion.div
+                  initial={{ opacity: 0, scale: prefersReducedMotion ? 1 : 0.95 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: prefersReducedMotion ? 1 : 0.95 }}
+                  transition={{ duration: prefersReducedMotion ? 0 : 0.2 }}
+                  className="pointer-events-auto bg-white rounded-2xl shadow-2xl p-5 sm:p-6 w-full max-w-[340px] border border-slate-200"
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby="tour-title"
+                >
                 {/* Header: Badge & Close Button */}
                 <div className="flex items-center justify-between mb-2">
                   <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-100 uppercase tracking-wider">
@@ -600,7 +602,8 @@ export default function SpotlightTour({ isOpen, onClose, steps = DEFAULT_TOUR_ST
                     )}
                   </div>
                 </div>
-              </motion.div>
+                </motion.div>
+              </div>
             )}
           </>
         )}

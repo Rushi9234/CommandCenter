@@ -439,24 +439,24 @@ export default function TeamLeaderWorklogDashboard({
       {/* SECTION A.0: EXPLAINABLE ATTENTION & DECISION SUPPORT CARD */}
 
       {attention && (
-        <div className="pro-card p-6 bg-gradient-to-br from-slate-900 to-indigo-950 text-white shadow-xl border border-indigo-700/60 space-y-4" data-testid="explainable-attention-card">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-indigo-800/80 pb-3">
+        <div className="cc-card p-6 bg-[var(--frame-bg)] text-[var(--frame-text)] border-[var(--frame-border)] space-y-4" data-testid="explainable-attention-card">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--frame-border)] pb-3">
             <div className="flex items-center gap-3">
               <span className="text-2xl">🧠</span>
               <div>
-                <h3 className="text-lg font-bold text-white tracking-tight flex items-center gap-2">
+                <h3 className="text-lg font-bold text-[var(--frame-text)] tracking-tight flex items-center gap-2">
                   Explainable Work Attention & Risk Intelligence
                 </h3>
-                <p className="text-xs text-indigo-300/80">
+                <p className="text-xs text-[var(--frame-muted)]">
                   Deterministic rule engine output based strictly on factual work evidence.
                 </p>
               </div>
             </div>
             <span className={`px-3.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider border shadow-sm ${
-              attention.status === 'AT_RISK' ? 'bg-rose-950/80 text-rose-300 border-rose-700' :
-              attention.status === 'NEEDS_ATTENTION' ? 'bg-amber-950/80 text-amber-300 border-amber-700' :
-              attention.status === 'NO_ACTIVE_WORK' ? 'bg-slate-800 text-slate-300 border-slate-600' :
-              'bg-emerald-950/80 text-emerald-300 border-emerald-700'
+              attention.status === 'AT_RISK' ? 'bg-rose-50 text-rose-700 border-rose-200' :
+              attention.status === 'NEEDS_ATTENTION' ? 'bg-amber-50 text-amber-700 border-amber-200' :
+              attention.status === 'NO_ACTIVE_WORK' ? 'bg-slate-100 text-slate-700 border-slate-200' :
+              'bg-emerald-50 text-emerald-700 border-emerald-200'
             }`}>
               {attention.badge_label}
             </span>
@@ -465,14 +465,14 @@ export default function TeamLeaderWorklogDashboard({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Why this status? (Explainable Rules) */}
             <div className="space-y-2">
-              <h4 className="text-xs font-bold text-indigo-300 uppercase tracking-wider flex items-center gap-1.5">
+              <h4 className="text-xs font-bold text-indigo-700 uppercase tracking-wider flex items-center gap-1.5">
                 <span>📋</span> Factual Reasons (Why this status?)
               </h4>
-              <p className="text-sm font-semibold text-slate-100">{attention.summary}</p>
-              <ul className="space-y-1.5 mt-2 text-xs text-slate-200">
+              <p className="text-sm font-semibold text-[var(--frame-text)]">{attention.summary}</p>
+              <ul className="space-y-1.5 mt-2 text-xs text-[var(--frame-text)]">
                 {(attention.reasons || []).map((r: string, idx: number) => (
-                  <li key={idx} className="flex items-start gap-2 bg-indigo-900/40 p-2 rounded-lg border border-indigo-700/40">
-                    <span className="text-indigo-400 font-bold">•</span>
+                  <li key={idx} className="flex items-start gap-2 bg-white/60 p-2 rounded-lg border border-white/70">
+                    <span className="text-indigo-600 font-bold">•</span>
                     <span>{r}</span>
                   </li>
                 ))}
@@ -481,48 +481,48 @@ export default function TeamLeaderWorklogDashboard({
 
             {/* Evidence Metric Grid */}
             <div className="space-y-2">
-              <h4 className="text-xs font-bold text-indigo-300 uppercase tracking-wider flex items-center gap-1.5">
+              <h4 className="text-xs font-bold text-indigo-700 uppercase tracking-wider flex items-center gap-1.5">
                 <span>🔍</span> Verified Signal Audit (Evidence)
               </h4>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
-                <div className="bg-slate-900/80 border border-indigo-800/60 p-2.5 rounded-lg">
-                  <div className="text-[10px] text-slate-400 uppercase font-mono">Open Blockers</div>
-                  <div className={`text-base font-bold mt-0.5 ${(attention.evidence?.open_blockers || 0) > 0 ? 'text-rose-400' : 'text-emerald-400'}`}>
+                <div className="bg-white/75 border border-white/80 p-2.5 rounded-lg">
+                  <div className="text-[10px] text-slate-600 uppercase font-mono">Open Blockers</div>
+                  <div className={`text-base font-bold mt-0.5 ${(attention.evidence?.open_blockers || 0) > 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
                     {attention.evidence?.open_blockers || 0}
                   </div>
                 </div>
 
-                <div className="bg-slate-900/80 border border-indigo-800/60 p-2.5 rounded-lg">
-                  <div className="text-[10px] text-slate-400 uppercase font-mono">Remaining Tasks</div>
-                  <div className="text-base font-bold text-indigo-300 mt-0.5">
+                <div className="bg-white/75 border border-white/80 p-2.5 rounded-lg">
+                  <div className="text-[10px] text-slate-600 uppercase font-mono">Remaining Tasks</div>
+                  <div className="text-base font-bold text-indigo-700 mt-0.5">
                     {attention.evidence?.remaining_tasks || 0}
                   </div>
                 </div>
 
-                <div className="bg-slate-900/80 border border-indigo-800/60 p-2.5 rounded-lg">
-                  <div className="text-[10px] text-slate-400 uppercase font-mono">Stalled Tasks (&gt;5d)</div>
-                  <div className={`text-base font-bold mt-0.5 ${(attention.evidence?.stalled_tasks || 0) > 0 ? 'text-amber-400' : 'text-slate-300'}`}>
+                <div className="bg-white/75 border border-white/80 p-2.5 rounded-lg">
+                  <div className="text-[10px] text-slate-600 uppercase font-mono">Stalled Tasks (&gt;5d)</div>
+                  <div className={`text-base font-bold mt-0.5 ${(attention.evidence?.stalled_tasks || 0) > 0 ? 'text-amber-600' : 'text-slate-600'}`}>
                     {attention.evidence?.stalled_tasks || 0}
                   </div>
                 </div>
 
-                <div className="bg-slate-900/80 border border-indigo-800/60 p-2.5 rounded-lg">
-                  <div className="text-[10px] text-slate-400 uppercase font-mono">Reopened Tasks</div>
-                  <div className={`text-base font-bold mt-0.5 ${(attention.evidence?.reopened_tasks || 0) > 0 ? 'text-amber-400' : 'text-slate-300'}`}>
+                <div className="bg-white/75 border border-white/80 p-2.5 rounded-lg">
+                  <div className="text-[10px] text-slate-600 uppercase font-mono">Reopened Tasks</div>
+                  <div className={`text-base font-bold mt-0.5 ${(attention.evidence?.reopened_tasks || 0) > 0 ? 'text-amber-600' : 'text-slate-600'}`}>
                     {attention.evidence?.reopened_tasks || 0}
                   </div>
                 </div>
 
-                <div className="bg-slate-900/80 border border-indigo-800/60 p-2.5 rounded-lg">
-                  <div className="text-[10px] text-slate-400 uppercase font-mono">7d Completion Velocity</div>
-                  <div className="text-base font-bold text-emerald-400 mt-0.5">
+                <div className="bg-white/75 border border-white/80 p-2.5 rounded-lg">
+                  <div className="text-[10px] text-slate-600 uppercase font-mono">7d Completion Velocity</div>
+                  <div className="text-base font-bold text-emerald-600 mt-0.5">
                     {attention.evidence?.completed_7d_velocity || 0} tasks
                   </div>
                 </div>
 
-                <div className="bg-slate-900/80 border border-indigo-800/60 p-2.5 rounded-lg">
-                  <div className="text-[10px] text-slate-400 uppercase font-mono">Submitted Today</div>
-                  <div className={`text-base font-bold mt-0.5 ${attention.evidence?.submitted_today ? 'text-emerald-400' : 'text-amber-400'}`}>
+                <div className="bg-white/75 border border-white/80 p-2.5 rounded-lg">
+                  <div className="text-[10px] text-slate-600 uppercase font-mono">Submitted Today</div>
+                  <div className={`text-base font-bold mt-0.5 ${attention.evidence?.submitted_today ? 'text-emerald-600' : 'text-amber-600'}`}>
                     {attention.evidence?.submitted_today ? 'Confirmed ✅' : 'Pending ⏳'}
                   </div>
                 </div>
@@ -598,10 +598,10 @@ export default function TeamLeaderWorklogDashboard({
             const todoCount = Math.max(0, team_summary.tasks.remaining - pendingReviewCount);
 
             const donutSegments = [
-              { label: 'Completed', value: team_summary.tasks.completed, color: '#10b981' },
-              { label: 'In Progress', value: team_summary.tasks.in_progress, color: '#3b82f6' },
-              { label: 'Pending Review', value: pendingReviewCount, color: '#f59e0b' },
-              { label: 'To Do', value: todoCount, color: '#94a3b8' },
+              { label: 'Completed', value: team_summary.tasks.completed, color: '#28734B' },
+              { label: 'In Progress', value: team_summary.tasks.in_progress, color: '#5D93C4' },
+              { label: 'Pending Review', value: pendingReviewCount, color: '#DFAB44' },
+              { label: 'To Do', value: todoCount, color: '#9B93B8' },
             ];
 
             return (
@@ -664,10 +664,10 @@ export default function TeamLeaderWorklogDashboard({
               return (
                 <div
                   key={member.user_id}
-                  className={`p-4 rounded-xl border transition-all cursor-pointer ${
+                  className={`cc-card-3d p-4 cursor-pointer ${
                     isSelected
-                      ? 'border-blue-500 bg-blue-50/50 shadow-sm'
-                      : 'border-gray-200 bg-white hover:border-gray-300'
+                      ? 'border-blue-500 ring-2 ring-blue-500/20'
+                      : ''
                   }`}
                   onClick={() => setSelectedMemberId(isSelected ? null : member.user_id)}
                 >

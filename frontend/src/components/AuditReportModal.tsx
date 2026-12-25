@@ -80,7 +80,7 @@ export const AuditReportModal: React.FC<AuditReportModalProps> = ({
           }
           body {
             background: white !important;
-            color: #111827 !important;
+            color: #3B3552 !important;
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
           }
