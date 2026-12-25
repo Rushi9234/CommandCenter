@@ -858,6 +858,30 @@ export class TeamsRepository {
   }
 
   /**
+   * Counts the data a team delete would destroy (CASCADE) or orphan (child teams / goals / projects).
+   * Used to refuse deletion until archiving exists.
+   */
+  async getDeletionBlockers(teamId: string): Promise<{ childTeams: number; reports: number; dailyWork: number; blockers: number; goals: number }> {
+    const row = await queryOne<any>(
+      `SELECT
+         (SELECT COUNT(*) FROM teams WHERE parent_team_id = $1)::int AS child_teams,
+         (SELECT COUNT(*) FROM reports WHERE team_id = $1)::int AS reports,
+         ((SELECT COUNT(*) FROM daily_work_entries WHERE team_id = $1) +
+          (SELECT COUNT(*) FROM daily_work_submissions WHERE team_id = $1))::int AS daily_work,
+         (SELECT COUNT(*) FROM blockers WHERE team_id = $1)::int AS blockers,
+         (SELECT COUNT(*) FROM goals WHERE team_id = $1)::int AS goals`,
+      [teamId]
+    );
+    return {
+      childTeams: row?.child_teams ?? 0,
+      reports: row?.reports ?? 0,
+      dailyWork: row?.daily_work ?? 0,
+      blockers: row?.blockers ?? 0,
+      goals: row?.goals ?? 0,
+    };
+  }
+
+  /**
    * BUG-08: Deletes a team cleanly, detaching any child sub-teams first
    * to satisfy the parent_team_id foreign key constraint.
    */

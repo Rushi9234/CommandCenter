@@ -15,6 +15,8 @@ const parsePeriod = (raw: unknown): LeaderboardPeriod =>
 
 export const getLeaderboard = async (req: AuthRequest, res: Response) => {
   const period = parsePeriod(req.query.period);
-  const leaderboard = await leaderboardService.getLeaderboard(period);
+  const leaderboard = await leaderboardService.getLeaderboard(req.user!.userId, period);
+  // Viewer-specific result: never let a shared cache/proxy serve it to someone else.
+  res.setHeader('Cache-Control', 'private, no-store');
   ok(res, leaderboard);
 };

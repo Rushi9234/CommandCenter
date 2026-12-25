@@ -205,6 +205,33 @@ export class LeaderboardRepository {
 
     await query(text, params);
   }
+
+  /**
+   * User ids the viewer may see on the leaderboard: themselves plus everyone who shares a team or classroom with
+   * them. Related teams = the viewer's teams, their parent classrooms, child teams, and sibling teams under the
+   * same classroom. Computed per request and never cached (the cached aggregate rows stay global).
+   */
+  async getVisibleUserIds(viewerId: string): Promise<Set<string>> {
+    const rows = await query<{ user_id: string }>(
+      `WITH mine AS (
+         SELECT team_id FROM team_members WHERE user_id = $1
+       ),
+       related AS (
+         SELECT team_id FROM mine
+         UNION SELECT t.parent_team_id FROM teams t JOIN mine m ON m.team_id = t.team_id WHERE t.parent_team_id IS NOT NULL
+         UNION SELECT t.team_id FROM teams t JOIN mine m ON m.team_id = t.parent_team_id
+         UNION SELECT s.team_id FROM teams s
+               JOIN teams me ON me.parent_team_id = s.parent_team_id
+               JOIN mine m ON m.team_id = me.team_id
+               WHERE s.parent_team_id IS NOT NULL
+       )
+       SELECT DISTINCT user_id FROM team_members WHERE team_id IN (SELECT team_id FROM related)`,
+      [viewerId]
+    );
+    const ids = new Set<string>(rows.map((r) => r.user_id));
+    ids.add(viewerId);
+    return ids;
+  }
 }
 
 export const leaderboardRepository = new LeaderboardRepository();

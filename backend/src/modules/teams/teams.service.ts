@@ -722,6 +722,20 @@ export class TeamsService {
    * BUG-08: Delete a team (owner-only).
    */
   async deleteTeam(teamId: string) {
+    // Until archiving exists, refuse to delete a team that still has work attached: the delete would cascade
+    // away reports, daily work and blockers, and orphan goals/projects/child teams.
+    const blockers = await teamsRepository.getDeletionBlockers(teamId);
+    const parts: string[] = [];
+    if (blockers.childTeams) parts.push(`${blockers.childTeams} child team(s)`);
+    if (blockers.reports) parts.push(`${blockers.reports} report(s)`);
+    if (blockers.dailyWork) parts.push(`${blockers.dailyWork} daily-work record(s)`);
+    if (blockers.blockers) parts.push(`${blockers.blockers} blocker(s)`);
+    if (blockers.goals) parts.push(`${blockers.goals} goal(s)`);
+    if (parts.length) {
+      throw new ConflictError(
+        `This team cannot be deleted because it still has ${parts.join(', ')}. Remove or move that work first (archiving is not available yet).`
+      );
+    }
     const deleted = await teamsRepository.deleteTeam(teamId);
     if (!deleted) {
       throw new NotFoundError('Team not found');

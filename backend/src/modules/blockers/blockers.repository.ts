@@ -167,6 +167,25 @@ export class BlockersRepository {
     return result !== null;
   }
 
+  // READ-ONLY thread access: direct team members (as canAccessBlocker) OR owner/admin of the PARENT classroom of
+  // the blocker's team. Used only by GET /blockers/:id/messages -- update, post, AI advice and auto-resolve keep
+  // the direct-member checks.
+  async canReadBlockerThread(userId: string, blockerId: string): Promise<boolean> {
+    const text = `
+      SELECT b.blocker_id FROM blockers b
+      WHERE b.blocker_id = $1 AND (
+        b.team_id IN (SELECT team_id FROM team_members WHERE user_id = $2)
+        OR b.team_id IN (
+          SELECT t.team_id FROM teams t
+          INNER JOIN team_members pm ON pm.team_id = t.parent_team_id
+          WHERE pm.user_id = $2 AND pm.role IN ('owner', 'admin')
+        )
+      )
+    `;
+    const result = await queryOne(text, [blockerId, userId]);
+    return result !== null;
+  }
+
   // Milestone 5 review: same viewer-exclusion fix as
   // projects.repository.ts's canWriteProject.
   async canWriteBlocker(userId: string, blockerId: string): Promise<boolean> {

@@ -10,7 +10,7 @@ export class LeaderboardService {
     leaderboardRepository.clearCache();
   }
 
-  async getLeaderboard(period: LeaderboardPeriod = 'all', forceFresh = false) {
+  async getLeaderboard(viewerId: string, period: LeaderboardPeriod = 'all', forceFresh = false) {
     const rows = await leaderboardRepository.getAggregateStats(period, forceFresh);
 
     const scored = rows.map((row) => {
@@ -78,8 +78,13 @@ export class LeaderboardService {
     // above) so their score still updates -- and the field itself is
     // dropped from every returned object so a hidden user's opt-out
     // status can't be inferred by anyone who *can* see them missing.
+    // Scope: only the viewer and people who share a team/classroom with them. The filter runs here, after the
+    // (global, shared) aggregate cache, so rank order and every number derived from the returned rows -- including
+    // the page's totals/averages -- only ever reflect what this viewer is allowed to see.
+    const visibleIds = await leaderboardRepository.getVisibleUserIds(viewerId);
+
     return scored
-      .filter((s) => s.recent_activity > 0 && s.leaderboard_visible !== 'false')
+      .filter((s) => visibleIds.has(s.user_id) && s.recent_activity > 0 && s.leaderboard_visible !== 'false')
       .map((s) => ({
         user_id: s.user_id,
         username: s.username,

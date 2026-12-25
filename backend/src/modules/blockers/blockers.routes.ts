@@ -60,7 +60,7 @@ router.get(
   '/blockers/:blockerId/messages',
   authenticate,
   validateUuidParams('blockerId'),
-  requireAccess((req) => blockersRepository.canAccessBlocker(req.user!.userId, req.params.blockerId), 'Access denied to this blocker'),
+  requireAccess((req) => blockersRepository.canReadBlockerThread(req.user!.userId, req.params.blockerId), 'Access denied to this blocker'),
   asyncHandler(blockersController.getMessages)
 );
 // Milestone 42: same unrated, repeatable AI-provider-call shape closed
