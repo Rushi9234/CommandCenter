@@ -1,4 +1,5 @@
 import { query, queryOne } from '../../db/client';
+import { APP_CALENDAR_DATE_SQL } from '../../common/timezone';
 
 // Milestone 49: raw multi-entry daily work log + AI-drafted/user-confirmed
 // final submission -- see migrations/1786462800000_add-daily-work-entries-
@@ -8,8 +9,8 @@ import { query, queryOne } from '../../db/client';
 export class DailyWorkRepository {
   async createEntry(userId: string, teamId: string, entryText: string) {
     const text = `
-      INSERT INTO daily_work_entries (user_id, team_id, entry_text)
-      VALUES ($1, $2, $3)
+      INSERT INTO daily_work_entries (user_id, team_id, entry_text, entry_date)
+      VALUES ($1, $2, $3, ${APP_CALENDAR_DATE_SQL})
       RETURNING *
     `;
     return queryOne<any>(text, [userId, teamId, entryText]);
@@ -17,7 +18,7 @@ export class DailyWorkRepository {
 
   async getEntryById(entryId: string) {
     const text = `
-      SELECT *, (entry_date = CURRENT_DATE) AS is_today
+      SELECT *, (entry_date = ${APP_CALENDAR_DATE_SQL}) AS is_today
       FROM daily_work_entries
       WHERE entry_id = $1
     `;
@@ -37,7 +38,7 @@ export class DailyWorkRepository {
   async countTodaysEntries(userId: string, teamId: string): Promise<number> {
     const text = `
       SELECT COUNT(*) AS count FROM daily_work_entries
-      WHERE user_id = $1 AND team_id = $2 AND entry_date = CURRENT_DATE
+      WHERE user_id = $1 AND team_id = $2 AND entry_date = ${APP_CALENDAR_DATE_SQL}
     `;
     const result = await queryOne<any>(text, [userId, teamId]);
     return result ? Number(result.count) : 0;
@@ -50,7 +51,7 @@ export class DailyWorkRepository {
   async getTodaysEntries(userId: string, teamId: string) {
     const text = `
       SELECT * FROM daily_work_entries
-      WHERE user_id = $1 AND team_id = $2 AND entry_date = CURRENT_DATE
+      WHERE user_id = $1 AND team_id = $2 AND entry_date = ${APP_CALENDAR_DATE_SQL}
       ORDER BY created_at ASC
     `;
     return query<any>(text, [userId, teamId]);
@@ -67,7 +68,7 @@ export class DailyWorkRepository {
   async hasSubmittedToday(userId: string, teamId: string): Promise<boolean> {
     const text = `
       SELECT 1 FROM daily_work_submissions
-      WHERE user_id = $1 AND team_id = $2 AND work_date = CURRENT_DATE
+      WHERE user_id = $1 AND team_id = $2 AND work_date = ${APP_CALENDAR_DATE_SQL}
     `;
     const result = await queryOne(text, [userId, teamId]);
     return result !== null;
@@ -82,7 +83,7 @@ export class DailyWorkRepository {
   async createSubmission(userId: string, teamId: string, aiSummary: string | null, confirmedSummary: string) {
     const text = `
       INSERT INTO daily_work_submissions (user_id, team_id, work_date, ai_summary, confirmed_summary)
-      VALUES ($1, $2, CURRENT_DATE, $3, $4)
+      VALUES ($1, $2, ${APP_CALENDAR_DATE_SQL}, $3, $4)
       RETURNING *
     `;
     return queryOne<any>(text, [userId, teamId, aiSummary, confirmedSummary]);
@@ -121,7 +122,7 @@ export class DailyWorkRepository {
       SELECT s.*, u.username, u.full_name
       FROM daily_work_submissions s
       INNER JOIN users u ON s.user_id = u.user_id
-      WHERE s.team_id = $1 AND s.work_date = COALESCE($2::date, CURRENT_DATE)
+      WHERE s.team_id = $1 AND s.work_date = COALESCE($2::date, ${APP_CALENDAR_DATE_SQL})
       ORDER BY s.confirmed_at ASC
       LIMIT $3 OFFSET $4
     `;

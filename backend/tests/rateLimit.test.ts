@@ -488,3 +488,46 @@ describe('Milestone 34 -- POST /projects/analyze rate limiter (reuses createApiL
     expect(withCsrfHeader.status).not.toBe(429);
   });
 });
+
+describe('P0.1 -- OTP rate limiting & single-instance route enforcement', () => {
+  it('rate-limits POST /api/auth/verify-otp after 10 attempts per IP+email', async () => {
+    const email = `p01_verify_otp_${Date.now()}@test.local`;
+    for (let i = 0; i < 10; i++) {
+      const res = await request(app).post('/api/auth/verify-otp').send({ email, otp: '000000' });
+      expect(res.status).not.toBe(429);
+    }
+    const eleventh = await request(app).post('/api/auth/verify-otp').send({ email, otp: '000000' });
+    expect(eleventh.status).toBe(429);
+    expect(eleventh.body.error).toMatch(/too many attempts/i);
+  });
+
+  it('rate-limits POST /api/auth/resend-otp after 10 attempts per IP+email', async () => {
+    const email = `p01_resend_otp_${Date.now()}@test.local`;
+    for (let i = 0; i < 10; i++) {
+      const res = await request(app).post('/api/auth/resend-otp').send({ email });
+      expect(res.status).not.toBe(429);
+    }
+    const eleventh = await request(app).post('/api/auth/resend-otp').send({ email });
+    expect(eleventh.status).toBe(429);
+    expect(eleventh.body.error).toMatch(/too many attempts/i);
+  });
+
+  it('does not fall back to a hardcoded personal ADMIN_EMAIL or SUPPORT_EMAIL', () => {
+    const origAdmin = process.env.ADMIN_EMAIL;
+    const origSupport = process.env.SUPPORT_EMAIL;
+    delete process.env.ADMIN_EMAIL;
+    delete process.env.SUPPORT_EMAIL;
+    jest.resetModules();
+
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      const { env: freshEnv } = require('../src/config/env');
+      expect(freshEnv.adminEmail).toBe('');
+      expect(freshEnv.supportEmail).toBe('');
+    } finally {
+      if (origAdmin !== undefined) process.env.ADMIN_EMAIL = origAdmin;
+      if (origSupport !== undefined) process.env.SUPPORT_EMAIL = origSupport;
+      jest.resetModules();
+    }
+  });
+});

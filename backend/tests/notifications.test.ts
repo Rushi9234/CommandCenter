@@ -365,6 +365,7 @@ describe('Notifications -- preferences', () => {
       task_assignment: true,
       blocker: true,
       guidance: true,
+      mention: true,
       password_change: true,
       email_change: true,
       phone_verification: true,

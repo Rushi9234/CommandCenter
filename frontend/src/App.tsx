@@ -36,6 +36,8 @@ const SupportAdminQueue = lazy(() => import('./pages/SupportAdminQueue'));
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
 const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'));
 const TermsOfService = lazy(() => import('./pages/TermsOfService'));
+const Reports = lazy(() => import('./pages/Reports'));
+const ReportDetail = lazy(() => import('./pages/ReportDetail'));
 
 export function PageLoader() {
   return (
@@ -415,6 +417,24 @@ function AppRoutes() {
         element={
           <ProtectedRoute>
             <ExecutiveBrief />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/reports"
+        element={
+          <ProtectedRoute>
+            <Reports />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/reports/:reportId"
+        element={
+          <ProtectedRoute>
+            <ReportDetail />
           </ProtectedRoute>
         }
       />

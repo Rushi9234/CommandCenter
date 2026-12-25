@@ -1,4 +1,26 @@
 import { query, queryOne, buildSetClause, withTransaction } from '../../db/client';
+import { consumeRecoveryCode } from './totp';
+
+export type RefreshTokenRevocationReason =
+  | 'rotated'
+  | 'logout'
+  | 'user_revoked'
+  | 'reuse_detected'
+  | 'password_reset'
+  | 'email_change';
+
+export type RefreshTokenLookupResult =
+  | { status: 'not_found'; token: null }
+  | { status: 'active'; token: any }
+  | { status: 'expired'; token: any }
+  | { status: 'revoked'; token: any };
+
+export type RotateRefreshTokenResult =
+  | { status: 'not_found' }
+  | { status: 'expired'; tokenId: string; familyId: string; userId: string }
+  | { status: 'revoked'; tokenId: string; familyId: string; userId: string; reason: string | null }
+  | { status: 'reuse_detected'; tokenId: string; familyId: string; userId: string; revokedCount: number }
+  | { status: 'rotated'; previousTokenId: string; token: any };
 
 const AUTH_UPDATABLE_COLUMNS = [
   'is_verified',
@@ -216,9 +238,47 @@ export class AuthRepository {
   // rather than fetching the whole user row. Combined into one query
   // (rather than a second getEmailChangedAt-style method) so email-change
   // invalidation doesn't double this already-hot-path query.
-  async getSessionInvalidationFields(userId: string): Promise<{ password_changed_at: Date | null; email_changed_at: Date | null; role: string | null } | null> {
-    return queryOne<{ password_changed_at: Date | null; email_changed_at: Date | null; role: string | null }>(
-      'SELECT password_changed_at, email_changed_at, role FROM users WHERE user_id = $1',
+  async getSessionInvalidationFields(
+    userId: string,
+    sessionId?: string
+  ): Promise<{
+    password_changed_at: Date | null;
+    email_changed_at: Date | null;
+    role: string | null;
+    session_active: boolean | null;
+  } | null> {
+    if (sessionId !== undefined) {
+      return queryOne<{
+        password_changed_at: Date | null;
+        email_changed_at: Date | null;
+        role: string | null;
+        session_active: boolean | null;
+      }>(
+        `SELECT
+           u.password_changed_at,
+           u.email_changed_at,
+           u.role,
+           EXISTS (
+             SELECT 1
+             FROM refresh_tokens rt
+             WHERE rt.family_id = $2
+               AND rt.user_id = u.user_id
+               AND rt.revoked_at IS NULL
+               AND rt.expires_at > (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')
+           ) AS session_active
+         FROM users u
+         WHERE u.user_id = $1`,
+        [userId, sessionId]
+      );
+    }
+
+    return queryOne<{
+      password_changed_at: Date | null;
+      email_changed_at: Date | null;
+      role: string | null;
+      session_active: boolean | null;
+    }>(
+      'SELECT password_changed_at, email_changed_at, role, NULL::boolean AS session_active FROM users WHERE user_id = $1',
       [userId]
     );
   }
@@ -270,9 +330,13 @@ export class AuthRepository {
       );
       const user = result.rows[0] || null;
       if (user) {
-        await client.query(`UPDATE refresh_tokens SET revoked_at = CURRENT_TIMESTAMP WHERE user_id = $1 AND revoked_at IS NULL`, [
-          user.user_id,
-        ]);
+        await client.query(
+          `UPDATE refresh_tokens
+           SET revoked_at = CURRENT_TIMESTAMP,
+               revocation_reason = 'email_change'
+           WHERE user_id = $1 AND revoked_at IS NULL`,
+          [user.user_id]
+        );
       }
       return user;
     });
@@ -301,7 +365,10 @@ export class AuthRepository {
         [passwordHash, passwordChangedAt, userId]
       );
       await client.query(
-        `UPDATE refresh_tokens SET revoked_at = CURRENT_TIMESTAMP WHERE user_id = $1 AND revoked_at IS NULL`,
+        `UPDATE refresh_tokens
+         SET revoked_at = CURRENT_TIMESTAMP,
+             revocation_reason = 'password_reset'
+         WHERE user_id = $1 AND revoked_at IS NULL`,
         [userId]
       );
     });
@@ -336,20 +403,173 @@ export class AuthRepository {
     userId: string,
     tokenHash: string,
     expiresAt: Date,
-    metadata?: { userAgent?: string | null; ipAddress?: string | null }
+    familyId: string,
+    metadata?: { userAgent?: string | null; ipAddress?: string | null; parentTokenId?: string | null }
   ) {
+    if (!familyId) {
+      throw new Error('familyId is required when creating a refresh token');
+    }
     const text = `
-      INSERT INTO refresh_tokens (user_id, token_hash, expires_at, user_agent, ip_address, last_used_at)
-      VALUES ($1, $2, $3, $4, $5, CURRENT_TIMESTAMP)
+      INSERT INTO refresh_tokens (
+        user_id,
+        token_hash,
+        expires_at,
+        family_id,
+        parent_token_id,
+        user_agent,
+        ip_address,
+        last_used_at
+      )
+      VALUES ($1, $2, ($3::timestamptz AT TIME ZONE 'UTC'), $4, $5, $6, $7, CURRENT_TIMESTAMP)
       RETURNING *
     `;
     return queryOne<any>(text, [
       userId,
       tokenHash,
-      expiresAt,
+      expiresAt.toISOString(),
+      familyId,
+      metadata?.parentTokenId ?? null,
       metadata?.userAgent ? metadata.userAgent.slice(0, 500) : null,
       metadata?.ipAddress ? metadata.ipAddress.slice(0, 45) : null,
     ]);
+  }
+
+  /**
+   * Looks up a refresh token by hash without filtering revoked/expired rows,
+   * allowing callers to distinguish unknown, active, expired, and revoked tokens.
+   */
+  async findRefreshTokenByHash(tokenHash: string): Promise<RefreshTokenLookupResult> {
+    const row = await queryOne<any>(
+      `SELECT *, (expires_at <= (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')) AS is_expired
+       FROM refresh_tokens
+       WHERE token_hash = $1
+       ORDER BY created_at DESC
+       LIMIT 1`,
+      [tokenHash]
+    );
+    if (!row) {
+      return { status: 'not_found', token: null };
+    }
+    if (row.revoked_at !== null && row.revoked_at !== undefined) {
+      return { status: 'revoked', token: row };
+    }
+    if (Boolean(row.is_expired)) {
+      return { status: 'expired', token: row };
+    }
+    return { status: 'active', token: row };
+  }
+
+  /**
+   * Atomically rotates a refresh token inside a transaction holding a row lock
+   * (SELECT ... FOR UPDATE).
+   *
+   * - Active, unexpired token: inserts a replacement into the same family_id,
+   *   marks the old token revoked with revocation_reason = 'rotated', and links
+   *   replaced_by_token_id to the new token.
+   * - Already-rotated token: treats as reuse attack and revokes ONLY its
+   *   family_id with revocation_reason = 'reuse_detected'.
+   * - Token revoked for logout / user_revoked / password_reset / email_change /
+   *   reuse_detected: returns 'revoked' without flagging a new reuse attack.
+   */
+  async rotateRefreshTokenAtomic(
+    tokenHash: string,
+    newTokenHash: string,
+    newExpiresAt: Date,
+    metadata?: { userAgent?: string | null; ipAddress?: string | null }
+  ): Promise<RotateRefreshTokenResult> {
+    return withTransaction(async (client) => {
+      const lockRes = await client.query(
+        `SELECT *, (expires_at <= (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')) AS is_expired
+         FROM refresh_tokens
+         WHERE token_hash = $1
+         ORDER BY created_at DESC
+         LIMIT 1
+         FOR UPDATE`,
+        [tokenHash]
+      );
+      const stored = lockRes.rows[0];
+      if (!stored) {
+        return { status: 'not_found' };
+      }
+
+      if (stored.revoked_at !== null && stored.revoked_at !== undefined) {
+        if (stored.revocation_reason === 'rotated') {
+          const revokeFamilyRes = await client.query(
+            `UPDATE refresh_tokens
+             SET revoked_at = CURRENT_TIMESTAMP,
+                 revocation_reason = 'reuse_detected'
+             WHERE family_id = $1
+               AND revoked_at IS NULL`,
+            [stored.family_id]
+          );
+          return {
+            status: 'reuse_detected',
+            tokenId: stored.token_id,
+            familyId: stored.family_id,
+            userId: stored.user_id,
+            revokedCount: revokeFamilyRes.rowCount ?? 0,
+          };
+        }
+
+        return {
+          status: 'revoked',
+          tokenId: stored.token_id,
+          familyId: stored.family_id,
+          userId: stored.user_id,
+          reason: stored.revocation_reason || null,
+        };
+      }
+
+      if (Boolean(stored.is_expired)) {
+        return {
+          status: 'expired',
+          tokenId: stored.token_id,
+          familyId: stored.family_id,
+          userId: stored.user_id,
+        };
+      }
+
+      const insertRes = await client.query(
+        `INSERT INTO refresh_tokens (
+          user_id,
+          token_hash,
+          expires_at,
+          family_id,
+          parent_token_id,
+          user_agent,
+          ip_address,
+          last_used_at
+        )
+        VALUES ($1, $2, ($3::timestamptz AT TIME ZONE 'UTC'), $4, $5, $6, $7, CURRENT_TIMESTAMP)
+        RETURNING *`,
+        [
+          stored.user_id,
+          newTokenHash,
+          newExpiresAt.toISOString(),
+          stored.family_id,
+          stored.token_id,
+          metadata?.userAgent ?? stored.user_agent ?? null,
+          metadata?.ipAddress ?? stored.ip_address ?? null,
+        ]
+      );
+      const inserted = insertRes.rows[0];
+
+      await client.query(
+        `UPDATE refresh_tokens
+         SET revoked_at = CURRENT_TIMESTAMP,
+             revocation_reason = 'rotated',
+             replaced_by_token_id = $2
+         WHERE token_id = $1
+           AND revoked_at IS NULL`,
+        [stored.token_id, inserted.token_id]
+      );
+
+      return {
+        status: 'rotated',
+        previousTokenId: stored.token_id,
+        token: inserted,
+      };
+    });
   }
 
   async getValidRefreshToken(tokenHash: string) {
@@ -357,67 +577,138 @@ export class AuthRepository {
       SELECT * FROM refresh_tokens
       WHERE token_hash = $1
         AND revoked_at IS NULL
-        AND expires_at > CURRENT_TIMESTAMP
+        AND expires_at > (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')
     `;
     return queryOne<any>(text, [tokenHash]);
   }
 
   async getActiveSessionsForUser(userId: string) {
     const text = `
-      SELECT token_id, token_hash, user_agent, ip_address, created_at, last_used_at, expires_at
-      FROM refresh_tokens
-      WHERE user_id = $1
-        AND revoked_at IS NULL
-        AND expires_at > CURRENT_TIMESTAMP
+      SELECT token_id, family_id, token_hash, user_agent, ip_address, created_at, last_used_at, expires_at
+      FROM (
+        SELECT DISTINCT ON (family_id)
+          token_id, family_id, token_hash, user_agent, ip_address, created_at, last_used_at, expires_at
+        FROM refresh_tokens
+        WHERE user_id = $1
+          AND revoked_at IS NULL
+          AND expires_at > (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')
+        ORDER BY family_id, COALESCE(last_used_at, created_at) DESC, created_at DESC
+      ) active_families
       ORDER BY COALESCE(last_used_at, created_at) DESC
     `;
     return query<any>(text, [userId]);
   }
 
-  async revokeRefreshToken(tokenId: string) {
+  async revokeRefreshToken(tokenId: string, reason: RefreshTokenRevocationReason = 'logout') {
     const text = `
       UPDATE refresh_tokens
-      SET revoked_at = CURRENT_TIMESTAMP
+      SET revoked_at = CURRENT_TIMESTAMP,
+          revocation_reason = $2
       WHERE token_id = $1
+        AND revoked_at IS NULL
     `;
-    return query(text, [tokenId]);
+    return query(text, [tokenId, reason]);
   }
 
-  async revokeRefreshTokenForUser(tokenId: string, userId: string) {
+  async revokeSessionFamily(familyId: string, reason: RefreshTokenRevocationReason = 'logout') {
     const text = `
       UPDATE refresh_tokens
-      SET revoked_at = CURRENT_TIMESTAMP
-      WHERE token_id = $1
+      SET revoked_at = CURRENT_TIMESTAMP,
+          revocation_reason = $2
+      WHERE family_id = $1
+        AND revoked_at IS NULL
+    `;
+    return query(text, [familyId, reason]);
+  }
+
+  async revokeSessionFamilyForUser(
+    familyId: string,
+    userId: string,
+    reason: RefreshTokenRevocationReason = 'logout'
+  ) {
+    const text = `
+      UPDATE refresh_tokens
+      SET revoked_at = CURRENT_TIMESTAMP,
+          revocation_reason = $3
+      WHERE family_id = $1
         AND user_id = $2
         AND revoked_at IS NULL
       RETURNING token_id
     `;
-    return queryOne<{ token_id: string }>(text, [tokenId, userId]);
+    return query<{ token_id: string }>(text, [familyId, userId, reason]);
+  }
+
+  async revokeRefreshTokenForUser(
+    tokenId: string,
+    userId: string,
+    reason: RefreshTokenRevocationReason = 'user_revoked'
+  ) {
+    const text = `
+      WITH target AS (
+        SELECT family_id
+        FROM refresh_tokens
+        WHERE user_id = $2
+          AND (token_id = $1 OR family_id = $1)
+        LIMIT 1
+      ),
+      revoked AS (
+        UPDATE refresh_tokens rt
+        SET revoked_at = CURRENT_TIMESTAMP,
+            revocation_reason = $3
+        FROM target
+        WHERE rt.family_id = target.family_id
+          AND rt.user_id = $2
+          AND rt.revoked_at IS NULL
+        RETURNING rt.token_id, rt.family_id
+      )
+      SELECT
+        (SELECT family_id FROM target) AS family_id,
+        COALESCE((SELECT COUNT(*)::int FROM revoked), 0) AS revoked_count,
+        (SELECT token_id FROM revoked LIMIT 1) AS token_id
+    `;
+    const result = await queryOne<{
+      family_id: string | null;
+      revoked_count: number;
+      token_id: string | null;
+    }>(text, [tokenId, userId, reason]);
+
+    if (!result || !result.family_id) {
+      return null;
+    }
+
+    return {
+      token_id: result.token_id || tokenId,
+      family_id: result.family_id,
+      revoked_count: result.revoked_count,
+      already_revoked: result.revoked_count === 0,
+    };
   }
 
   // Called on password reset -- every existing session gets logged out,
   // not just the one that triggered the reset.
-  async revokeAllRefreshTokensForUser(userId: string) {
+  async revokeAllRefreshTokensForUser(userId: string, reason: RefreshTokenRevocationReason = 'user_revoked') {
     const text = `
       UPDATE refresh_tokens
-      SET revoked_at = CURRENT_TIMESTAMP
+      SET revoked_at = CURRENT_TIMESTAMP,
+          revocation_reason = $2
       WHERE user_id = $1 AND revoked_at IS NULL
     `;
-    return query(text, [userId]);
+    return query(text, [userId, reason]);
   }
 
-  // Milestone 8: refresh_tokens only ever grew -- revoke set revoked_at but
-  // nothing ever deleted a row. Scoped strictly to tokens that are already
-  // expired or already revoked; a token that's neither (still active, still
-  // in its validity window) is never touched, so this can't race an
-  // in-flight refresh. Returns the deleted rows so the cleanup job can log
-  // how many it removed.
+  // Retains rotated-token rows until expires_at passes so replay/reuse
+  // detection remains effective for the full validity window of rotated tokens.
+  // Non-rotated revoked tokens (logout, user_revoked, etc.) and expired rows
+  // can be pruned safely.
   async deleteExpiredRefreshTokens() {
     const text = `
-      DELETE FROM refresh_tokens
-      WHERE expires_at < CURRENT_TIMESTAMP
-         OR revoked_at IS NOT NULL
-      RETURNING token_id
+      DELETE FROM refresh_tokens rt
+      WHERE rt.expires_at < (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')
+         OR (
+           rt.revoked_at IS NOT NULL
+           AND rt.revocation_reason IS DISTINCT FROM 'rotated'
+         )
+      RETURNING rt.token_id
     `;
     return query<{ token_id: string }>(text);
   }
@@ -446,6 +737,70 @@ export class AuthRepository {
       RETURNING *
     `;
     return queryOne<any>(text, [userId]);
+  }
+
+  // ---- OAuth single-use state storage (migration 1799600000000) ----
+
+  async storeOAuthState(stateHash: string, provider: 'google' | 'microsoft', expiresAt: Date) {
+    const text = `
+      INSERT INTO oauth_states (state_hash, provider, expires_at)
+      VALUES ($1, $2, $3)
+    `;
+    return query(text, [stateHash, provider, expiresAt]);
+  }
+
+  async consumeOAuthState(stateHash: string, provider: 'google' | 'microsoft') {
+    const text = `
+      DELETE FROM oauth_states
+      WHERE state_hash = $1
+        AND provider = $2
+        AND expires_at > CURRENT_TIMESTAMP
+      RETURNING state_hash
+    `;
+    return queryOne<{ state_hash: string }>(text, [stateHash, provider]);
+  }
+
+  // ---- TOTP 2FA helpers ----
+
+  async getTotpEnabled(userId: string): Promise<boolean> {
+    const row = await queryOne<{ totp_enabled: boolean }>(
+      'SELECT totp_enabled FROM users WHERE user_id = $1',
+      [userId]
+    );
+    return Boolean(row?.totp_enabled);
+  }
+
+  async updateTotpRecoveryCodes(userId: string, codes: string[]) {
+    return query(
+      'UPDATE users SET totp_recovery_codes = $1::jsonb, updated_at = CURRENT_TIMESTAMP WHERE user_id = $2',
+      [JSON.stringify(codes), userId]
+    );
+  }
+
+  /**
+   * Atomically verifies and consumes a single-use TOTP recovery code inside a
+   * transaction holding a SELECT ... FOR UPDATE row lock on the user record.
+   * Ensures concurrent requests presenting the same code can succeed at most once.
+   */
+  async consumeTotpRecoveryCodeAtomic(userId: string, submittedCode: string): Promise<boolean> {
+    return withTransaction(async (client) => {
+      const res = await client.query(
+        'SELECT totp_recovery_codes FROM users WHERE user_id = $1 FOR UPDATE',
+        [userId]
+      );
+      if (res.rows.length === 0) {
+        return false;
+      }
+      const outcome = consumeRecoveryCode(res.rows[0].totp_recovery_codes, submittedCode, userId);
+      if (!outcome.valid) {
+        return false;
+      }
+      await client.query(
+        'UPDATE users SET totp_recovery_codes = $1::jsonb, updated_at = CURRENT_TIMESTAMP WHERE user_id = $2',
+        [JSON.stringify(outcome.remaining), userId]
+      );
+      return true;
+    });
   }
 }
 

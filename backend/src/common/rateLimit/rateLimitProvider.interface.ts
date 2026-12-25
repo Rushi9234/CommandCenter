@@ -38,6 +38,14 @@ export interface RateLimitProvider {
   // OAuth flows from being throttled by password brute-force limits.
   createOAuthLimiter(): RequestHandler;
 
+  // Dedicated MFA login verification limiter: verifies the MFA challenge token
+  // before keying, then enforces per-challenge, per-user, and coarse IP caps.
+  createMfaLoginLimiter(): RequestHandler;
+
+  // Per-user rate limiter for authenticated 2FA management routes
+  // (/auth/2fa/setup, /verify, /disable, /recovery-codes/regenerate).
+  createTotpManagementLimiter(): RequestHandler;
+
   // Password-change rate limiting: keyed by authenticated user ID (not IP),
   // since this is a sensitive account-modifying operation that requires
   // authentication. The limit is per-user, not per-IP, to prevent one user's

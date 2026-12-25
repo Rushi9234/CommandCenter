@@ -21,9 +21,7 @@ const getRealtimeUrl = () => {
     const apiBase = base.endsWith('/api') ? base : `${base}/api`;
     return `${apiBase}/realtime/events`;
   }
-  return import.meta.env.PROD
-    ? 'https://commandcenter-backend.vercel.app/api/realtime/events'
-    : '/api/realtime/events';
+  return '/api/realtime/events';
 };
 
 const REALTIME_URL = getRealtimeUrl();
