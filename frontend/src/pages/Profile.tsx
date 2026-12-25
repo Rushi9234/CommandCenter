@@ -1268,7 +1268,7 @@ export default function Profile() {
       )}
 
       {/* Two-Factor Authentication (TOTP 2FA - PRIV-05) */}
-      <TwoFactorAuthCard />
+      {showSection('security') && <TwoFactorAuthCard />}
 
       {/* Active Sessions & Devices Section (PRIV-04) */}
       {showSection('security') && (

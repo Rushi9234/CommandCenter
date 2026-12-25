@@ -14,6 +14,13 @@ export interface QStashDispatcher {
   }): Promise<QStashPublishResult>;
 }
 
+export const REPORT_WORKER_PATH = '/api/internal/jobs/report-worker';
+
+export function buildQStashWorkerUrl(destinationPath: string = REPORT_WORKER_PATH): string {
+  const baseUrl = env.backendPublicUrl.replace(/\/+$/, '');
+  return `${baseUrl}${destinationPath.startsWith('/') ? '' : '/'}${destinationPath}`;
+}
+
 const defaultQStashDispatcher: QStashDispatcher = {
   async publishJob({ destinationPath, payload, deduplicationId }) {
     if (!env.qstashToken) {
@@ -23,8 +30,7 @@ const defaultQStashDispatcher: QStashDispatcher = {
       token: env.qstashToken,
       baseUrl: env.qstashUrl || undefined,
     });
-    const baseUrl = env.backendPublicUrl.replace(/\/+$/, '');
-    const targetUrl = `${baseUrl}${destinationPath.startsWith('/') ? '' : '/'}${destinationPath}`;
+    const targetUrl = buildQStashWorkerUrl(destinationPath);
     const bypassSecret = env.vercelAutomationBypassSecret?.trim();
     const res = await client.publishJSON({
       url: targetUrl,

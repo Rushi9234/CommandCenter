@@ -564,16 +564,16 @@ export default function App() {
   return (
     <ErrorBoundary>
       <BrowserRouter>
-        <UIThemeProvider>
-          <AuthProvider>
+        <AuthProvider>
+          <UIThemeProvider>
             <PerspectiveProvider>
               <ToastProvider>
                 <ToastContainer />
                 <AppRoutes />
               </ToastProvider>
             </PerspectiveProvider>
-          </AuthProvider>
-        </UIThemeProvider>
+          </UIThemeProvider>
+        </AuthProvider>
       </BrowserRouter>
     </ErrorBoundary>
   );
