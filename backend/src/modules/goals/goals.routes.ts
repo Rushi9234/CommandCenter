@@ -77,6 +77,14 @@ router.post(
   validate(submitReviewSchema),
   asyncHandler(goalsController.submitGoalForReview)
 );
+// The submitter takes a goal back out of review (any writer of the goal; the service checks they are the submitter).
+router.post(
+  '/goals/:goalId/withdraw',
+  authenticate,
+  validateUuidParams('goalId'),
+  requireAccess((req) => goalsRepository.canWriteGoal(req.user!.userId, req.params.goalId), 'Access denied to this goal'),
+  asyncHandler(goalsController.withdrawGoalReview)
+);
 router.post(
   '/goals/:goalId/approve',
   authenticate,

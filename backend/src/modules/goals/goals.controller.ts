@@ -44,6 +44,11 @@ export const approveGoal = async (req: AuthRequest, res: Response) => {
   ok(res, goal, 'Goal review approved');
 };
 
+export const withdrawGoalReview = async (req: AuthRequest, res: Response) => {
+  const goal = await goalsService.withdrawReview(req.user!.userId, req.params.goalId);
+  ok(res, goal, 'Goal withdrawn from review');
+};
+
 export const returnGoal = async (req: AuthRequest, res: Response) => {
   const goal = await goalsService.returnGoal(req.user!.userId, req.params.goalId, req.body?.status);
   ok(res, goal, 'Goal returned for further work');

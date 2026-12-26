@@ -540,6 +540,67 @@ export class ProjectsService {
     );
   }
 
+  /** A team leader (owner/admin/manager, or the project/team creator who is still a non-viewer member) or a parent-classroom owner/admin. */
+  private async isTaskLeaderFor(project: any, userId: string): Promise<boolean> {
+    const team = await teamsRepository.getTeam(project.team_id);
+    const role = await teamsRepository.getMemberRole(userId, project.team_id);
+    if (role && role !== 'viewer') {
+      if (['owner', 'admin', 'manager'].includes(role)) return true;
+      if (project.created_by === userId || team?.created_by === userId) return true;
+    }
+    if (team?.parent_team_id) {
+      const parentRole = await teamsRepository.getMemberRole(userId, team.parent_team_id);
+      if (parentRole === 'owner' || parentRole === 'admin') return true;
+    }
+    return false;
+  }
+
+  /**
+   * While a team task is in review its reviewer may be replaced (so a review cannot get stuck), but only by a leader
+   * who is not on this work, and only to an active, eligible, non-own-work member. Owner/contributors stay locked.
+   */
+  private async assertCanChangeReviewerInReview(task: any, project: any, actorId: string, newReviewer: string | null | undefined) {
+    if (!(await this.isTaskLeaderFor(project, actorId))) {
+      throw new ForbiddenError('Only a team leader or a classroom owner/admin can change the reviewer while a task is in review.');
+    }
+    const own = await this.collectTaskOwnWork(task);
+    if (own.has(actorId)) {
+      throw new ForbiddenError('You cannot change the reviewer on your own work. Another leader has to do it.');
+    }
+    if (!newReviewer) {
+      throw new ConflictError('Choose a new reviewer. The reviewer cannot be cleared while a task is in review.');
+    }
+    const newRole = await teamsRepository.getMemberRole(newReviewer, project.team_id);
+    if (!newRole || newRole === 'viewer') {
+      throw new BadRequestError('The new reviewer must be an active, non-viewer member of this team.');
+    }
+    if (own.has(newReviewer)) {
+      throw new BadRequestError('The new reviewer cannot be someone who works on this task or submitted it.');
+    }
+  }
+
+  /** The user who last submitted this task for review (from history), falling back to the owner. */
+  private async findTaskSubmitter(task: any): Promise<string | null> {
+    try {
+      const rows: any[] = await workStateHistoryRepository.getArtifactTimeline({
+        artifactType: 'task',
+        artifactId: task.task_id,
+        limit: 100,
+      });
+      let best: { at: number; actor: string } | null = null;
+      for (const r of rows || []) {
+        if (r.new_state?.status === 'review' && r.actor_id) {
+          const at = new Date(r.created_at || 0).getTime();
+          if (!best || at >= best.at) best = { at, actor: r.actor_id };
+        }
+      }
+      if (best) return best.actor;
+    } catch (err) {
+      console.error('[projects] Failed to read task history for withdraw check:', err);
+    }
+    return task.owner || null;
+  }
+
   private async recordSelfApproval(project: any, task: any, userId: string, fromStatus: string) {
     await workStateHistoryService.recordTransition({
       team_id: project.team_id,
@@ -608,6 +669,7 @@ export class ProjectsService {
     const project = await projectsRepository.getProject(task.project_id);
 
     const canAssign = userId ? await this.getAssignmentAuthority(task.project_id, userId) : true;
+    let reviewerChangedInReview = false;
 
     if (userId) {
       const touchesOwner = updates.owner !== undefined && updates.owner !== task.owner;
@@ -617,13 +679,19 @@ export class ProjectsService {
         JSON.stringify(updates.contributors) !== JSON.stringify(task.contributors || []);
 
       if (touchesOwner || touchesReviewer || touchesContributors) {
-        if (project?.team_id && task.status === 'review') {
-          throw new ConflictError(
-            'Owner, contributors and reviewer are locked while a task is in review. Request changes first.'
-          );
-        }
+        // Permission first, then state: an unauthorized caller must not learn whether the task is in review.
         if (!canAssign) {
           throw new ForbiddenError('You are not authorized to assign task owners, reviewers, or contributors');
+        }
+        if (project?.team_id && task.status === 'review') {
+          if (touchesOwner || touchesContributors) {
+            throw new ConflictError(
+              'Owner and contributors are locked while a task is in review. Request changes or withdraw it first.'
+            );
+          }
+          // Reviewer-only change while in review: allowed for an eligible leader who is not on this work.
+          await this.assertCanChangeReviewerInReview(task, project, userId, updates.reviewer);
+          reviewerChangedInReview = true;
         }
         if (updates.owner && project?.team_id) {
           const ownerRole = await teamsRepository.getMemberRole(updates.owner, project.team_id);
@@ -747,6 +815,18 @@ export class ProjectsService {
           taskId,
           projectId: task.project_id,
           teamId: project?.team_id || undefined,
+        });
+      }
+
+      if (reviewerChangedInReview && project?.team_id) {
+        await workStateHistoryService.recordTransition({
+          team_id: project.team_id,
+          artifact_type: 'task',
+          artifact_id: taskId,
+          event_type: 'reviewer_changed',
+          actor_id: userId,
+          previous_state: { status: task.status, reviewer: task.reviewer ?? null },
+          new_state: { status: updated.status, reviewer: updated.reviewer ?? null },
         });
       }
 
@@ -915,12 +995,13 @@ export class ProjectsService {
     let selfApproved = false;
 
     if (project?.team_id) {
-      if (task.status !== 'pending' && task.status !== 'review') {
-        throw new BadRequestError('Only tasks in review can be approved. Submit the task for review first.');
-      }
+      // Permission first, then state: an unauthorized caller must not learn what state the task is in.
       const decision = await this.decideTaskApproval(task, project, userId);
       if (decision.allowed === false) {
         throw new ForbiddenError(decision.reason);
+      }
+      if (task.status !== 'pending' && task.status !== 'review') {
+        throw new BadRequestError('Only tasks in review can be approved. Submit the task for review first.');
       }
       selfApproved = decision.mode === 'self_approved';
     } else {
@@ -1039,6 +1120,59 @@ export class ProjectsService {
     return updated;
   }
 
+  /**
+   * The submitter takes a task back out of review (status -> in_progress). It has to be submitted again; while it is
+   * withdrawn it is not in review, so nobody can approve it. Owner, contributors and reviewer are untouched.
+   */
+  async withdrawTaskFromReview(taskId: string, userId: string) {
+    const task = await tasksRepository.getTask(taskId);
+    if (!task) {
+      throw new NotFoundError('Task not found');
+    }
+    const project = await projectsRepository.getProject(task.project_id);
+    if (!project?.team_id) {
+      throw new BadRequestError('Only team tasks go through review.');
+    }
+    const submitter = await this.findTaskSubmitter(task);
+    if (!submitter || submitter !== userId) {
+      throw new ForbiddenError('Only the person who submitted this task for review can withdraw it.');
+    }
+    if (task.status !== 'review') {
+      throw new BadRequestError('Only a task that is in review can be withdrawn.');
+    }
+
+    const updated = await tasksRepository.updateTask(taskId, { status: 'in_progress', completed_at: null });
+
+    await workStateHistoryService.recordTransition({
+      team_id: project.team_id,
+      artifact_type: 'task',
+      artifact_id: taskId,
+      event_type: 'review_withdrawn',
+      actor_id: userId,
+      previous_state: { status: 'review' },
+      new_state: { status: 'in_progress', withdrawn: true },
+    });
+
+    await this.publishProjectRealtime(task.project_id, 'task.status_changed', { taskId, status: 'in_progress' });
+
+    const reviewerId = task.reviewer || project.created_by;
+    if (reviewerId && reviewerId !== userId) {
+      const user = await usersRepository.getUserById(userId);
+      await notificationsService.notifyUser({
+        recipientUserId: reviewerId,
+        category: 'task.review_withdrawn',
+        preferenceGroup: 'task_assignment',
+        title: 'Review withdrawn',
+        message: `${user?.full_name || 'A team member'} withdrew "${task.title}" from review`,
+        taskId,
+        projectId: task.project_id,
+        teamId: project.team_id,
+      });
+    }
+
+    return updated;
+  }
+
   async requestTaskChanges(taskId: string, userId: string, reason: string) {
     const task = await tasksRepository.getTask(taskId);
     if (!task) {
@@ -1048,12 +1182,13 @@ export class ProjectsService {
     const project = await projectsRepository.getProject(task.project_id);
 
     if (project?.team_id) {
-      if (task.status !== 'review') {
-        throw new BadRequestError('Changes can only be requested on tasks in review.');
-      }
+      // Permission first, then state (see approveTask).
       const decision = await this.decideTaskApproval(task, project, userId);
       if (decision.allowed === false) {
         throw new ForbiddenError(decision.reason);
+      }
+      if (task.status !== 'review') {
+        throw new BadRequestError('Changes can only be requested on tasks in review.');
       }
     } else {
       const canAssign = await this.getAssignmentAuthority(task.project_id, userId);

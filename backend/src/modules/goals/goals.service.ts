@@ -339,7 +339,7 @@ export class GoalsService {
     });
 
     return {
-      goal,
+      goal: { ...goal, can_withdraw: !!goal.team_id && goal.status === 'pending_review' && goal.submitted_for_review_by === userId },
       linked_tasks: linkedTasks,
       progress_summary: progressSummary,
       evidence,
@@ -564,6 +564,74 @@ export class GoalsService {
 
     try {
       realtimeProvider.publish(createRealtimeEvent('goal.review_approved', { teamId: goal.team_id }));
+    } catch {
+      // Fire-and-forget: don't block on realtime publishing
+    }
+
+    return updated;
+  }
+
+  /**
+   * The submitter takes a goal back out of review. It returns to the status it had before submission and has to be
+   * submitted again; while withdrawn it is not pending_review, so nobody can approve it. Owner/contributors stay locked
+   * during review and are not touched. (Goals have no reviewer field, so only withdraw applies to goals.)
+   */
+  async withdrawReview(userId: string, goalId: string) {
+    const goal = await goalsRepository.getGoal(goalId);
+    if (!goal) {
+      throw new BadRequestError('Goal not found');
+    }
+    if (!goal.team_id) {
+      throw new BadRequestError('Only team goals go through review.');
+    }
+    if (goal.submitted_for_review_by !== userId) {
+      throw new ForbiddenError('Only the person who submitted this goal for review can withdraw it.');
+    }
+    if (goal.status !== 'pending_review') {
+      throw new BadRequestError('This goal is not currently awaiting review.');
+    }
+
+    let previousStatus = 'active';
+    try {
+      const rows: any[] = await workStateHistoryRepository.getArtifactTimeline({
+        artifactType: 'goal',
+        artifactId: goalId,
+        limit: 100,
+      });
+      let bestAt = -1;
+      for (const r of rows || []) {
+        const prev = r.previous_state?.status;
+        if (r.event_type === 'submitted_for_review' && prev && prev !== 'pending_review' && prev !== 'completed') {
+          const at = new Date(r.created_at || 0).getTime();
+          if (at >= bestAt) {
+            bestAt = at;
+            previousStatus = prev;
+          }
+        }
+      }
+    } catch (err) {
+      console.error('[goals] Failed to read goal history for withdraw:', err);
+    }
+
+    const updated = await goalsRepository.updateGoal(goalId, {
+      status: previousStatus,
+      requested_status: null,
+      submitted_for_review_by: null,
+      submitted_for_review_at: null,
+    });
+
+    await workStateHistoryService.recordTransition({
+      team_id: goal.team_id,
+      artifact_type: 'goal',
+      artifact_id: goalId,
+      event_type: 'review_withdrawn',
+      actor_id: userId,
+      previous_state: { status: 'pending_review' },
+      new_state: { status: previousStatus, withdrawn: true },
+    });
+
+    try {
+      realtimeProvider.publish(createRealtimeEvent('goal.returned', { teamId: goal.team_id }));
     } catch {
       // Fire-and-forget: don't block on realtime publishing
     }
