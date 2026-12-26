@@ -7,13 +7,15 @@ const { assertDisposableDatabaseUrl } = require('./guard.cjs');
 
 const url = process.env.CC_IT_DATABASE_URL;
 assertDisposableDatabaseUrl(url);
-// The pre-existing suite spies on the Groq provider and exercises the real rate limiter (as .github/workflows/ci.yml does),
-// so it needs a placeholder (non-functional) provider key and rate limiting ON. Outbound traffic is still blocked below.
+// The pre-existing suite spies on the Groq provider, so it needs a placeholder (non-functional) provider key.
+// Rate limiting stays bypassed (DISABLE_RATE_LIMIT_FOR_TESTS='true', as in .github/workflows/ci.yml where tests/setup/env.ts
+// defaults it to 'true'); otherwise fixture-heavy suites hit 429. Suites that test the real limiter unset it themselves.
+// Outbound traffic is still blocked below.
 const legacy = process.env.CC_IT_PROFILE === 'legacy';
 applyIsolatedEnv(
   url as string,
   legacy
-    ? { AI_PROVIDER: 'groq', GROQ_API_KEY: 'ci-placeholder-key', GEMINI_API_KEY: 'ci-placeholder-key', DISABLE_RATE_LIMIT_FOR_TESTS: 'false' }
+    ? { AI_PROVIDER: 'groq', GROQ_API_KEY: 'ci-placeholder-key', GEMINI_API_KEY: 'ci-placeholder-key' }
     : {}
 );
 installNetworkGuard();
