@@ -291,6 +291,43 @@ describe('Projects — approving to Done on a team task', () => {
   });
 });
 
+describe('Projects — withdrawing a task from review', () => {
+  const inReview = (over: any) => ({ ...TASK_1, task_id: 'task-wd', title: 'Withdraw me', status: 'review', ...over });
+  const setup = async (task: any) => {
+    vi.mocked(api.getMyProjects).mockResolvedValue({ data: { data: [PROJECT_TEAM] } } as any);
+    vi.mocked(api.getProjectTasks).mockResolvedValue({ data: { data: [task] } } as any);
+    renderProjects();
+    await screen.findByText('Withdraw me');
+  };
+
+  it('shows "Withdraw from Review" to the person working on the task and uses the withdraw endpoint', async () => {
+    await setup(inReview({ owner: 'user-1' }));
+    vi.mocked(api.withdrawTaskFromReview).mockResolvedValue({ data: { data: {} } } as any);
+    fireEvent.click(screen.getByText(/Withdraw from Review/));
+    await waitFor(() => expect(api.withdrawTaskFromReview).toHaveBeenCalledWith('task-wd'));
+    expect(api.updateTask).not.toHaveBeenCalled();
+  });
+
+  it('does not offer it to someone who is not working on the task, even a leader', async () => {
+    await setup(inReview({ owner: 'user-2' }));
+    expect(screen.queryByText(/Withdraw from Review/)).toBeNull();
+  });
+
+  it('does not offer it when the task is not in review', async () => {
+    await setup(inReview({ owner: 'user-1', status: 'in_progress' }));
+    expect(screen.queryByText(/Withdraw from Review/)).toBeNull();
+  });
+
+  it('shows the server message when withdrawing is refused', async () => {
+    await setup(inReview({ owner: 'user-1' }));
+    const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => undefined);
+    vi.mocked(api.withdrawTaskFromReview).mockRejectedValue({ response: { status: 403, data: { error: 'Only the person who submitted this task for review can withdraw it.' } } });
+    fireEvent.click(screen.getByText(/Withdraw from Review/));
+    await waitFor(() => expect(alertSpy).toHaveBeenCalledWith('Only the person who submitted this task for review can withdraw it.'));
+    alertSpy.mockRestore();
+  });
+});
+
 describe('Projects — project CRUD', () => {
   it('creates a project, closes the modal, and selects it without a manual refresh', async () => {
     vi.mocked(api.getMyProjects)

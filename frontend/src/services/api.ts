@@ -352,6 +352,9 @@ export const submitTaskForReview = (taskId: string, notes?: string) =>
 export const approveTask = (taskId: string) =>
   api.post(`/tasks/${taskId}/approve`);
 
+export const withdrawTaskFromReview = (taskId: string) =>
+  api.post(`/tasks/${taskId}/withdraw`);
+
 export const requestTaskChanges = (taskId: string, reason: string) =>
   api.post(`/tasks/${taskId}/request-changes`, { reason });
 
@@ -422,6 +425,9 @@ export const deleteGoal = (goalId: string) =>
 
 export const submitGoalForReview = (goalId: string, requestedStatus?: string) =>
   api.post(`/goals/${goalId}/submit-review`, requestedStatus ? { requestedStatus } : {});
+
+export const withdrawGoalReview = (goalId: string) =>
+  api.post(`/goals/${goalId}/withdraw`);
 
 export const approveGoal = (goalId: string) =>
   api.post(`/goals/${goalId}/approve`);

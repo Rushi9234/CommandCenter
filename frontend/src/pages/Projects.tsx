@@ -266,6 +266,15 @@ export default function Projects() {
     }
   };
 
+  const handleWithdrawTaskFromReview = async (taskId: string) => {
+    try {
+      await api.withdrawTaskFromReview(taskId);
+      await loadTasks();
+    } catch (err: any) {
+      alert(err.response?.data?.error || 'Failed to withdraw task from review');
+    }
+  };
+
   const handleSubmitTaskForReview = async (taskId: string) => {
     try {
       await api.submitTaskForReview(taskId);
@@ -520,7 +529,8 @@ export default function Projects() {
     const isTaskOwner = task.owner === user.user_id;
     const isTaskCreator = task.created_by === user.user_id;
     const isTaskContributor = Array.isArray(task.contributors) && task.contributors.includes(user.user_id);
-    return isProjectCreator || isProjectTeamLeader || isTaskOwner || isTaskCreator || isTaskContributor || isAcceptedCollaborator;
+    // The parent-classroom owner may edit child-team tasks too (the server allows it), which is also how they replace a stuck reviewer.
+    return isProjectCreator || isProjectTeamLeader || isClassOwner || isTaskOwner || isTaskCreator || isTaskContributor || isAcceptedCollaborator;
   };
 
   const canDeleteTaskForUser = (task: any) => {
@@ -543,6 +553,15 @@ export default function Projects() {
     // Project owner or team leader never submits tasks to themselves for review
     if (isProjectCreator || isProjectTeamLeader) return false;
     if (task.status !== 'todo' && task.status !== 'in_progress') return false;
+    const isTaskOwner = task.owner === user.user_id;
+    const isTaskContributor = Array.isArray(task.contributors) && task.contributors.includes(user.user_id);
+    const isUnassignedCreator = task.created_by === user.user_id && !task.owner;
+    return isTaskOwner || isTaskContributor || isUnassignedCreator;
+  };
+
+  // The person who submitted a team task can take it back out of review (the server checks who actually submitted).
+  const canWithdrawTaskFromReview = (task: any) => {
+    if (!user || !selectedProject?.team_id || task.status !== 'review') return false;
     const isTaskOwner = task.owner === user.user_id;
     const isTaskContributor = Array.isArray(task.contributors) && task.contributors.includes(user.user_id);
     const isUnassignedCreator = task.created_by === user.user_id && !task.owner;
@@ -1807,6 +1826,16 @@ export default function Projects() {
                                     <span>⏳</span>
                                     <span>Awaiting Project Owner Review</span>
                                   </div>
+                                )}
+
+                                {canWithdrawTaskFromReview(task) && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleWithdrawTaskFromReview(task.task_id)}
+                                    className="mt-2 text-[11px] font-bold text-indigo-600 hover:text-indigo-800 transition-colors flex items-center gap-1"
+                                  >
+                                    <span>↩️ Withdraw from Review</span>
+                                  </button>
                                 )}
 
                                 {canSubmitTaskForReview(task) && (
