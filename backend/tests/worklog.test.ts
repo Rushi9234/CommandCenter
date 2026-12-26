@@ -2,7 +2,7 @@ import request from 'supertest';
 import { app } from './utils/testApp';
 import { pgPool } from '../src/utils/database';
 import { resetDatabase, closeTestPool } from './utils/db';
-import { authHeader, createTeam, addMember, registerAndLogin, buildTeamWithRoles } from './utils/fixtures';
+import { authHeader, createTeam, addMember, registerAndLogin, buildTeamWithRoles, completeTeamTask } from './utils/fixtures';
 
 beforeEach(async () => {
   await resetDatabase();
@@ -109,11 +109,8 @@ describe('GET /api/teams/:id/worklog', () => {
       .expect(201);
     const task2Id = task2Res.body.data.task_id;
 
-    await request(app)
-      .put(`/api/tasks/${task2Id}`)
-      .set(authHeader(owner.token))
-      .send({ status: 'done' })
-      .expect(200);
+    // Sole leader of the team: nobody else could approve, so the self-approval fallback applies.
+    await completeTeamTask(owner.token, owner.token, task2Id);
 
     const res = await getWorklog(owner.token, teamId).expect(200);
     expect(res.body.data.team_summary.tasks.assigned).toBe(2);
@@ -175,7 +172,7 @@ describe('GET /api/teams/:id/worklog', () => {
 
     await request(app).put(`/api/tasks/${t2.body.data.task_id}`).set(authHeader(owner.token)).send({ status: 'in_progress' });
     await request(app).put(`/api/tasks/${t3.body.data.task_id}`).set(authHeader(owner.token)).send({ status: 'review' });
-    await request(app).put(`/api/tasks/${t4.body.data.task_id}`).set(authHeader(owner.token)).send({ status: 'done' });
+    await completeTeamTask(owner.token, owner.token, t4.body.data.task_id);
 
     const res = await getWorklog(owner.token, teamId).expect(200);
     const tasks = res.body.data.team_summary.tasks;
@@ -374,11 +371,7 @@ describe('GET /api/teams/:id/worklog', () => {
       .set(authHeader(owner.token))
       .send({ title: 'Mixed Task' })
       .expect(201);
-    await request(app)
-      .put(`/api/tasks/${mixedTaskRes.body.data.task_id}`)
-      .set(authHeader(owner.token))
-      .send({ status: 'done' })
-      .expect(200);
+    await completeTeamTask(owner.token, owner.token, mixedTaskRes.body.data.task_id);
 
     // 1 Goal
     await request(app)

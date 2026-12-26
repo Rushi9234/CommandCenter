@@ -2,7 +2,7 @@ import request from 'supertest';
 import { app } from './utils/testApp';
 import { pgPool } from '../src/utils/database';
 import { resetDatabase, closeTestPool } from './utils/db';
-import { authHeader, registerAndLogin } from './utils/fixtures';
+import { authHeader, registerAndLogin, completeTeamTask } from './utils/fixtures';
 
 jest.setTimeout(120000);
 
@@ -93,11 +93,8 @@ describe('Classroom & Team Authority Hierarchy (L1–L4 RBAC)', () => {
       .send({ title: 'Build API', priority: 'high' })
       .expect(201);
 
-    await request(app)
-      .put(`/api/tasks/${taskRes.body.data.task_id}`)
-      .set(authHeader(classAdmin.token))
-      .send({ status: 'done' })
-      .expect(200);
+    // The class admin submits; the classroom owner (a parent-classroom leader who is not on this work) approves.
+    await completeTeamTask(classAdmin.token, classOwner.token, taskRes.body.data.task_id);
 
     const l2Res = await request(app)
       .get(`/api/analytics/classes/${classId}`)

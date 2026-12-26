@@ -2,7 +2,7 @@ import request from 'supertest';
 import { app } from '../src/app';
 import { pgPool } from '../src/utils/database';
 import { resetDatabase, closeTestPool } from './utils/db';
-import { authHeader, createTeam, addMember, registerAndLogin, buildTeamWithRoles } from './utils/fixtures';
+import { authHeader, createTeam, addMember, registerAndLogin, buildTeamWithRoles, completeTeamTask } from './utils/fixtures';
 
 beforeEach(async () => {
   await resetDatabase();
@@ -50,7 +50,7 @@ describe('Task #6: Work-State / Progress History Foundation Integration Tests', 
   });
 
   it('2. Task state transitions (status change, completed, reopened) record accurate history', async () => {
-    const { teamId, owner } = await buildTeamWithRoles();
+    const { teamId, owner, admin } = await buildTeamWithRoles();
 
     const projRes = await request(app)
       .post('/api/projects')
@@ -73,12 +73,8 @@ describe('Task #6: Work-State / Progress History Foundation Integration Tests', 
       .send({ status: 'in_progress' })
       .expect(200);
 
-    // Update status to done
-    await request(app)
-      .put(`/api/tasks/${taskId}`)
-      .set(authHeader(owner.token))
-      .send({ status: 'done' })
-      .expect(200);
+    // Complete: the owner submits for review and the team admin (another eligible leader) approves
+    await completeTeamTask(owner.token, admin.token, taskId);
 
     // Reopen task
     await request(app)

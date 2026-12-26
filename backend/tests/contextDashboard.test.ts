@@ -2,7 +2,7 @@ import request from 'supertest';
 import { app } from './utils/testApp';
 import { pgPool } from '../src/utils/database';
 import { resetDatabase, closeTestPool } from './utils/db';
-import { authHeader, createTeam, addMember, registerAndLogin } from './utils/fixtures';
+import { authHeader, createTeam, addMember, registerAndLogin, completeTeamTask } from './utils/fixtures';
 
 beforeEach(async () => {
   await resetDatabase();
@@ -208,7 +208,8 @@ describe('Milestone 51 -- aggregation correctness', () => {
     const projectId = projectRes.body.data.project_id;
     const task1 = await request(app).post(`/api/projects/${projectId}/tasks`).set(authHeader(owner.token)).send({ title: 'Task 1' }).expect(201);
     await request(app).post(`/api/projects/${projectId}/tasks`).set(authHeader(owner.token)).send({ title: 'Task 2' }).expect(201);
-    await request(app).put(`/api/tasks/${task1.body.data.task_id}`).set(authHeader(owner.token)).send({ status: 'done' }).expect(200);
+    // Sole leader of the classroom and its team: the self-approval fallback applies.
+    await completeTeamTask(owner.token, owner.token, task1.body.data.task_id);
 
     const res = await request(app).get(`/api/teams/${classroomId}/context-dashboard`).set(authHeader(owner.token)).expect(200);
     const dashA = res.body.data.teams.find((t: any) => t.team_id === teamA);
