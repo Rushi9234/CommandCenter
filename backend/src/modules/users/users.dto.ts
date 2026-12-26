@@ -13,7 +13,7 @@ export const updateProfileSchema = z.object({
   pronouns: z.string().max(50).nullable().optional(),
   location: z.string().max(100).nullable().optional(),
   is_profile_public: z.boolean().optional(),
-  ui_theme: z.enum(['classic', 'midnight']).optional(),
+  ui_theme: z.enum(['classic', 'midnight', 'modern']).optional(),
 });
 
 export const changePasswordSchema = z.object({

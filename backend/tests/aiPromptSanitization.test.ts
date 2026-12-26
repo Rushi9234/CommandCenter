@@ -100,6 +100,7 @@ describe('AI prompt PII masking -- Phase 3 security audit finding', () => {
         risks: ['Unable to analyze at this time'],
         timeline_estimate: 'Unknown',
         team_size_recommendation: 1,
+        isFallback: true,
       });
     });
 

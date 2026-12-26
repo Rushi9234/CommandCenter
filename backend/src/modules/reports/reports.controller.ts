@@ -5,7 +5,7 @@ import { env } from '../../config/env';
 import { AuthRequest } from '../../middleware/auth';
 import { parsePagination } from '../../common/pagination';
 import { reportsJobsService } from './reports.jobs.service';
-import { verifyQStashSignature } from './reports.qstash';
+import { buildQStashWorkerUrl, verifyQStashSignature } from './reports.qstash';
 import { reportsService } from './reports.service';
 
 const IDEMPOTENCY_KEY_REGEX = /^[A-Za-z0-9._:-]{1,128}$/;
@@ -109,6 +109,7 @@ export const handleQStashWorker = async (req: Request, res: Response) => {
   await verifyQStashSignature({
     signature: req.header('Upstash-Signature'),
     rawBody,
+    url: buildQStashWorkerUrl(),
   });
 
   const jobId = typeof req.body?.jobId === 'string' ? req.body.jobId : undefined;

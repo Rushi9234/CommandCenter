@@ -1,8 +1,11 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import { useAuth } from './useAuth';
+import * as api from '../services/api';
 
 export type UIThemeMode = 'modern' | 'classic';
 
 const STORAGE_KEY = 'cc_ui_theme';
+const STORAGE_KEY_PREFIX = 'cc_ui_theme_';
 
 interface UIThemeContextValue {
   uiTheme: UIThemeMode;
@@ -12,11 +15,19 @@ interface UIThemeContextValue {
 
 const UIThemeContext = createContext<UIThemeContextValue | undefined>(undefined);
 
-function readInitialTheme(): UIThemeMode {
+function isUIThemeMode(value: unknown): value is UIThemeMode {
+  return value === 'classic' || value === 'modern';
+}
+
+function readInitialTheme(userId?: string): UIThemeMode {
   try {
     if (typeof window !== 'undefined' && window.localStorage) {
+      if (userId) {
+        const userSaved = window.localStorage.getItem(`${STORAGE_KEY_PREFIX}${userId}`);
+        if (isUIThemeMode(userSaved)) return userSaved;
+      }
       const saved = window.localStorage.getItem(STORAGE_KEY);
-      if (saved === 'classic' || saved === 'modern') return saved;
+      if (isUIThemeMode(saved)) return saved;
     }
   } catch {
     // Ignore storage access failures in restricted environments
@@ -24,28 +35,77 @@ function readInitialTheme(): UIThemeMode {
   return 'modern';
 }
 
-export function UIThemeProvider({ children }: { children: React.ReactNode }) {
-  const [uiTheme, setUIThemeState] = useState<UIThemeMode>(readInitialTheme);
+function writeCachedTheme(mode: UIThemeMode, userId?: string) {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.setItem(STORAGE_KEY, mode);
+      if (userId) {
+        window.localStorage.setItem(`${STORAGE_KEY_PREFIX}${userId}`, mode);
+      }
+    }
+  } catch {
+    // Ignore storage write failures
+  }
+}
 
+export function UIThemeProvider({ children }: { children: React.ReactNode }) {
+  let auth: { user?: any; updateUser?: (updates: Record<string, any>) => void } | undefined;
+  try {
+    auth = useAuth();
+  } catch {
+    // Allow mounting UIThemeProvider standalone in isolated tests without AuthProvider
+    auth = undefined;
+  }
+
+  const userId = auth?.user?.user_id as string | undefined;
+  const serverTheme = auth?.user?.ui_theme;
+
+  const [uiTheme, setUIThemeState] = useState<UIThemeMode>(() =>
+    isUIThemeMode(serverTheme) ? serverTheme : readInitialTheme(userId)
+  );
+
+  // Sync theme from authenticated user profile when loaded/changed
+  useEffect(() => {
+    if (isUIThemeMode(serverTheme)) {
+      setUIThemeState(serverTheme);
+      writeCachedTheme(serverTheme, userId);
+    }
+  }, [userId, serverTheme]);
+
+  // Apply data-ui attribute and cache locally
   useEffect(() => {
     if (typeof document !== 'undefined') {
       document.documentElement.setAttribute('data-ui', uiTheme);
     }
-    try {
-      if (typeof window !== 'undefined' && window.localStorage) {
-        window.localStorage.setItem(STORAGE_KEY, uiTheme);
-      }
-    } catch {
-      // Ignore storage write failures
+    writeCachedTheme(uiTheme, userId);
+  }, [uiTheme, userId]);
+
+  const persistTheme = (mode: UIThemeMode) => {
+    setUIThemeState(mode);
+    if (typeof document !== 'undefined') {
+      document.documentElement.setAttribute('data-ui', mode);
     }
-  }, [uiTheme]);
+    writeCachedTheme(mode, userId);
+
+    if (userId && typeof api.updateMyProfile === 'function') {
+      void api
+        .updateMyProfile({ ui_theme: mode })
+        .then(() => {
+          auth?.updateUser?.({ ui_theme: mode });
+        })
+        .catch(() => {
+          // Keep local preference working even if backend persistence fails
+        });
+    }
+  };
 
   const setUITheme = (mode: UIThemeMode) => {
-    setUIThemeState(mode);
+    persistTheme(mode);
   };
 
   const toggleUITheme = () => {
-    setUIThemeState((prev) => (prev === 'modern' ? 'classic' : 'modern'));
+    const next: UIThemeMode = uiTheme === 'modern' ? 'classic' : 'modern';
+    persistTheme(next);
   };
 
   return (
@@ -69,18 +129,14 @@ export function useUITheme(): UIThemeContextValue {
         if (typeof document !== 'undefined') {
           document.documentElement.setAttribute('data-ui', mode);
         }
-        try {
-          window.localStorage.setItem(STORAGE_KEY, mode);
-        } catch {}
+        writeCachedTheme(mode);
       },
       toggleUITheme: () => {
         const next = current === 'modern' ? 'classic' : 'modern';
         if (typeof document !== 'undefined') {
           document.documentElement.setAttribute('data-ui', next);
         }
-        try {
-          window.localStorage.setItem(STORAGE_KEY, next);
-        } catch {}
+        writeCachedTheme(next);
       },
     };
   }

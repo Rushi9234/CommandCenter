@@ -269,4 +269,30 @@ describe('Profile Page', () => {
       expect(window.localStorage.getItem('cc_ui_theme')).toBe('modern');
     });
   });
+
+  describe('TwoFactorAuthCard tab visibility (BUG-1)', () => {
+    it('shows TwoFactorAuthCard only on Security & Sessions (and All Settings), not other tabs', async () => {
+      renderProfile();
+      await screen.findByText('user@example.com');
+
+      // Default tab is All Settings -> visible
+      expect(screen.getByTestId('two-factor-auth-section')).toBeInTheDocument();
+
+      // Profile Settings -> hidden
+      fireEvent.click(screen.getByRole('button', { name: 'Profile Settings' }));
+      expect(screen.queryByTestId('two-factor-auth-section')).not.toBeInTheDocument();
+
+      // Connectors & Integrations -> hidden
+      fireEvent.click(screen.getByRole('button', { name: 'Connectors & Integrations' }));
+      expect(screen.queryByTestId('two-factor-auth-section')).not.toBeInTheDocument();
+
+      // Notifications -> hidden
+      fireEvent.click(screen.getByRole('button', { name: 'Notifications' }));
+      expect(screen.queryByTestId('two-factor-auth-section')).not.toBeInTheDocument();
+
+      // Security & Sessions -> visible
+      fireEvent.click(screen.getByRole('button', { name: 'Security & Sessions' }));
+      expect(screen.getByTestId('two-factor-auth-section')).toBeInTheDocument();
+    });
+  });
 });
