@@ -21,7 +21,7 @@ export function InteractiveProgressRing({
   size = 120,
   stroke = 12,
   label = 'Progress',
-  color = '#4F46E5',
+  color = '#4E4380',
 }: ProgressRingProps) {
   const [isHovered, setIsHovered] = useState(false);
   const radius = (size - stroke) / 2;
@@ -43,7 +43,7 @@ export function InteractiveProgressRing({
           cx={size / 2}
           cy={size / 2}
           r={radius}
-          stroke="#E5E7EB"
+          stroke="#E2DDF0"
           strokeWidth={stroke}
           fill="transparent"
         />
@@ -108,10 +108,10 @@ export function InteractiveTaskDonut({ completed, inProgress, pendingReview, tod
   const todoPct = Math.max(0, 100 - completedPct - inProgPct - reviewPct);
 
   const categories = [
-    { key: 'Completed', count: completed, pct: completedPct, color: '#10B981', bgClass: 'bg-emerald-50', textClass: 'text-emerald-900', dotClass: 'bg-emerald-500' },
-    { key: 'In Progress', count: inProgress, pct: inProgPct, color: '#3B82F6', bgClass: 'bg-blue-50', textClass: 'text-blue-900', dotClass: 'bg-blue-500' },
-    { key: 'Pending Review', count: pendingReview, pct: reviewPct, color: '#8B5CF6', bgClass: 'bg-purple-50', textClass: 'text-purple-900', dotClass: 'bg-purple-500' },
-    { key: 'To Do', count: todo, pct: todoPct, color: '#9CA3AF', bgClass: 'bg-gray-100', textClass: 'text-gray-700', dotClass: 'bg-gray-400' },
+    { key: 'Completed', count: completed, pct: completedPct, color: '#28734B', bgClass: 'bg-emerald-50', textClass: 'text-emerald-900', dotClass: 'bg-emerald-500' },
+    { key: 'In Progress', count: inProgress, pct: inProgPct, color: '#5D93C4', bgClass: 'bg-blue-50', textClass: 'text-blue-900', dotClass: 'bg-blue-500' },
+    { key: 'Pending Review', count: pendingReview, pct: reviewPct, color: '#7D6CC2', bgClass: 'bg-purple-50', textClass: 'text-purple-900', dotClass: 'bg-purple-500' },
+    { key: 'To Do', count: todo, pct: todoPct, color: '#9B93B8', bgClass: 'bg-gray-100', textClass: 'text-gray-700', dotClass: 'bg-gray-400' },
   ];
 
   const series = [completed, inProgress, pendingReview, todo];
@@ -127,7 +127,7 @@ export function InteractiveTaskDonut({ completed, inProgress, pendingReview, tod
       },
     },
     labels: ['Completed', 'In Progress', 'Pending Review', 'To Do'],
-    colors: ['#10B981', '#3B82F6', '#8B5CF6', '#9CA3AF'],
+    colors: ['#28734B', '#5D93C4', '#7D6CC2', '#9B93B8'],
     stroke: {
       width: 2,
       colors: ['#FFFFFF'],
@@ -155,14 +155,14 @@ export function InteractiveTaskDonut({ completed, inProgress, pendingReview, tod
               show: true,
               fontSize: '12px',
               fontWeight: 600,
-              color: '#64748B',
+              color: '#61597E',
               offsetY: -4,
             },
             value: {
               show: true,
               fontSize: '24px',
               fontWeight: 900,
-              color: '#0F172A',
+              color: '#3B3552',
               offsetY: 4,
             },
             total: {
@@ -171,7 +171,7 @@ export function InteractiveTaskDonut({ completed, inProgress, pendingReview, tod
               label: 'ACTIVE TASKS',
               fontSize: '10px',
               fontWeight: 700,
-              color: '#64748B',
+              color: '#61597E',
               formatter: () => String(total),
             },
           },
@@ -259,7 +259,7 @@ export function InteractiveWorkTrendChart({ trend }: WorkTrendProps) {
       fontFamily: 'Inter, sans-serif',
       toolbar: { show: false },
     },
-    colors: ['#10B981', '#3B82F6'],
+    colors: ['#28734B', '#5D93C4'],
     dataLabels: { enabled: false },
     stroke: {
       curve: 'smooth',
@@ -275,20 +275,20 @@ export function InteractiveWorkTrendChart({ trend }: WorkTrendProps) {
       },
     },
     grid: {
-      borderColor: '#F1F5F9',
+      borderColor: '#E2DDF0',
       strokeDashArray: 4,
     },
     xaxis: {
       categories,
       labels: {
-        style: { colors: '#64748B', fontSize: '11px', fontWeight: 600 },
+        style: { colors: '#61597E', fontSize: '11px', fontWeight: 600 },
       },
       axisBorder: { show: false },
       axisTicks: { show: false },
     },
     yaxis: {
       labels: {
-        style: { colors: '#64748B', fontSize: '11px', fontWeight: 600 },
+        style: { colors: '#61597E', fontSize: '11px', fontWeight: 600 },
       },
     },
     legend: {

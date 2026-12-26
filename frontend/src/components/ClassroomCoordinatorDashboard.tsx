@@ -757,7 +757,7 @@ export default function ClassroomCoordinatorDashboard({
                 <div
                   key={team.team_id}
                   onClick={() => handleRowClick(team.team_id, team.team_name)}
-                  className="pro-card-hover p-5 border border-gray-200 rounded-xl space-y-4 cursor-pointer hover:border-indigo-400 transition-all"
+                  className="cc-card-3d p-5 space-y-4 cursor-pointer"
                   data-testid={`team-row-${team.team_id}`}
                 >
                   <div className="flex items-start justify-between gap-2">

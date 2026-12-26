@@ -73,6 +73,18 @@ export const GoalDetailView: React.FC<GoalDetailViewProps> = ({ goalId, onClose 
     }
   };
 
+  const handleWithdrawReview = async () => {
+    setActionLoading(true);
+    try {
+      await api.withdrawGoalReview(goalId);
+      await fetchEvidence();
+    } catch (err: any) {
+      alert(err.response?.data?.error || 'Failed to withdraw goal from review');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
   const handleApproveReview = async () => {
     setActionLoading(true);
     try {
@@ -446,6 +458,17 @@ export const GoalDetailView: React.FC<GoalDetailViewProps> = ({ goalId, onClose 
                   🔄 Request Changes
                 </button>
               </>
+            )}
+
+            {goal.status === 'pending_review' && goal.can_withdraw && (
+              <button
+                onClick={handleWithdrawReview}
+                disabled={actionLoading}
+                className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-xs transition-colors disabled:opacity-50"
+                data-testid="withdraw-goal-review-btn"
+              >
+                ↩️ Withdraw from Review
+              </button>
             )}
 
             {goal.team_id && goal.status !== 'completed' && goal.status !== 'pending_review' && goal.creation_status !== 'pending_approval' && goal.creation_status !== 'rejected' && (

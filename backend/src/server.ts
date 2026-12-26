@@ -1,3 +1,5 @@
+process.env.TZ = 'UTC';
+
 import { app, dbMode } from './app';
 import { pgPool } from './utils/database';
 import { env } from './config/env';

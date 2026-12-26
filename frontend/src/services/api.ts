@@ -1,15 +1,9 @@
 import axios from 'axios';
 
-const getApiBaseUrl = () => {
-  if (import.meta.env.VITE_API_URL) {
-    const base = import.meta.env.VITE_API_URL.replace(/\/$/, '');
+export const getApiBaseUrl = (viteApiUrl: string | undefined = import.meta.env.VITE_API_URL): string => {
+  if (viteApiUrl) {
+    const base = viteApiUrl.replace(/\/$/, '');
     return base.endsWith('/api') ? base : `${base}/api`;
-  }
-  if (import.meta.env.PROD) {
-    console.warn(
-      '[CommandCenter] VITE_API_URL environment variable is not defined in production build. Falling back to default: https://commandcenter-backend.vercel.app/api'
-    );
-    return 'https://commandcenter-backend.vercel.app/api';
   }
   return '/api';
 };
@@ -137,13 +131,16 @@ api.interceptors.response.use(
 );
 
 // Auth
-export const getMe = () => api.get('/auth/me');
+export const getMe = (config?: { skipAuthRedirect?: boolean }) => api.get('/auth/me', config);
 
 export const register = (data: { email: string; username: string; fullName: string; password: string }) =>
   api.post('/auth/register', data);
 
 export const login = (data: { email: string; password: string }) =>
   api.post('/auth/login', data);
+
+export const verifyMfaLogin = (mfaChallengeToken: string, code: string) =>
+  api.post('/auth/login/2fa', { mfaChallengeToken, code });
 
 export const verifyEmail = (token: string) =>
   api.post('/auth/verify-email', { token });
@@ -332,7 +329,7 @@ export const deleteProject = (projectId: string) =>
   api.delete(`/projects/${projectId}`);
 
 export const analyzeProject = (data: any) =>
-  api.post('/projects/analyze', data);
+  api.post('/projects/analyze', data, { timeout: 30000 });
 
 export const createTask = (projectId: string, data: any) =>
   api.post(`/projects/${projectId}/tasks`, data);
@@ -354,6 +351,9 @@ export const submitTaskForReview = (taskId: string, notes?: string) =>
 
 export const approveTask = (taskId: string) =>
   api.post(`/tasks/${taskId}/approve`);
+
+export const withdrawTaskFromReview = (taskId: string) =>
+  api.post(`/tasks/${taskId}/withdraw`);
 
 export const requestTaskChanges = (taskId: string, reason: string) =>
   api.post(`/tasks/${taskId}/request-changes`, { reason });
@@ -401,9 +401,6 @@ export const sendAIAssistantMessage = (
 ) => api.post('/ai/assistant', { message, scopeType, scopeId, pageContext });
 
 
-export const generateStandup = (teamId?: string) =>
-  api.get('/logs/standup', { params: { teamId } });
-
 // Goals
 export const createGoal = (data: any) =>
   api.post('/goals', data);
@@ -429,6 +426,9 @@ export const deleteGoal = (goalId: string) =>
 export const submitGoalForReview = (goalId: string, requestedStatus?: string) =>
   api.post(`/goals/${goalId}/submit-review`, requestedStatus ? { requestedStatus } : {});
 
+export const withdrawGoalReview = (goalId: string) =>
+  api.post(`/goals/${goalId}/withdraw`);
+
 export const approveGoal = (goalId: string) =>
   api.post(`/goals/${goalId}/approve`);
 
@@ -440,6 +440,14 @@ export const approveGoalCreation = (goalId: string) =>
 
 export const rejectGoalCreation = (goalId: string) =>
   api.post(`/goals/${goalId}/reject-creation`);
+
+// Approvals inbox: everything the current user may approve (also used by the future Review inbox).
+export const getPendingApprovals = (params?: { limit?: number; offset?: number }) =>
+  api.get('/approvals/pending', { params });
+
+export const getApprovalTaskView = (taskId: string) => api.get(`/approvals/tasks/${taskId}`);
+
+export const getApprovalGoalView = (goalId: string) => api.get(`/approvals/goals/${goalId}`);
 
 // Profile
 export const getMyProfile = () =>
@@ -643,7 +651,10 @@ export const getLivingSummary = (teamId?: string) =>
 export const get2FAStatus = () => api.get('/auth/2fa/status');
 export const setup2FA = () => api.post('/auth/2fa/setup');
 export const verify2FA = (code: string) => api.post('/auth/2fa/verify', { code });
-export const disable2FA = () => api.post('/auth/2fa/disable');
+export const disable2FA = (data: { currentPassword?: string; code: string }) =>
+  api.post('/auth/2fa/disable', data);
+export const regenerate2FARecoveryCodes = (data: { currentPassword?: string; code: string }) =>
+  api.post('/auth/2fa/recovery-codes/regenerate', data);
 export const getConnectorsStatus = () => api.get('/connectors/status');
 
 export default api;

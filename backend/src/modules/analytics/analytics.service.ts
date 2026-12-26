@@ -3,6 +3,12 @@ import { teamsRepository } from '../teams/teams.repository';
 import { usersRepository } from '../users/users.repository';
 import { worklogRepository } from '../worklog/worklog.repository';
 import { NotFoundError, ForbiddenError } from '../../common/errors';
+import {
+  APP_CALENDAR_DATE_SQL,
+  getLocalCalendarDate,
+  istDateFromTimestamptz,
+  timestamptzAtIstDateStart,
+} from '../../common/timezone';
 
 export class AnalyticsService {
   async getUserScopes(userId: string) {
@@ -205,22 +211,17 @@ export class AnalyticsService {
 
     // 7-day trend from work_state_history
     const historyRows = await query<any>(
-      `SELECT TO_CHAR(created_at, 'YYYY-MM-DD') as event_date, event_type, COUNT(*)::int as count
+      `SELECT TO_CHAR(${istDateFromTimestamptz('created_at')}, 'YYYY-MM-DD') as event_date, event_type, COUNT(*)::int as count
        FROM work_state_history
-       WHERE team_id = $1 AND created_at >= CURRENT_DATE - INTERVAL '7 days'
-       GROUP BY TO_CHAR(created_at, 'YYYY-MM-DD'), event_type
+       WHERE team_id = $1 AND created_at >= ${timestamptzAtIstDateStart(`${APP_CALENDAR_DATE_SQL} - 6`)}
+       GROUP BY ${istDateFromTimestamptz('created_at')}, event_type
        ORDER BY event_date ASC`,
       [teamId]
     );
 
     const trendMap: Record<string, { completions: number; updates: number }> = {};
     for (let i = 6; i >= 0; i--) {
-      const d = new Date();
-      d.setDate(d.getDate() - i);
-      const year = d.getFullYear();
-      const month = String(d.getMonth() + 1).padStart(2, '0');
-      const day = String(d.getDate()).padStart(2, '0');
-      const dateStr = `${year}-${month}-${day}`;
+      const dateStr = getLocalCalendarDate(new Date(Date.now() - i * 86400000));
       trendMap[dateStr] = { completions: 0, updates: 0 };
     }
 

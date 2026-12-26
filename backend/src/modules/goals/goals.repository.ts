@@ -350,6 +350,28 @@ export class GoalsRepository {
     return result !== null;
   }
 
+  // APPROVAL-ONLY access for the owner/admin of the PARENT classroom of the goal's team. Deliberately a separate
+  // check (isTeamLeader is not widened): it is used only to view progress/evidence and to approve, return or
+  // reject this one goal. It grants no edit, delete or member-management rights.
+  async isParentClassroomLeader(userId: string, goalId: string): Promise<boolean> {
+    const text = `
+      SELECT g.goal_id FROM goals g
+      INNER JOIN teams t ON t.team_id = g.team_id
+      INNER JOIN team_members pm ON pm.team_id = t.parent_team_id
+      WHERE g.goal_id = $1 AND pm.user_id = $2 AND pm.role IN ('owner', 'admin')
+    `;
+    const result = await queryOne(text, [goalId, userId]);
+    return result !== null;
+  }
+
+  async canApproveGoalAccess(userId: string, goalId: string): Promise<boolean> {
+    return (await this.isTeamLeader(userId, goalId)) || (await this.isParentClassroomLeader(userId, goalId));
+  }
+
+  async canViewGoalForApproval(userId: string, goalId: string): Promise<boolean> {
+    return (await this.canAccessGoal(userId, goalId)) || (await this.isParentClassroomLeader(userId, goalId));
+  }
+
   // Creation-governance: same leadership tier as isTeamLeader (owner/admin)
   // but checked against a teamId directly, since this runs at CREATE time --
   // the goal doesn't exist yet, so there is no goal_id to join through.

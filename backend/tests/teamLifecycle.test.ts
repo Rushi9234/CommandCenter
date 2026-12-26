@@ -80,7 +80,7 @@ describe('BUG-08: Team Ownership Transfer & Team Deletion', () => {
       .expect(200);
   });
 
-  it('allows owner to delete a team cleanly (even with child sub-teams) and blocks non-owners', async () => {
+  it('refuses to delete a team that still has child teams (409), blocks non-owners, and allows deleting it once the children are gone', async () => {
     const owner = await registerAndLogin('del_owner');
     const admin = await registerAndLogin('del_admin');
 
@@ -112,19 +112,30 @@ describe('BUG-08: Team Ownership Transfer & Team Deletion', () => {
       .set(authHeader(admin.token))
       .expect(403);
 
-    // Owner deletes parent team
+    // Even the owner cannot delete a team that still has a child team (it would orphan it)
+    const blockedRes = await request(app)
+      .delete(`/api/teams/${parentTeamId}`)
+      .set(authHeader(owner.token))
+      .expect(409);
+    expect(blockedRes.body.error).toMatch(/child team/i);
+    const stillThere = await testPool.query('SELECT parent_team_id FROM teams WHERE team_id = $1', [childTeamId]);
+    expect(stillThere.rows).toHaveLength(1);
+    expect(stillThere.rows[0].parent_team_id).toBe(parentTeamId);
+
+    // Once the child team is deleted, the owner can delete the parent cleanly
+    await request(app)
+      .delete(`/api/teams/${childTeamId}`)
+      .set(authHeader(owner.token))
+      .expect(200);
     const delRes = await request(app)
       .delete(`/api/teams/${parentTeamId}`)
       .set(authHeader(owner.token))
       .expect(200);
     expect(delRes.body.success).toBe(true);
 
-    // Parent team is gone, child sub-team remains with parent_team_id = NULL
     const parentCheck = await testPool.query('SELECT 1 FROM teams WHERE team_id = $1', [parentTeamId]);
     expect(parentCheck.rows).toHaveLength(0);
-
-    const childCheck = await testPool.query('SELECT parent_team_id FROM teams WHERE team_id = $1', [childTeamId]);
-    expect(childCheck.rows).toHaveLength(1);
-    expect(childCheck.rows[0].parent_team_id).toBeNull();
+    const childCheck = await testPool.query('SELECT 1 FROM teams WHERE team_id = $1', [childTeamId]);
+    expect(childCheck.rows).toHaveLength(0);
   });
 });

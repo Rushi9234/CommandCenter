@@ -43,36 +43,6 @@ describe('Milestone 46 -- GET /teams/search batch-loading regression', () => {
   });
 });
 
-describe('Milestone 46 -- GET /logs/standup batch-loading regression', () => {
-  it('still returns only members who logged today, with the correct log content', async () => {
-    const owner = await registerAndLogin('m46_standup_owner');
-    const memberA = await registerAndLogin('m46_standup_member_a');
-    const memberB = await registerAndLogin('m46_standup_member_b');
-    const teamId = await createTeam(owner.token, `M46_Standup_${Date.now()}`);
-    await addMember(owner.token, teamId, memberA.userId, 'member').expect(200);
-    await addMember(owner.token, teamId, memberB.userId, 'member').expect(200);
-
-    await request(app)
-      .post('/api/logs')
-      .set(authHeader(memberA.token))
-      .send({ entryText: 'Made great progress on the standup batching fix today.' })
-      .expect(201);
-    // memberB and owner submit no log today.
-
-    const res = await request(app).get(`/api/logs/standup?teamId=${teamId}`).set(authHeader(owner.token)).expect(200);
-    expect(res.body.data.logs.length).toBe(1);
-    expect(res.body.data.logs[0].entry_text).toMatch(/standup batching fix/);
-  });
-
-  it('returns an empty logs array cleanly when no member logged today (regression -- no crash on zero results)', async () => {
-    const owner = await registerAndLogin('m46_standup_empty_owner');
-    const teamId = await createTeam(owner.token, `M46_StandupEmpty_${Date.now()}`);
-
-    const res = await request(app).get(`/api/logs/standup?teamId=${teamId}`).set(authHeader(owner.token)).expect(200);
-    expect(res.body.data.logs).toEqual([]);
-  });
-});
-
 describe('Milestone 46 -- blockers N+1 batch-loading regression', () => {
   const createBlocker = (token: string, teamId: string) =>
     request(app).post('/api/blockers').set(authHeader(token)).send({ teamId, title: 'M46 Blocker' });

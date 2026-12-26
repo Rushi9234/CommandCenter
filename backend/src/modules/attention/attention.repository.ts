@@ -1,4 +1,5 @@
 import { query, queryOne } from '../../db/client';
+import { APP_CALENDAR_DATE_SQL } from '../../common/timezone';
 
 export interface RawTeamWorkSignals {
   team_id: string;
@@ -113,7 +114,7 @@ export class AttentionRepository {
       `
       SELECT COUNT(submission_id) AS count
       FROM daily_work_submissions
-      WHERE team_id = $1 AND work_date = CURRENT_DATE
+      WHERE team_id = $1 AND work_date = ${APP_CALENDAR_DATE_SQL}
       `,
       [teamId]
     );
@@ -257,7 +258,7 @@ export class AttentionRepository {
       LEFT JOIN teams tm ON tm.team_id = g.team_id
       WHERE g.created_by = $1
         AND g.status = 'active'
-        AND (g.progress = 0 OR (g.target_date IS NOT NULL AND g.target_date < CURRENT_DATE))
+        AND (g.progress = 0 OR (g.target_date IS NOT NULL AND g.target_date < ${APP_CALENDAR_DATE_SQL}))
       ORDER BY g.created_at DESC
       LIMIT 10
       `,
@@ -403,7 +404,7 @@ export class AttentionRepository {
       FROM goals g
       LEFT JOIN users u ON u.user_id = g.created_by
       WHERE g.team_id = $1 AND g.status = 'active'
-        AND (g.progress = 0 OR (g.target_date IS NOT NULL AND g.target_date < CURRENT_DATE))
+        AND (g.progress = 0 OR (g.target_date IS NOT NULL AND g.target_date < ${APP_CALENDAR_DATE_SQL}))
       ORDER BY g.created_at DESC
       LIMIT 10
       `,

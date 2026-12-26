@@ -38,7 +38,22 @@ export interface AccessTokenPayload {
   // session-invalidation treatment, reusing the same fix rather than a
   // second, subtly different one.
   ecv?: number | null;
+  // Session-family identifier (P0.4 Phase 2): maps to refresh_tokens.family_id.
+  // Optional only for temporary backward compatibility with JWTs issued before
+  // Phase 2 deployed (max 15m cookie / 7d legacy Bearer); all newly issued
+  // access tokens carry sid.
+  sid?: string;
   // Added by jsonwebtoken itself at sign time -- not something callers set.
+  iat?: number;
+  exp?: number;
+}
+
+export interface MfaChallengePayload {
+  userId: string;
+  provider: 'local' | 'google' | 'microsoft';
+  purpose: 'mfa_challenge';
+  pwv?: number | null;
+  ecv?: number | null;
   iat?: number;
   exp?: number;
 }
@@ -46,6 +61,7 @@ export interface AccessTokenPayload {
 export const ACCESS_TOKEN_TTL_SECONDS = 15 * 60; // 15 minutes, for the new cookie-based flow
 export const LEGACY_BEARER_TOKEN_TTL_SECONDS = 7 * 24 * 60 * 60; // 7 days, unchanged -- see auth.service.ts for why
 export const REFRESH_TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
+export const MFA_CHALLENGE_TTL_SECONDS = 5 * 60; // 5 minutes, single-purpose MFA challenge
 
 // Milestone 46: jsonwebtoken already refuses an unsigned/`alg: none`
 // token unless the caller explicitly opts into `algorithms: ['none']`,
@@ -63,7 +79,36 @@ export const signAccessToken = (payload: AccessTokenPayload, expiresInSeconds: n
 };
 
 export const verifyAccessToken = (token: string): AccessTokenPayload => {
-  return jwt.verify(token, env.jwtSecret, { algorithms: [JWT_ALGORITHM] }) as AccessTokenPayload;
+  const decoded = jwt.verify(token, env.jwtSecret, { algorithms: [JWT_ALGORITHM] }) as AccessTokenPayload & { purpose?: string };
+  // Never allow a short-lived MFA challenge token (or any scoped-purpose token) to authenticate normal API routes.
+  if (decoded.purpose) {
+    throw new Error('Invalid access token purpose');
+  }
+  return decoded;
+};
+
+export const signMfaChallengeToken = (payload: Omit<MfaChallengePayload, 'purpose' | 'iat' | 'exp'>): string => {
+  return jwt.sign(
+    { ...payload, purpose: 'mfa_challenge' as const },
+    env.jwtSecret,
+    { expiresIn: MFA_CHALLENGE_TTL_SECONDS, algorithm: JWT_ALGORITHM }
+  );
+};
+
+export const verifyMfaChallengeToken = (token: string): MfaChallengePayload => {
+  const decoded = jwt.verify(token, env.jwtSecret, { algorithms: [JWT_ALGORITHM] }) as MfaChallengePayload;
+  const validVersion = (v: unknown) => v === null || typeof v === 'number';
+  if (
+    !decoded ||
+    decoded.purpose !== 'mfa_challenge' ||
+    !decoded.userId ||
+    !['local', 'google', 'microsoft'].includes(decoded.provider) ||
+    !validVersion(decoded.pwv) ||
+    !validVersion(decoded.ecv)
+  ) {
+    throw new Error('Invalid MFA challenge token');
+  }
+  return decoded;
 };
 
 // Refresh tokens, email-verification tokens, and password-reset tokens are

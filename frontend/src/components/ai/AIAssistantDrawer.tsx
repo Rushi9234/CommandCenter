@@ -275,16 +275,16 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({ isOpen, on
 
   return (
     <div
-      className="fixed top-16 right-4 z-50 pointer-events-auto"
+      className="fixed max-sm:inset-x-2 max-sm:bottom-20 max-sm:top-auto max-sm:!transform-none sm:top-16 sm:right-4 z-[60] sm:z-50 pointer-events-auto"
       style={{
         transform: `translate3d(${position.x}px, ${position.y}px, 0px)`,
-        touchAction: 'none',
+        touchAction: 'auto',
       }}
       data-testid="ai-drawer"
     >
       <div
-        className={`w-full sm:w-[420px] bg-white rounded-2xl shadow-2xl border border-slate-200/90 flex flex-col overflow-hidden transition-all duration-200 ${
-          isMinimized ? 'h-14' : 'h-[calc(100vh-5rem)] max-h-[720px]'
+        className={`w-full sm:w-[420px] bg-white rounded-[24px] sm:rounded-2xl shadow-2xl border border-slate-200/90 flex flex-col overflow-hidden transition-all duration-200 ${
+          isMinimized ? 'h-14' : 'h-[74dvh] sm:h-[calc(100vh-5rem)] max-h-[720px]'
         }`}
       >
         {/* Header (Section 1) */}

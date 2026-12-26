@@ -1,7 +1,13 @@
-import { Pool } from 'pg';
+import { Pool, types } from 'pg';
 import dotenv from 'dotenv';
 import dns from 'dns';
 import { APP_TIMEZONE } from '../common/timezone';
+
+// PostgreSQL TIMESTAMP WITHOUT TIME ZONE columns (OID 1114) are stored in UTC
+// because pgPool sets `options: '-c timezone=UTC'`. Parse them explicitly as
+// UTC rather than letting node-pg interpret them in the Node process's local
+// timezone (which shifts updated_at/expires_at on non-UTC hosts like IST).
+types.setTypeParser(1114, (val: string) => new Date(`${val.replace(' ', 'T')}Z`));
 
 dotenv.config();
 
@@ -88,7 +94,7 @@ const poolMax = process.env.DB_POOL_MAX ? parseInt(process.env.DB_POOL_MAX, 10) 
 
 export const pgPool = new Pool({
   connectionString: process.env.DATABASE_URL || process.env.POSTGRES_URL,
-  options: `-c timezone=${APP_TIMEZONE}`,
+  options: '-c timezone=UTC',
   max: poolMax,
   idleTimeoutMillis: 15000,
   connectionTimeoutMillis: 20000,

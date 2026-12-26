@@ -5,6 +5,7 @@ import { resetDatabase, closeTestPool, testPool } from './utils/db';
 import { buildUser, register, login, extractCookie } from './utils/fixtures';
 import * as emailProviderFactory from '../src/services/email/providers/emailProviderFactory';
 import * as emailService from '../src/services/emailService';
+import { env } from '../src/config/env';
 
 beforeEach(async () => {
   await resetDatabase();
@@ -562,9 +563,19 @@ describe('Phase 2A -- OTP-based Password Reset & Security Hardening', () => {
 });
 
 describe('Single Admin Account Setup & Authorization', () => {
+  const originalAdminEmail = env.adminEmail;
+
+  beforeEach(() => {
+    (env as { adminEmail: string }).adminEmail = 'admin@example.com';
+  });
+
+  afterEach(() => {
+    (env as { adminEmail: string }).adminEmail = originalAdminEmail;
+  });
+
   it('automatically assigns admin role when designated admin email registers', async () => {
     const adminUser = {
-      email: 'rushikedar40@gmail.com',
+      email: 'admin@example.com',
       username: 'rushikedar40',
       fullName: 'Rushi Kedar',
       password: 'AdminPassword123!',
@@ -601,7 +612,7 @@ describe('Single Admin Account Setup & Authorization', () => {
 
   it('allows admin users to access admin ticket queue API', async () => {
     const adminUser = {
-      email: 'rushikedar40@gmail.com',
+      email: 'admin@example.com',
       username: 'admin_queue_user',
       fullName: 'Admin User',
       password: 'AdminPassword123!',

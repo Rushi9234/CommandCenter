@@ -73,3 +73,8 @@ backend/provisionQA.js
 backend/verifyPrivacyMatrix.js
 preview_ui.html
 
+# Playwright CLI output (may contain credentials)
+.playwright-cli/
+
+# isolated test runner output
+backend/test-results-isolated/

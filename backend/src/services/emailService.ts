@@ -247,7 +247,7 @@ export const sendSupportNotificationEmail = async (options: {
     contentType?: string;
   };
 }): Promise<boolean> => {
-  const supportTarget = env.supportEmail?.trim() || 'rushikedar40@gmail.com';
+  const supportTarget = env.supportEmail?.trim() || '';
 
   // Do not attempt outbound delivery to unconfigured or placeholder recipient addresses
   if (!supportTarget || supportTarget.endsWith('@commandcenter.local')) {

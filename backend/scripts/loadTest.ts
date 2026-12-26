@@ -182,7 +182,6 @@ async function runSession(team: { teamId: string; memberTokens: string[] }, sess
   const results: Timing[] = [];
 
   results.push(await timed('GET /teams/my', () => request(app).get('/api/teams/my').set(authHeader(token))));
-  results.push(await timed('GET /logs/standup', () => request(app).get(`/api/logs/standup?teamId=${team.teamId}`).set(authHeader(token))));
   results.push(await timed('GET /teams/:id/blockers', () => request(app).get(`/api/teams/${team.teamId}/blockers`).set(authHeader(token))));
   results.push(await timed('GET /goals/hierarchy', () => request(app).get(`/api/goals/hierarchy?teamId=${team.teamId}`).set(authHeader(token))));
   results.push(await timed('GET /leaderboard', () => request(app).get('/api/leaderboard').set(authHeader(token))));

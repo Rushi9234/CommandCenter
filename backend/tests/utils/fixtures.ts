@@ -109,6 +109,16 @@ export const addMember = (ownerToken: string, teamId: string, userId: string, ro
 // shared by many tests that assert on ordering-sensitive side effects
 // (e.g. joined_at), so only the genuinely order-independent registrations
 // were changed here.
+/**
+ * Completes a TEAM task the way the product requires: the submitter sends it for review and an ELIGIBLE approver (someone
+ * who is not on the work; the sole leader may self-approve only when nobody else could) approves it. Team tasks can no longer
+ * be set to 'done' with a direct edit.
+ */
+export const completeTeamTask = async (submitterToken: string, approverToken: string, taskId: string) => {
+  await request(app).post(`/api/tasks/${taskId}/submit`).set(authHeader(submitterToken)).expect(200);
+  return request(app).post(`/api/tasks/${taskId}/approve`).set(authHeader(approverToken)).expect(200);
+};
+
 export const buildTeamWithRoles = async () => {
   const [owner, admin, manager, member, viewer, nonMember] = await Promise.all([
     registerAndLogin('owner'),

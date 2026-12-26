@@ -1,10 +1,12 @@
 import { goalsRepository } from './goals.repository';
-import { ForbiddenError, BadRequestError } from '../../common/errors';
+import { ForbiddenError, BadRequestError, ConflictError } from '../../common/errors';
 import { notificationsService } from '../notifications/notifications.service';
 import { usersRepository } from '../users/users.repository';
 import { teamsRepository } from '../teams/teams.repository';
 import { createRealtimeEvent, realtimeProvider } from '../../realtime/inMemoryRealtimeProvider';
 import { workStateHistoryService } from '../workStateHistory/workStateHistory.service';
+import { workStateHistoryRepository } from '../workStateHistory/workStateHistory.repository';
+import { decideApproval, goalOwnWorkUserIds } from '../../common/approvalPolicy';
 
 // Milestone 46: used to re-filter the ENTIRE goals array at every node of
 // the tree (children = allGoals.filter(...)) -- O(n) work per node
@@ -181,6 +183,17 @@ export class GoalsService {
       }
     }
 
+    // Anti-bypass: nobody may change who owns / contributes to a team goal while it is waiting for approval, so
+    // a submitter cannot remove themselves from the goal to become an eligible approver.
+    if (updates.owner_id !== undefined || updates.contributors !== undefined) {
+      const locked = await goalsRepository.getGoal(goalId);
+      if (locked?.team_id && (locked.status === 'pending_review' || locked.creation_status === 'pending_approval')) {
+        throw new ConflictError(
+          'Owner and contributors are locked while this goal is awaiting approval. Return it for changes first.'
+        );
+      }
+    }
+
     // Creation governance: a proposal still awaiting (or rejected from)
     // leader approval is not yet an official team goal -- status/progress
     // work on it must wait until it's approved. Title/description edits
@@ -263,7 +276,7 @@ export class GoalsService {
   }
 
   async getGoalEvidence(userId: string, goalId: string) {
-    const canAccess = await goalsRepository.canAccessGoal(userId, goalId);
+    const canAccess = await goalsRepository.canViewGoalForApproval(userId, goalId);
     if (!canAccess) {
       throw new ForbiddenError('Access denied to this goal');
     }
@@ -326,7 +339,7 @@ export class GoalsService {
     });
 
     return {
-      goal,
+      goal: { ...goal, can_withdraw: !!goal.team_id && goal.status === 'pending_review' && goal.submitted_for_review_by === userId },
       linked_tasks: linkedTasks,
       progress_summary: progressSummary,
       evidence,
@@ -356,6 +369,61 @@ export class GoalsService {
   // above -- this class never trusts a caller-supplied role, only what
   // the DB says the caller's team membership actually is.
 
+  /**
+   * Own work for a team goal: creator, owner, contributors, whoever submitted it (now or earlier, via history).
+   */
+  private async collectGoalOwnWork(goal: any): Promise<Set<string>> {
+    let rows: any[] = [];
+    try {
+      rows = await workStateHistoryRepository.getArtifactTimeline({
+        artifactType: 'goal',
+        artifactId: goal.goal_id,
+        limit: 100,
+      });
+    } catch (err) {
+      console.error('[goals] Failed to read goal history for own-work check:', err);
+    }
+    return goalOwnWorkUserIds(goal, rows);
+  }
+
+  /**
+   * Enforces: no self-approval, parent-classroom leaders may approve, self-approval only when nobody else can.
+   * Returns true when the caller is self-approving (caller must record 'self_approved').
+   */
+  private async assertCanDecideGoal(userId: string, goal: any): Promise<boolean> {
+    if (!goal.team_id) return false; // personal goals need no approval
+    const own = await this.collectGoalOwnWork(goal);
+    const decision = await decideApproval(
+      {
+        approverId: userId,
+        teamId: goal.team_id,
+        ownWorkUserIds: own,
+        assignedReviewerId: null,
+        authorityRoles: ['owner', 'admin'],
+      },
+      {
+        getTeam: (id) => teamsRepository.getTeam(id),
+        getTeamMembers: (id) => teamsRepository.getTeamMembers(id),
+      }
+    );
+    if (decision.allowed === false) {
+      throw new ForbiddenError(decision.reason);
+    }
+    return decision.mode === 'self_approved';
+  }
+
+  private async recordGoalSelfApproval(userId: string, goal: any, fromState: Record<string, any>, toState: Record<string, any>) {
+    await workStateHistoryService.recordTransition({
+      team_id: goal.team_id,
+      artifact_type: 'goal',
+      artifact_id: goal.goal_id,
+      event_type: 'self_approved',
+      actor_id: userId,
+      previous_state: fromState,
+      new_state: { ...toState, self_approved: true, reason: 'no_other_eligible_reviewer' },
+    });
+  }
+
   async submitForReview(userId: string, goalId: string, requestedStatus?: string) {
     const goal = await goalsRepository.getGoal(goalId);
     if (!goal) {
@@ -381,6 +449,20 @@ export class GoalsService {
       requested_status: requestedStatus || goal.status,
       submitted_for_review_by: userId,
       submitted_for_review_at: new Date(),
+    });
+
+    await workStateHistoryService.recordTransition({
+      team_id: goal.team_id,
+      artifact_type: 'goal',
+      artifact_id: goalId,
+      event_type: 'submitted_for_review',
+      actor_id: userId,
+      previous_state: { status: goal.status },
+      new_state: {
+        status: 'pending_review',
+        owner_id: goal.owner_id || null,
+        contributors: goal.contributors || [],
+      },
     });
 
     const isCompletionRequest = (requestedStatus || goal.status) === 'completed';
@@ -426,6 +508,8 @@ export class GoalsService {
       throw new BadRequestError('This goal is not currently awaiting review.');
     }
 
+    const selfApproved = await this.assertCanDecideGoal(userId, goal);
+
     const requested = goal.requested_status || 'active';
     const isCompletionRequest = requested === 'completed';
 
@@ -449,6 +533,10 @@ export class GoalsService {
     }
 
     const updated = await goalsRepository.updateGoal(goalId, updates);
+
+    if (selfApproved) {
+      await this.recordGoalSelfApproval(userId, goal, { status: goal.status }, { status: requested });
+    }
 
     if (goal.submitted_for_review_by) {
       await notificationsService.notifyUser(
@@ -483,6 +571,74 @@ export class GoalsService {
     return updated;
   }
 
+  /**
+   * The submitter takes a goal back out of review. It returns to the status it had before submission and has to be
+   * submitted again; while withdrawn it is not pending_review, so nobody can approve it. Owner/contributors stay locked
+   * during review and are not touched. (Goals have no reviewer field, so only withdraw applies to goals.)
+   */
+  async withdrawReview(userId: string, goalId: string) {
+    const goal = await goalsRepository.getGoal(goalId);
+    if (!goal) {
+      throw new BadRequestError('Goal not found');
+    }
+    if (!goal.team_id) {
+      throw new BadRequestError('Only team goals go through review.');
+    }
+    if (goal.submitted_for_review_by !== userId) {
+      throw new ForbiddenError('Only the person who submitted this goal for review can withdraw it.');
+    }
+    if (goal.status !== 'pending_review') {
+      throw new BadRequestError('This goal is not currently awaiting review.');
+    }
+
+    let previousStatus = 'active';
+    try {
+      const rows: any[] = await workStateHistoryRepository.getArtifactTimeline({
+        artifactType: 'goal',
+        artifactId: goalId,
+        limit: 100,
+      });
+      let bestAt = -1;
+      for (const r of rows || []) {
+        const prev = r.previous_state?.status;
+        if (r.event_type === 'submitted_for_review' && prev && prev !== 'pending_review' && prev !== 'completed') {
+          const at = new Date(r.created_at || 0).getTime();
+          if (at >= bestAt) {
+            bestAt = at;
+            previousStatus = prev;
+          }
+        }
+      }
+    } catch (err) {
+      console.error('[goals] Failed to read goal history for withdraw:', err);
+    }
+
+    const updated = await goalsRepository.updateGoal(goalId, {
+      status: previousStatus,
+      requested_status: null,
+      submitted_for_review_by: null,
+      submitted_for_review_at: null,
+    });
+
+    await workStateHistoryService.recordTransition({
+      team_id: goal.team_id,
+      artifact_type: 'goal',
+      artifact_id: goalId,
+      event_type: 'review_withdrawn',
+      actor_id: userId,
+      previous_state: { status: 'pending_review' },
+      new_state: { status: previousStatus, withdrawn: true },
+    });
+
+    try {
+      realtimeProvider.publish(createRealtimeEvent('goal.returned', { teamId: goal.team_id }));
+    } catch {
+      // Fire-and-forget: don't block on realtime publishing
+    }
+
+    return updated;
+  }
+
   async returnGoal(userId: string, goalId: string, targetStatus?: string) {
     const goal = await goalsRepository.getGoal(goalId);
     if (!goal) {
@@ -491,6 +647,8 @@ export class GoalsService {
     if (goal.status !== 'pending_review') {
       throw new BadRequestError('This goal is not currently awaiting review.');
     }
+
+    await this.assertCanDecideGoal(userId, goal);
 
     const updated = await goalsRepository.updateGoal(goalId, {
       status: targetStatus || 'active',
@@ -542,11 +700,17 @@ export class GoalsService {
       throw new BadRequestError('This goal is not currently awaiting creation approval.');
     }
 
+    const selfApproved = await this.assertCanDecideGoal(userId, goal);
+
     const updated = await goalsRepository.updateGoal(goalId, {
       creation_status: null,
       creation_reviewed_by: userId,
       creation_reviewed_at: new Date(),
     });
+
+    if (selfApproved) {
+      await this.recordGoalSelfApproval(userId, goal, { creation_status: 'pending_approval' }, { creation_status: null });
+    }
 
     await notificationsService.notifyUser({
       recipientUserId: goal.created_by,
@@ -575,6 +739,8 @@ export class GoalsService {
     if (goal.creation_status !== 'pending_approval') {
       throw new BadRequestError('This goal is not currently awaiting creation approval.');
     }
+
+    await this.assertCanDecideGoal(userId, goal);
 
     const updated = await goalsRepository.updateGoal(goalId, {
       creation_status: 'rejected',

@@ -26,7 +26,6 @@ router.get('/logs/my', authenticate, validate(getMyLogsQuerySchema, 'query'), as
 // with chat's or analyze's.
 router.get('/logs/suggestions', authenticate, getRateLimitProvider().createApiLimiter(), asyncHandler(logsController.getSuggestions));
 router.get('/logs/insights', authenticate, getRateLimitProvider().createApiLimiter(), asyncHandler(logsController.getInsights));
-router.get('/logs/standup', authenticate, getRateLimitProvider().createApiLimiter(), asyncHandler(logsController.getStandup));
 
 // Milestone 6: ownership check moved out of logs.service.ts into
 // requireAccess + canWriteLog, matching the canWriteX pattern from Milestone 5.

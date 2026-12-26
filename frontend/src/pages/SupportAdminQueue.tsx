@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import * as api from '../services/api';
 import TicketDetailDrawer from '../components/TicketDetailDrawer';
 
@@ -139,75 +139,86 @@ export default function SupportAdminQueue() {
   };
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-slate-200 pb-4">
+    <div className="px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6 max-w-clean mx-auto space-y-5 sm:space-y-6">
+      {/* Header Banner */}
+      <div className="rounded-xl bg-[#1F1D2B] p-6 text-white shadow-clean-raised flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="text-xs font-semibold text-blue-600 uppercase tracking-wider mb-1">
+          <div className="text-xs font-semibold text-[#F3D98E] uppercase tracking-wider mb-1">
             Admin / Support Queue
           </div>
-          <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">Support Tickets</h1>
-          <p className="text-xs text-slate-600 mt-1">
+          <h1 className="text-[28px] font-semibold text-white tracking-tight leading-tight">Support Tickets</h1>
+          <p className="text-sm text-slate-300 mt-1">
             Manage user feedback, issue reports, and support requests across the platform.
           </p>
         </div>
+        <img src="/illustrations/sos-support.png" alt="Support Queue" className="hidden sm:block w-24 h-24 object-contain shrink-0" />
+      </div>
+
+      {/* Admin SubTabs */}
+      <div className="cc-subtabs">
+        <Link to="/admin/dashboard" className="cc-subtab">
+          Platform Overview
+        </Link>
+        <Link to="/admin/tickets" className="cc-subtab cc-subtab-active">
+          Support Queue
+        </Link>
       </div>
 
       {/* Filter Tabs Toolbar */}
-      <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4 bg-white p-3 rounded-xl border border-slate-200 shadow-2xs">
-        <div className="flex flex-wrap items-center gap-1">
+      <div className="cc-card-clean flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4 p-4">
+        <div className="flex flex-wrap items-center gap-1.5">
           <button
             onClick={() => setStatusFilter('all')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-              statusFilter === 'all' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-100'
+            className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors ${
+              statusFilter === 'all' ? 'bg-[#1F1D2B] text-white' : 'text-[#5A5373] hover:bg-[#F7F9FC]'
             }`}
           >
             All ({totalCount})
           </button>
           <button
             onClick={() => setStatusFilter('submitted')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-              statusFilter === 'submitted' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-100'
+            className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors ${
+              statusFilter === 'submitted' ? 'bg-[#2E5B84] text-white' : 'text-[#5A5373] hover:bg-[#E6F2FC]'
             }`}
           >
             New
           </button>
           <button
             onClick={() => setStatusFilter('in_progress')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-              statusFilter === 'in_progress' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-100'
+            className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors ${
+              statusFilter === 'in_progress' ? 'bg-[#2E5B84] text-white' : 'text-[#5A5373] hover:bg-[#E6F2FC]'
             }`}
           >
             In Progress
           </button>
           <button
             onClick={() => setStatusFilter('waiting_for_user')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-              statusFilter === 'waiting_for_user' ? 'bg-amber-600 text-white' : 'text-slate-600 hover:bg-slate-100'
+            className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors ${
+              statusFilter === 'waiting_for_user' ? 'bg-[#9A6010] text-white' : 'text-[#5A5373] hover:bg-[#FEF6DF]'
             }`}
           >
             Waiting for User
           </button>
           <button
             onClick={() => setStatusFilter('resolved')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-              statusFilter === 'resolved' ? 'bg-emerald-600 text-white' : 'text-slate-600 hover:bg-slate-100'
+            className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors ${
+              statusFilter === 'resolved' ? 'bg-[#28734B] text-white' : 'text-[#5A5373] hover:bg-[#EAF7EE]'
             }`}
           >
             Resolved
           </button>
           <button
             onClick={() => setStatusFilter('reopened')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-              statusFilter === 'reopened' ? 'bg-purple-600 text-white' : 'text-slate-600 hover:bg-slate-100'
+            className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors ${
+              statusFilter === 'reopened' ? 'bg-[#4E4380] text-white' : 'text-[#5A5373] hover:bg-[#F2EEFC]'
             }`}
           >
             Reopened
           </button>
           <button
             onClick={() => setStatusFilter('closed')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-              statusFilter === 'closed' ? 'bg-slate-700 text-white' : 'text-slate-600 hover:bg-slate-100'
+            className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors ${
+              statusFilter === 'closed' ? 'bg-[#3B3552] text-white' : 'text-[#5A5373] hover:bg-[#F7F9FC]'
             }`}
           >
             Closed
@@ -265,10 +276,10 @@ export default function SupportAdminQueue() {
           ))}
         </div>
       ) : tickets.length === 0 ? (
-        <div className="text-center py-12 bg-white rounded-2xl border border-slate-200 p-8 space-y-3">
-          <div className="text-4xl">📥</div>
-          <h3 className="text-lg font-bold text-slate-900">No support tickets found</h3>
-          <p className="text-xs text-slate-500">There are no tickets matching the current filter parameters.</p>
+        <div className="cc-card-clean text-center py-12 p-8 space-y-3">
+          <img src="/illustrations/empty-tasks.png" alt="No tickets" className="w-28 h-28 object-contain mx-auto" />
+          <h3 className="text-[20px] font-semibold text-[#3B3552]">No support tickets found</h3>
+          <p className="text-sm text-[#5A5373]">There are no tickets matching the current filter parameters.</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -278,10 +289,10 @@ export default function SupportAdminQueue() {
               <div
                 key={ticket.reference_id}
                 onClick={() => handleOpenTicket(ticket.reference_id)}
-                className={`p-4 rounded-xl border transition-all cursor-pointer space-y-2.5 ${
+                className={`cc-card-clean p-4 cursor-pointer space-y-2.5 ${
                   selectedRefId === ticket.reference_id
-                    ? 'bg-blue-50/70 border-blue-500 shadow-sm'
-                    : 'bg-white border-slate-200 hover:border-slate-300'
+                    ? 'border-2 border-[#75AEE0] bg-[#E6F2FC]/40'
+                    : ''
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
@@ -305,7 +316,7 @@ export default function SupportAdminQueue() {
           </div>
 
           {/* Ticket Details Panel / Drawer Trigger */}
-          <div className="lg:col-span-2 bg-white border border-slate-200 rounded-xl p-6 shadow-2xs flex flex-col justify-between">
+          <div className="lg:col-span-2 cc-card-clean p-6 flex flex-col justify-between">
             {selectedRefId ? (
               <div>
                 <div className="flex items-center justify-between pb-4 border-b border-slate-200">

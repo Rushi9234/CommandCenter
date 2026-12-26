@@ -1,4 +1,5 @@
 import { query } from '../../db/client';
+import { APP_CALENDAR_DATE_SQL, APP_TIMEZONE } from '../../common/timezone';
 
 // Leaderboard period filter: 'all' preserves the original, unfiltered
 // aggregate exactly (verified byte-for-byte equivalent to the pre-period
@@ -60,12 +61,14 @@ export interface LeaderboardAggregateRow {
 // is applied separately (tasks.completed_at, not daily_logs.created_at).
 // gapped_dates/streaks deliberately read from the UNFILTERED daily_logs --
 // see the LeaderboardPeriod comment above for why streak is never windowed.
+const SAFE_TZ = /^[A-Za-z_\/+-]+$/.test(APP_TIMEZONE) ? APP_TIMEZONE : 'Asia/Kolkata';
+
 const AGGREGATE_QUERY = `
   WITH period_bounds AS (
     SELECT CASE $1::text
-      WHEN 'today' THEN date_trunc('day', CURRENT_TIMESTAMP)
-      WHEN 'week' THEN date_trunc('week', CURRENT_TIMESTAMP)
-      WHEN 'month' THEN date_trunc('month', CURRENT_TIMESTAMP)
+      WHEN 'today' THEN (date_trunc('day', CURRENT_TIMESTAMP AT TIME ZONE '${SAFE_TZ}') AT TIME ZONE '${SAFE_TZ}' AT TIME ZONE 'UTC')
+      WHEN 'week' THEN (date_trunc('week', CURRENT_TIMESTAMP AT TIME ZONE '${SAFE_TZ}') AT TIME ZONE '${SAFE_TZ}' AT TIME ZONE 'UTC')
+      WHEN 'month' THEN (date_trunc('month', CURRENT_TIMESTAMP AT TIME ZONE '${SAFE_TZ}') AT TIME ZONE '${SAFE_TZ}' AT TIME ZONE 'UTC')
       ELSE NULL
     END AS period_start
   ),
@@ -110,7 +113,7 @@ const AGGREGATE_QUERY = `
   distinct_dates AS (
     SELECT DISTINCT user_id, log_date
     FROM daily_logs
-    WHERE log_date <= CURRENT_DATE
+    WHERE log_date <= ${APP_CALENDAR_DATE_SQL}
   ),
   ranked_dates AS (
     SELECT
@@ -123,7 +126,7 @@ const AGGREGATE_QUERY = `
   streaks AS (
     SELECT user_id, COUNT(*) AS streak
     FROM ranked_dates
-    WHERE latest_log_date >= CURRENT_DATE - 1
+    WHERE latest_log_date >= ${APP_CALENDAR_DATE_SQL} - 1
       AND latest_log_date - log_date = rn - 1
     GROUP BY user_id
   )
@@ -201,6 +204,33 @@ export class LeaderboardRepository {
     `;
 
     await query(text, params);
+  }
+
+  /**
+   * User ids the viewer may see on the leaderboard: themselves plus everyone who shares a team or classroom with
+   * them. Related teams = the viewer's teams, their parent classrooms, child teams, and sibling teams under the
+   * same classroom. Computed per request and never cached (the cached aggregate rows stay global).
+   */
+  async getVisibleUserIds(viewerId: string): Promise<Set<string>> {
+    const rows = await query<{ user_id: string }>(
+      `WITH mine AS (
+         SELECT team_id FROM team_members WHERE user_id = $1
+       ),
+       related AS (
+         SELECT team_id FROM mine
+         UNION SELECT t.parent_team_id FROM teams t JOIN mine m ON m.team_id = t.team_id WHERE t.parent_team_id IS NOT NULL
+         UNION SELECT t.team_id FROM teams t JOIN mine m ON m.team_id = t.parent_team_id
+         UNION SELECT s.team_id FROM teams s
+               JOIN teams me ON me.parent_team_id = s.parent_team_id
+               JOIN mine m ON m.team_id = me.team_id
+               WHERE s.parent_team_id IS NOT NULL
+       )
+       SELECT DISTINCT user_id FROM team_members WHERE team_id IN (SELECT team_id FROM related)`,
+      [viewerId]
+    );
+    const ids = new Set<string>(rows.map((r) => r.user_id));
+    ids.add(viewerId);
+    return ids;
   }
 }
 

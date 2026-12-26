@@ -4,6 +4,7 @@ import { pgPool } from '../src/utils/database';
 import { resetDatabase, closeTestPool } from './utils/db';
 import { authHeader } from './utils/fixtures';
 import { signAccessToken } from '../src/modules/auth/jwt';
+import { APP_CALENDAR_DATE_SQL } from '../src/common/timezone';
 import crypto from 'crypto';
 
 async function createTestUser(roleName: string = 'member') {
@@ -176,7 +177,7 @@ describe('Target #5 — Explainable Attention & Work Signals Integration Suite',
 
   // 4. Reopened Work Signal
   it('4. REOPENED_WORK_FLAPPING signal is generated when task is reopened from done', async () => {
-    const { teamId, owner } = await buildTeamFixture();
+    const { teamId, owner, admin } = await buildTeamFixture();
 
     const projRes = await request(app)
       .post('/api/projects')
@@ -191,7 +192,9 @@ describe('Target #5 — Explainable Attention & Work Signals Integration Suite',
         .expect(201)
     ).body.data.task_id;
 
-    await request(app).put(`/api/tasks/${taskId}`).set(authHeader(owner.token)).send({ status: 'done' }).expect(200);
+    await request(app).put(`/api/tasks/${taskId}`).set(authHeader(owner.token)).send({ status: 'review' }).expect(200);
+    // Team tasks reach done only via approval (approved by the team admin, a different leader than the submitter).
+    await request(app).post(`/api/tasks/${taskId}/approve`).set(authHeader(admin.token)).expect(200);
     await request(app).put(`/api/tasks/${taskId}`).set(authHeader(owner.token)).send({ status: 'in_progress' }).expect(200);
 
     const res = await request(app)
@@ -407,7 +410,7 @@ describe('Target #5 — Explainable Attention & Work Signals Integration Suite',
     // Submit daily work today directly into DB
     await pgPool.query(
       `INSERT INTO daily_work_submissions (submission_id, team_id, user_id, work_date, confirmed_summary)
-       VALUES (gen_random_uuid(), $1, $2, CURRENT_DATE, 'Submitted today')`,
+       VALUES (gen_random_uuid(), $1, $2, ${APP_CALENDAR_DATE_SQL}, 'Submitted today')`,
       [teamId, owner.userId]
     );
 

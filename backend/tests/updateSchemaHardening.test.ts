@@ -271,9 +271,11 @@ describe('Milestone 35 -- PUT /tasks/:taskId hardened update schema', () => {
   });
 
   it('sets completed_at when marked done, and clears it on reopen', async () => {
-    const { owner, taskId } = await setupProjectWithTask();
+    const { owner, taskId, admin } = await setupProjectWithTask();
 
-    await request(app).put(`/api/tasks/${taskId}`).set(authHeader(owner.token)).send({ status: 'done' }).expect(200);
+    await request(app).put(`/api/tasks/${taskId}`).set(authHeader(owner.token)).send({ status: 'review' }).expect(200);
+    // Team tasks reach done only via approval (approved by the team admin, a different leader than the submitter).
+    await request(app).post(`/api/tasks/${taskId}/approve`).set(authHeader(admin.token)).expect(200);
     expect((await getTaskRow(taskId)).completed_at).not.toBeNull();
 
     await request(app).put(`/api/tasks/${taskId}`).set(authHeader(owner.token)).send({ status: 'todo' }).expect(200);

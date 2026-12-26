@@ -176,7 +176,7 @@ describe('Target #4 — Human-Readable Work Activity Timeline Suite', () => {
 
   // 4. Correct chronological ordering (created_at DESC, history_id DESC)
   it('4. Timeline orders events strictly by created_at DESC, history_id DESC', async () => {
-    const { teamId, owner } = await buildTeamFixture();
+    const { teamId, owner, admin } = await buildTeamFixture();
 
     const projRes = await request(app)
       .post('/api/projects')
@@ -193,7 +193,9 @@ describe('Target #4 — Human-Readable Work Activity Timeline Suite', () => {
 
     await request(app).put(`/api/tasks/${taskId}`).set(authHeader(owner.token)).send({ status: 'in_progress' }).expect(200);
     await request(app).put(`/api/tasks/${taskId}`).set(authHeader(owner.token)).send({ status: 'review' }).expect(200);
-    await request(app).put(`/api/tasks/${taskId}`).set(authHeader(owner.token)).send({ status: 'done' }).expect(200);
+    await request(app).put(`/api/tasks/${taskId}`).set(authHeader(owner.token)).send({ status: 'review' }).expect(200);
+    // Team tasks reach done only via approval (approved by the team admin, a different leader than the submitter).
+    await request(app).post(`/api/tasks/${taskId}/approve`).set(authHeader(admin.token)).expect(200);
 
     const timelineRes = await request(app)
       .get(`/api/timeline/task/${taskId}`)
@@ -246,7 +248,7 @@ describe('Target #4 — Human-Readable Work Activity Timeline Suite', () => {
 
   // 6. Cursor pagination
   it('6. Cursor pagination bounds output and returns next_cursor', async () => {
-    const { teamId, owner } = await buildTeamFixture();
+    const { teamId, owner, admin } = await buildTeamFixture();
 
     const projRes = await request(app)
       .post('/api/projects')
@@ -261,14 +263,16 @@ describe('Target #4 — Human-Readable Work Activity Timeline Suite', () => {
         .expect(201)
     ).body.data.task_id;
 
-    const statuses = ['in_progress', 'review', 'in_progress', 'review', 'done'];
-    for (let i = 0; i < 5; i++) {
+    const statuses = ['in_progress', 'review', 'in_progress', 'review'];
+    for (let i = 0; i < 4; i++) {
       await request(app)
         .put(`/api/tasks/${taskId}`)
         .set(authHeader(owner.token))
         .send({ status: statuses[i] })
         .expect(200);
     }
+    // The fifth transition (done) now happens through approval, not a direct edit.
+    await request(app).post(`/api/tasks/${taskId}/approve`).set(authHeader(admin.token)).expect(200);
 
     const page1 = await request(app)
       .get(`/api/timeline/task/${taskId}?limit=2`)
@@ -537,7 +541,7 @@ describe('Target #4 — Human-Readable Work Activity Timeline Suite', () => {
 
   // 15. DB → API data correctness
   it('15. Complete DB -> API data correctness trace for Task timeline', async () => {
-    const { teamId, owner } = await buildTeamFixture();
+    const { teamId, owner, admin } = await buildTeamFixture();
 
     const projRes = await request(app)
       .post('/api/projects')
@@ -555,8 +559,10 @@ describe('Target #4 — Human-Readable Work Activity Timeline Suite', () => {
     await request(app)
       .put(`/api/tasks/${taskId}`)
       .set(authHeader(owner.token))
-      .send({ status: 'done' })
+      .send({ status: 'review' })
       .expect(200);
+    // Team tasks reach done only via approval (approved by the team admin, a different leader than the submitter).
+    await request(app).post(`/api/tasks/${taskId}/approve`).set(authHeader(admin.token)).expect(200);
 
     const timelineRes = await request(app)
       .get(`/api/timeline/task/${taskId}`)
@@ -568,7 +574,8 @@ describe('Target #4 — Human-Readable Work Activity Timeline Suite', () => {
     const completed = events.find((e: any) => e.event_type === 'completed');
     expect(completed).toBeDefined();
     expect(completed.artifact_id).toBe(taskId);
-    expect(completed.actor.full_name).toBe('Test owner');
+    // The completion event is recorded for whoever approved it (the team admin), not the submitter.
+    expect(completed.actor.full_name).toBe('Test admin');
     expect(completed.change_summary.status.to).toBe('Done');
   });
 });

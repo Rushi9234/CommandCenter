@@ -39,8 +39,8 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 via-white to-indigo-50 p-4">
-          <div className="pro-card p-8 shadow-xl w-full max-w-md text-center">
+        <div className="min-h-screen flex items-center justify-center bg-[var(--canvas-bg)] p-4">
+          <div className="cc-card p-8 shadow-md w-full max-w-md text-center">
             <h1 className="text-2xl font-bold text-gray-900 mb-3">Something went wrong</h1>
             <p className="alert alert-error mb-6 text-sm">
               An unexpected error occurred and this part of the app couldn't continue. Reloading the page usually fixes this.

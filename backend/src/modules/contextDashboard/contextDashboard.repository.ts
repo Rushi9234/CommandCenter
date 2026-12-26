@@ -1,4 +1,5 @@
 import { query } from '../../db/client';
+import { APP_CALENDAR_DATE_SQL, utcTimestampAtIstDateStart } from '../../common/timezone';
 
 export interface TaskProgressItem {
   total: number;
@@ -45,7 +46,7 @@ export class ContextDashboardRepository {
   async getTeamsWithTodaysSubmission(teamIds: string[]): Promise<Set<string>> {
     if (teamIds.length === 0) return new Set();
     const rows = await query<{ team_id: string }>(
-      'SELECT DISTINCT team_id FROM daily_work_submissions WHERE team_id = ANY($1) AND work_date = CURRENT_DATE',
+      `SELECT DISTINCT team_id FROM daily_work_submissions WHERE team_id = ANY($1) AND work_date = ${APP_CALENDAR_DATE_SQL}`,
       [teamIds]
     );
     return new Set(rows.map((r) => r.team_id));
@@ -109,7 +110,7 @@ export class ContextDashboardRepository {
         COUNT(*) FILTER (WHERE t.status = 'in_progress') AS in_progress,
         COUNT(*) FILTER (WHERE t.status = 'review') AS review,
         COUNT(*) FILTER (WHERE t.status = 'todo' OR t.status IS NULL) AS todo,
-        COUNT(*) FILTER (WHERE t.status = 'done' AND (t.completed_at >= CURRENT_DATE - INTERVAL '7 days' OR (t.completed_at IS NULL AND t.updated_at >= CURRENT_DATE - INTERVAL '7 days'))) AS completed_recent
+        COUNT(*) FILTER (WHERE t.status = 'done' AND (t.completed_at >= ${utcTimestampAtIstDateStart(`${APP_CALENDAR_DATE_SQL} - 7`)} OR (t.completed_at IS NULL AND t.updated_at >= ${utcTimestampAtIstDateStart(`${APP_CALENDAR_DATE_SQL} - 7`)}))) AS completed_recent
        FROM projects p
        INNER JOIN tasks t ON t.project_id = p.project_id
        WHERE p.team_id = ANY($1)

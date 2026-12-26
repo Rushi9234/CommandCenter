@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import GoalDetailView from './GoalDetailView';
 import * as api from '../services/api';
@@ -96,5 +96,32 @@ describe('GoalDetailView Component', () => {
     });
 
     expect(screen.getByText('Access denied to this goal')).toBeDefined();
+  });
+
+  const pendingEvidence = (goalOver: any) => ({
+    data: {
+      data: {
+        goal: { goal_id: 'goal-1', title: 'Ship v1', status: 'pending_review', team_id: 'team-1', progress: 40, ...goalOver },
+        linked_tasks: [],
+        evidence: [],
+        progress_summary: { progress: 40, completed: 0, total: 0, pending_review: 0, mode: 'manual' },
+      },
+    },
+  });
+
+  it('3. Shows "Withdraw from Review" only to the submitter, and it calls the withdraw endpoint', async () => {
+    mockGetGoalEvidence.mockResolvedValue(pendingEvidence({ can_withdraw: true, my_team_role: 'member' }) as any);
+    const withdraw = vi.spyOn(api, 'withdrawGoalReview').mockResolvedValue({ data: { success: true } } as any);
+    render(<GoalDetailView goalId="goal-1" onClose={() => {}} />);
+    const btn = await screen.findByTestId('withdraw-goal-review-btn');
+    fireEvent.click(btn);
+    await waitFor(() => expect(withdraw).toHaveBeenCalledWith('goal-1'));
+  });
+
+  it('4. Hides the withdraw button for everyone who did not submit the goal (including leaders)', async () => {
+    mockGetGoalEvidence.mockResolvedValue(pendingEvidence({ can_withdraw: false, my_team_role: 'owner' }) as any);
+    render(<GoalDetailView goalId="goal-1" onClose={() => {}} />);
+    await screen.findByTestId('approve-goal-review-btn');
+    expect(screen.queryByTestId('withdraw-goal-review-btn')).toBeNull();
   });
 });

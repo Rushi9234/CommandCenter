@@ -79,6 +79,11 @@ export const approveTask = async (req: AuthRequest, res: Response) => {
   ok(res, task, 'Task approved');
 };
 
+export const withdrawTaskFromReview = async (req: AuthRequest, res: Response) => {
+  const task = await projectsService.withdrawTaskFromReview(req.params.taskId, req.user!.userId);
+  ok(res, task, 'Task withdrawn from review');
+};
+
 export const requestTaskChanges = async (req: AuthRequest, res: Response) => {
   const task = await projectsService.requestTaskChanges(req.params.taskId, req.user!.userId, req.body.reason);
   ok(res, task, 'Changes requested');

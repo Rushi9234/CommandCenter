@@ -2,7 +2,7 @@ import request from 'supertest';
 import { app } from '../src/app';
 import { pgPool } from '../src/utils/database';
 import { resetDatabase, closeTestPool } from './utils/db';
-import { authHeader, buildTeamWithRoles } from './utils/fixtures';
+import { authHeader, buildTeamWithRoles, completeTeamTask } from './utils/fixtures';
 
 beforeEach(async () => {
   await resetDatabase();
@@ -122,7 +122,7 @@ describe('Task #7: Explainable Attention & Risk Intelligence Integration Tests',
   });
 
   it('5. Task reopening transition history triggers explainable reason', async () => {
-    const { teamId, owner } = await buildTeamWithRoles();
+    const { teamId, owner, admin } = await buildTeamWithRoles();
 
     const projRes = await request(app)
       .post('/api/projects')
@@ -137,12 +137,8 @@ describe('Task #7: Explainable Attention & Risk Intelligence Integration Tests',
       .expect(201);
     const taskId = taskRes.body.data.task_id;
 
-    // Move to done
-    await request(app)
-      .put(`/api/tasks/${taskId}`)
-      .set(authHeader(owner.token))
-      .send({ status: 'done' })
-      .expect(200);
+    // Move to done: the owner submits for review and the team admin (another eligible leader) approves
+    await completeTeamTask(owner.token, admin.token, taskId);
 
     // Reopen task back to in_progress
     await request(app)

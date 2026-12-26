@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
+import { useToast } from '../hooks/useToast';
 import * as api from '../services/api';
 import { useRealtime, type RealtimeEvent } from '../hooks/useRealtime';
 import pulseService, { PulseItem } from '../services/pulseService';
@@ -10,12 +11,13 @@ import MemberDetailView from '../components/MemberDetailView';
 import AssignWorkModal from '../components/AssignWorkModal';
 import AIAssistantDrawer from '../components/ai/AIAssistantDrawer';
 import CompactCalendarWidget from '../components/CompactCalendarWidget';
-import { useUITheme } from '../context/UIThemeContext';
-import DonutChart from '../components/charts/DonutChart';
-import BarChart from '../components/charts/BarChart';
-import LineChart from '../components/charts/LineChart';
+import { useUITheme } from '../hooks/useUITheme';
 import LivingCommandCenterPanel from '../components/LivingCommandCenterPanel';
-
+import AttentionActionCenter from '../components/AttentionActionCenter';
+import WorkPulseFeed from '../components/WorkPulseFeed';
+import PendingApprovalsCard from '../components/PendingApprovalsCard';
+import { InteractiveTaskDonut } from '../components/charts/InteractiveCharts';
+import { KpiCard, PageHeader, SubTabs, EmptyStateCard } from '../components/common/DesignSystem';
 
 export interface ClassOverviewCardData {
   class_id: string;
@@ -31,77 +33,34 @@ export interface ClassOverviewCardData {
   badge_class: string;
 }
 
-// Inline SVG Icon Helpers matching project design system
-const SVGFileText = ({ className = "w-5 h-5" }: { className?: string }) => (
-  <svg className={className} fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+type OverviewSubtab = 'action-center' | 'pulse' | 'analytics';
+
+const SVGFileText = ({ className = 'w-4 h-4' }: { className?: string }) => (
+  <svg className={className} fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24">
     <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
   </svg>
 );
 
-const SVGUsers = ({ className = "w-5 h-5" }: { className?: string }) => (
-  <svg className={className} fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-    <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+const SVGUsers = ({ className = 'w-4 h-4' }: { className?: string }) => (
+  <svg className={className} fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" />
+    <circle cx="9" cy="7" r="4" />
+    <path d="M23 21v-2a4 4 0 00-3-3.87" />
+    <path d="M16 3.13a4 4 0 010 7.75" />
   </svg>
 );
 
-const SVGFolderKanban = ({ className = "w-5 h-5" }: { className?: string }) => (
-  <svg className={className} fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+const SVGFolderKanban = ({ className = 'w-4 h-4' }: { className?: string }) => (
+  <svg className={className} fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24">
     <path strokeLinecap="round" strokeLinejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
   </svg>
 );
 
-const SVGTarget = ({ className = "w-5 h-5" }: { className?: string }) => (
-  <svg className={className} fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-    <path strokeLinecap="round" strokeLinejoin="round" d="M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm0 6c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm0-10C6.48 4 2 8.48 2 14s4.48 10 10 10 10-4.48 10-10S17.52 4 12 4zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z" />
-  </svg>
-);
-
-const SVGChevronRight = ({ className = "w-4 h-4" }: { className?: string }) => (
-  <svg className={className} fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-    <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-  </svg>
-);
-
-const SVGClock = ({ className = "w-5 h-5" }: { className?: string }) => (
-  <svg className={className} fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-    <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-  </svg>
-);
-
-const SVGSun = ({ className = "w-4 h-4" }: { className?: string }) => (
-  <svg className={className} fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-    <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
-  </svg>
-);
-
-const SVGArrowRight = ({ className = "w-3.5 h-3.5" }: { className?: string }) => (
-  <svg className={className} fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-    <path strokeLinecap="round" strokeLinejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
-  </svg>
-);
-
-const SVGPlus = ({ className = "w-4 h-4" }: { className?: string }) => (
-  <svg className={className} fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-    <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
-  </svg>
-);
-
-const SVGBarChart = ({ className = "w-4 h-4" }: { className?: string }) => (
-  <svg className={className} fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-    <path strokeLinecap="round" strokeLinejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-  </svg>
-);
-
-const SVGGraduationCap = ({ className = "w-4 h-4" }: { className?: string }) => (
-  <svg className={className} fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-    <path strokeLinecap="round" strokeLinejoin="round" d="M12 14l9-5-9-5-9 5 9 5z" />
-    <path strokeLinecap="round" strokeLinejoin="round" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0112 20.055a11.952 11.952 0 01-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />
-  </svg>
-);
-
-const SVGUser = ({ className = "w-4 h-4" }: { className?: string }) => (
-  <svg className={className} fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-    <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+const SVGTarget = ({ className = 'w-4 h-4' }: { className?: string }) => (
+  <svg className={className} fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="9" />
+    <circle cx="12" cy="12" r="4" />
+    <circle cx="12" cy="12" r="1" />
   </svg>
 );
 
@@ -126,39 +85,30 @@ function getInitials(name: string | null): string {
   return name.slice(0, 2).toUpperCase();
 }
 
-const AVATAR_COLORS = [
-  'bg-rose-100 text-rose-700 border-rose-200',
-  'bg-amber-100 text-amber-700 border-amber-200',
-  'bg-purple-100 text-purple-700 border-purple-200',
-  'bg-blue-100 text-blue-700 border-blue-200',
-  'bg-emerald-100 text-emerald-700 border-emerald-200',
-];
-
-function getAvatarColorClass(str: string): string {
-  let hash = 0;
-  for (let i = 0; i < str.length; i++) {
-    hash = str.charCodeAt(i) + ((hash << 5) - hash);
-  }
-  const index = Math.abs(hash) % AVATAR_COLORS.length;
-  return AVATAR_COLORS[index];
-}
-
 export default function Overview() {
   const { user } = useAuth();
   const { uiTheme } = useUITheme();
+  const { success: showToastSuccess, error: showToastError } = useToast();
   const params = useParams<{ classId?: string; teamId?: string; memberId?: string }>();
   const navigate = useNavigate();
-  const [activeSection, setActiveSection] = useState<'all' | 'tasks' | 'projects' | 'analytics' | 'activity'>('all');
+
+  const [activeSubtab, setActiveSubtab] = useState<OverviewSubtab>('action-center');
+  const [selectedMatrixClassId, setSelectedMatrixClassId] = useState<string>('');
 
   // Root Overview state
   const [classesList, setClassesList] = useState<ClassOverviewCardData[]>([]);
   const [myTeams, setMyTeams] = useState<any[]>([]);
   const [assignedTasks, setAssignedTasks] = useState<any[]>([]);
+  const [allWorkspaceTasks, setAllWorkspaceTasks] = useState<any[]>([]);
   const [myProjects, setMyProjects] = useState<any[]>([]);
   const [myGoals, setMyGoals] = useState<any[]>([]);
   const [recentActivity, setRecentActivity] = useState<PulseItem[]>([]);
   const [loadingOverview, setLoadingOverview] = useState(true);
   const [overviewError, setOverviewError] = useState<string | null>(null);
+
+  // Quick Daily Check-in inside Pulse subtab
+  const [quickLogText, setQuickLogText] = useState('');
+  const [submittingQuickLog, setSubmittingQuickLog] = useState(false);
 
   // Active Context Names for Breadcrumb Navigation
   const [activeClassName, setActiveClassName] = useState<string | null>(null);
@@ -172,16 +122,18 @@ export default function Overview() {
   const [memberBlockers, setMemberBlockers] = useState<any[]>([]);
   const [memberLoading, setMemberLoading] = useState(false);
 
-  // Assign Work Modal state
+  // Modals / Drawers
   const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
   const [isAiDrawerOpen, setIsAiDrawerOpen] = useState(false);
 
-
-  // Role assertions
   const isOwnerOrCoordinator =
     user?.role === 'owner' ||
     user?.role === 'coordinator' ||
-    myTeams.some((t) => t.team_type === 'classroom');
+    user?.role === 'admin' ||
+    myTeams.some((t) => t.team_type === 'classroom' && (!t.my_role || ['owner', 'admin', 'manager'].includes(t.my_role)));
+
+  // Role-based access check: Coordinator UI sections show strictly based on authenticated role/team permissions.
+  const showCoordinatorView = isOwnerOrCoordinator;
 
   useEffect(() => {
     loadRootData();
@@ -234,7 +186,6 @@ export default function Overview() {
         setMyGoals([]);
       }
 
-      // Load assigned tasks
       try {
         if (allMyProjects.length > 0 && typeof api.getProjectTasks === 'function') {
           const taskArrays = await Promise.all(
@@ -243,17 +194,18 @@ export default function Overview() {
             )
           );
           const allTasks = taskArrays.flat();
+          setAllWorkspaceTasks(allTasks);
           const myAssigned = allTasks.filter((t: any) => t.owner === user?.user_id);
           setAssignedTasks(myAssigned);
         }
       } catch {
+        setAllWorkspaceTasks([]);
         setAssignedTasks([]);
       }
 
-      // Load recent activity
       try {
         if (pulseService && typeof pulseService.getIndividualPulse === 'function') {
-          const pulseRes = await pulseService.getIndividualPulse({ limit: 4 });
+          const pulseRes = await pulseService.getIndividualPulse({ limit: 5 });
           if (pulseRes && Array.isArray(pulseRes.events)) {
             setRecentActivity(pulseRes.events);
           }
@@ -262,7 +214,6 @@ export default function Overview() {
         setRecentActivity([]);
       }
 
-      // Filter classrooms
       const classrooms = allMyTeams.filter((t: any) => t.team_type === 'classroom');
       const classCards: ClassOverviewCardData[] = await Promise.all(
         classrooms.map(async (cls: any) => {
@@ -279,13 +230,13 @@ export default function Overview() {
             const rate = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
 
             let badge = 'On Track';
-            let badgeClass = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+            let badgeClass = 'cc-pill-green';
             if (openBlockers > 1) {
               badge = 'At Risk';
-              badgeClass = 'bg-rose-50 text-rose-700 border-rose-200';
+              badgeClass = 'cc-pill-red';
             } else if (openBlockers > 0 || summary.needs_attention_count > 0) {
               badge = 'Needs Attention';
-              badgeClass = 'bg-amber-50 text-amber-700 border-amber-200';
+              badgeClass = 'cc-pill-amber';
             }
 
             return {
@@ -301,7 +252,7 @@ export default function Overview() {
               status_badge: badge,
               badge_class: badgeClass,
             };
-          } catch (err) {
+          } catch {
             return {
               class_id: cls.team_id,
               class_name: cls.team_name,
@@ -313,12 +264,15 @@ export default function Overview() {
               open_blockers: 0,
               completion_rate: 0,
               status_badge: 'Active Context',
-              badge_class: 'bg-slate-100 text-slate-700 border-slate-200',
+              badge_class: 'cc-pill-slate',
             };
           }
         })
       );
       setClassesList(classCards);
+      if (classCards.length > 0 && !selectedMatrixClassId) {
+        setSelectedMatrixClassId(classCards[0].class_id);
+      }
     } catch (err: any) {
       console.error('Failed to load root overview data:', err);
       setOverviewError(err.response?.data?.error || 'Failed to load overview data');
@@ -338,7 +292,8 @@ export default function Overview() {
       const members = membersRes.data?.data || [];
       const worklog = worklogRes.data?.data || {};
 
-      const targetMember = members.find((m: any) => m.user_id === memberId) ||
+      const targetMember =
+        members.find((m: any) => m.user_id === memberId) ||
         worklog.member_summary?.find((m: any) => m.user_id === memberId);
 
       if (targetMember) {
@@ -367,134 +322,152 @@ export default function Overview() {
     }
   };
 
-  // Route context parameters
+  const handleQuickPulseSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const text = quickLogText.trim();
+    if (text.length < 10) {
+      showToastError('Please enter at least 10 characters for your work log.');
+      return;
+    }
+    setSubmittingQuickLog(true);
+    try {
+      await api.createLog(text);
+      setQuickLogText('');
+      showToastSuccess('Work log submitted!');
+      void loadRootData();
+    } catch (err: any) {
+      showToastError(err.response?.data?.error || 'Failed to submit work log');
+    } finally {
+      setSubmittingQuickLog(false);
+    }
+  };
+
+  const handleExportAudit = async () => {
+    const targetTeam = classesList[0]
+      ? { team_id: classesList[0].class_id, team_name: classesList[0].class_name }
+      : myTeams[0];
+    if (!targetTeam) {
+      showToastError('Join or create a team first to export an audit report.');
+      return;
+    }
+    try {
+      await api.downloadAuditReportCsv(targetTeam.team_id, targetTeam.team_name);
+      showToastSuccess(`Audit CSV exported for ${targetTeam.team_name}`);
+    } catch (err: any) {
+      showToastError(err.response?.data?.error || 'Failed to export audit report');
+    }
+  };
+
   const activeClassId = params.classId;
   const activeTeamId = params.teamId;
   const activeMemberId = params.memberId;
 
-  // Header Time & Greeting Calculations
   const currentHour = new Date().getHours();
   const timeOfDay = currentHour < 12 ? 'morning' : currentHour < 18 ? 'afternoon' : 'evening';
   const userName = user?.full_name || user?.username || 'User';
   const formattedDate = new Date().toLocaleDateString('en-US', {
-    weekday: 'long',
+    weekday: 'short',
     month: 'short',
     day: 'numeric',
     year: 'numeric',
   });
 
-  // Summary Metrics
   const inProgressTasksCount = assignedTasks.filter((t) => t.status === 'in_progress' || t.status === 'review').length;
-  const completedTasksCount = assignedTasks.filter((t) => t.status === 'completed' || t.status === 'done').length;
-  const pendingTasksCount = Math.max(0, assignedTasks.length - inProgressTasksCount - completedTasksCount);
   const totalMembersCount = myTeams.reduce((acc, t) => acc + (t.member_count || 1), 0);
   const activeProjectsCount = myProjects.filter((p) => p.status !== 'completed' && p.status !== 'archived').length;
-  const onTrackGoalsCount = myGoals.filter((g) => g.status === 'in_progress' || g.status === 'approved' || g.status === 'active').length;
+  const onTrackGoalsCount = myGoals.filter(
+    (g) => g.status === 'in_progress' || g.status === 'approved' || g.status === 'active'
+  ).length;
 
-  const isMidnight = uiTheme === 'midnight';
-  const showSection = (sec: 'tasks' | 'projects' | 'analytics' | 'activity') =>
-    !isMidnight || activeSection === 'all' || activeSection === sec;
+  const totalOpenBlockers = classesList.reduce((acc, c) => acc + (c.open_blockers || 0), 0);
+  const atRiskClass = classesList.find((c) => c.open_blockers > 0);
 
-  const taskStatusSegments = [
-    { label: 'Completed', value: completedTasksCount, color: '#10b981' },
-    { label: 'In Progress', value: inProgressTasksCount, color: '#3b82f6' },
-    { label: 'Pending', value: pendingTasksCount, color: '#f59e0b' },
-  ];
-
-  const projectBarItems = myProjects.slice(0, 5).map((p) => ({
-    label: p.project_name || 'Project',
-    value: p.progress_percent ?? (p.status === 'completed' ? 100 : p.status === 'in_progress' ? 60 : 35),
-  }));
-
-  const activityTrendPoints = Array.from({ length: 7 }, (_, idx) => {
-    const d = new Date();
-    d.setDate(d.getDate() - (6 - idx));
-    const dayKey = d.toISOString().slice(0, 10);
-    const count = recentActivity.filter((item) => (item.created_at || '').slice(0, 10) === dayKey).length;
-    return {
-      label: d.toLocaleDateString('en-US', { weekday: 'short' }),
-      value: count,
-    };
-  });
+  // Task breakdown across accessible workspace tasks (for Analytics Donut)
+  const taskStats = allWorkspaceTasks.reduce(
+    (acc, t) => {
+      if (t.status === 'done') acc.completed += 1;
+      else if (t.status === 'in_progress') acc.inProgress += 1;
+      else if (t.status === 'review' || t.status === 'pending') acc.pendingReview += 1;
+      else acc.todo += 1;
+      return acc;
+    },
+    { completed: 0, inProgress: 0, pendingReview: 0, todo: 0 }
+  );
 
   return (
-    <div className={`min-h-screen space-y-6 pb-12 ${isMidnight ? 'bg-transparent' : 'bg-gray-50/50'}`} data-testid="overview-page">
-      {/* 1. DEDICATED LIGHT SAAS BREADCRUMB HIERARCHY BAR */}
-      <div className={`bg-white border-b border-slate-200/80 px-6 py-3 text-xs shadow-2xs ${isMidnight ? 'rounded-b-2xl' : 'sticky top-0 z-20'}`}>
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-4 flex-wrap">
-          <div className="flex items-center gap-2 flex-wrap font-medium text-slate-600">
+    <div className="min-h-full pb-12" data-testid="overview-page" data-ui-theme={uiTheme}>
+      {/* Contextual Breadcrumb Bar */}
+      <div className="bg-white/90 backdrop-blur-xs border-b border-slate-200/80 px-4 sm:px-8 py-2.5 text-xs sticky top-0 z-20">
+        <div className="max-w-clean mx-auto flex items-center justify-between gap-3 flex-wrap">
+          <div className="flex items-center gap-1.5 flex-wrap font-medium text-slate-600">
             <Link
               to="/overview"
               className={`hover:text-blue-600 transition-colors flex items-center gap-1.5 px-2.5 py-1 rounded-lg ${
-                !activeClassId && !activeTeamId ? 'bg-blue-50 text-blue-700 font-bold border border-blue-100' : 'text-slate-600'
+                !activeClassId && !activeTeamId
+                  ? 'bg-blue-50 text-blue-700 font-semibold border border-blue-200/70'
+                  : 'text-slate-600'
               }`}
               data-testid="breadcrumb-overview"
             >
-              <SVGBarChart className="w-4 h-4 text-blue-600 shrink-0" /> Overview
+              Overview
             </Link>
 
             {activeClassId && (
               <>
-                <span className="text-slate-400 font-mono">/</span>
+                <span className="text-slate-400">/</span>
                 <Link
                   to={`/classes/${activeClassId}`}
                   className={`hover:text-blue-600 transition-colors flex items-center gap-1.5 px-2.5 py-1 rounded-lg ${
-                    !activeTeamId ? 'bg-blue-50 text-blue-700 font-bold border border-blue-100' : 'text-slate-700'
+                    !activeTeamId
+                      ? 'bg-blue-50 text-blue-700 font-semibold border border-blue-200/70'
+                      : 'text-slate-700'
                   }`}
                   data-testid="breadcrumb-class"
                 >
-                  <SVGGraduationCap className="w-4 h-4 text-blue-600 shrink-0" /> {activeClassName || 'Classroom'}
+                  {activeClassName || 'Classroom'}
                 </Link>
               </>
             )}
 
             {activeTeamId && (
               <>
-                <span className="text-slate-400 font-mono">/</span>
+                <span className="text-slate-400">/</span>
                 <Link
                   to={activeClassId ? `/classes/${activeClassId}/teams/${activeTeamId}` : `/teams/${activeTeamId}`}
                   className={`hover:text-blue-600 transition-colors flex items-center gap-1.5 px-2.5 py-1 rounded-lg ${
-                    !activeMemberId ? 'bg-blue-50 text-blue-700 font-bold border border-blue-100' : 'text-slate-700'
+                    !activeMemberId
+                      ? 'bg-blue-50 text-blue-700 font-semibold border border-blue-200/70'
+                      : 'text-slate-700'
                   }`}
                   data-testid="breadcrumb-team"
                 >
-                  <SVGUsers className="w-4 h-4 text-blue-600 shrink-0" /> {activeTeamName || 'Team'}
+                  {activeTeamName || 'Team'}
                 </Link>
               </>
             )}
 
             {activeMemberId && (
               <>
-                <span className="text-slate-400 font-mono">/</span>
+                <span className="text-slate-400">/</span>
                 <span
-                  className="bg-blue-50 text-blue-700 font-bold px-2.5 py-1 rounded-lg border border-blue-100 flex items-center gap-1.5"
+                  className="bg-blue-50 text-blue-700 font-semibold px-2.5 py-1 rounded-lg border border-blue-200/70"
                   data-testid="breadcrumb-member"
                 >
-                  <SVGUser className="w-4 h-4 text-blue-600 shrink-0" /> {activeMemberName || 'Member'}
+                  {activeMemberName || 'Member'}
                 </span>
               </>
             )}
           </div>
 
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => setIsAssignModalOpen(true)}
-              className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl transition-all flex items-center gap-1.5 text-xs shadow-xs"
-            >
-              <SVGPlus className="w-4 h-4" />
-              <span>Assign Work</span>
-            </button>
-          </div>
+          <span className="text-[11px] text-slate-500 font-medium hidden sm:inline">{formattedDate}</span>
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-6 space-y-6">
+      <div className="max-w-clean mx-auto px-3.5 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-8 lg:pb-14 space-y-5 sm:space-y-6">
         {/* LEVEL 4: MEMBER DASHBOARD VIEW */}
         {activeMemberId && activeTeamId ? (
           memberLoading ? (
-            <div className="bg-white border border-slate-200/80 rounded-2xl p-12 text-center text-slate-500 animate-pulse">
-              Loading member dashboard details...
-            </div>
+            <div className="cc-card p-12 text-center text-slate-500 text-sm">Loading member dashboard details...</div>
           ) : memberDetail ? (
             <MemberDetailView
               member={memberDetail}
@@ -508,19 +481,17 @@ export default function Overview() {
               }
             />
           ) : (
-            <div className="bg-white border border-slate-200/80 rounded-2xl p-8 text-center text-rose-600 font-medium">
+            <div className="cc-card p-8 text-center text-rose-600 text-sm font-medium">
               Member details not found or access restricted.
             </div>
           )
-        ) : /* LEVEL 3: TEAM DASHBOARD VIEW */
-        activeTeamId ? (
+        ) : activeTeamId ? (
+          /* LEVEL 3: TEAM DASHBOARD VIEW */
           <TeamLeaderWorklogDashboard
             teamId={activeTeamId}
             teamName={activeTeamName || 'Team Dashboard'}
             parentTeamName={activeClassName || undefined}
-            onBackToClassroom={
-              activeClassId ? () => navigate(`/classes/${activeClassId}`) : undefined
-            }
+            onBackToClassroom={activeClassId ? () => navigate(`/classes/${activeClassId}`) : undefined}
             onSelectMember={(mId) => {
               navigate(
                 activeClassId
@@ -529,8 +500,8 @@ export default function Overview() {
               );
             }}
           />
-        ) : /* LEVEL 2: CLASS OVERVIEW VIEW */
-        activeClassId ? (
+        ) : activeClassId ? (
+          /* LEVEL 2: CLASS OVERVIEW VIEW */
           <ClassroomCoordinatorDashboard
             contextTeamId={activeClassId}
             onSelectTeam={(tId, tName) => {
@@ -539,730 +510,671 @@ export default function Overview() {
             }}
           />
         ) : (
-          /* LEVEL 1: ROOT OVERVIEW REDESIGNED SAAS DASHBOARD */
-          <div className="space-y-6" data-testid="root-overview">
-            {/* 1. GREETING & HEADER SECTION */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div>
-                <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
-                  Good {timeOfDay}, {userName}
-                </h1>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Here's what's happening across your workspace.
-                </p>
-              </div>
-
-              <div className="flex items-center gap-3 self-start sm:self-center">
-                <span className="text-xs text-slate-500 font-medium whitespace-nowrap hidden md:inline">
-                  {formattedDate}
-                </span>
-                <div className="bg-amber-50/80 border border-amber-200/80 rounded-xl px-3 py-1.5 flex items-center gap-2 text-xs text-amber-800 shadow-2xs">
-                  <SVGSun className="w-4 h-4 text-amber-500 shrink-0" />
-                  <span className="font-medium">Small steps every day lead to big results.</span>
-                </div>
-              </div>
-            </div>
-
-            {/* AI WORK COPILOT & TODAY AT A GLANCE BANNER (Classic UI) */}
-            {!isMidnight && (
-            <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 rounded-2xl p-5 text-white shadow-md flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border border-indigo-900/30">
-              <div className="space-y-1 max-w-xl">
-                <div className="flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded-full bg-indigo-400 animate-pulse" />
-                  <h2 className="text-sm font-bold tracking-tight text-white uppercase">CommandCenter AI Work Copilot</h2>
-                </div>
-                <p className="text-xs text-indigo-200/90 leading-relaxed">
-                  Your context-aware AI assistant. Get personal workload summaries, attention items, project progress, and product guidance instantly.
-                </p>
-                <div className="pt-2 flex flex-wrap items-center gap-2">
-                  <button
-                    onClick={() => setIsAiDrawerOpen(true)}
-                    className="px-3 py-1 bg-white/10 hover:bg-white/20 text-indigo-100 text-[11px] font-medium rounded-full border border-white/10 transition-colors"
-                  >
-                    What needs my attention?
+          /* LEVEL 1: ROOT OVERVIEW — 3-TIER DEPTH + 3 SUBTABS */
+          <div data-testid="root-overview">
+            <PageHeader
+              title={showCoordinatorView ? 'Cohort & Workspace Overview' : `Good ${timeOfDay}, ${userName}`}
+              subtitle={
+                showCoordinatorView
+                  ? 'Real-time work verification, sprint velocity & team attention triage across your workspace.'
+                  : 'Your assigned tasks, team activity, deadlines, and goal progress.'
+              }
+              actions={
+                <>
+                  <button type="button" onClick={handleExportAudit} className="btn-secondary">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
+                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                      <polyline points="7 10 12 15 17 10" />
+                      <line x1="12" y1="15" x2="12" y2="3" />
+                    </svg>
+                    Export Audit
                   </button>
-                  <button
-                    onClick={() => setIsAiDrawerOpen(true)}
-                    className="px-3 py-1 bg-white/10 hover:bg-white/20 text-indigo-100 text-[11px] font-medium rounded-full border border-white/10 transition-colors"
-                  >
-                    What are my tasks today?
+                  <button type="button" onClick={() => setIsAssignModalOpen(true)} className="btn-primary">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                      <line x1="12" y1="5" x2="12" y2="19" />
+                      <line x1="5" y1="12" x2="19" y2="12" />
+                    </svg>
+                    Assign Work
                   </button>
-                  <button
-                    onClick={() => setIsAiDrawerOpen(true)}
-                    className="px-3 py-1 bg-white/10 hover:bg-white/20 text-indigo-100 text-[11px] font-medium rounded-full border border-white/10 transition-colors"
-                  >
-                    How do I create a team?
-                  </button>
-                </div>
-              </div>
+                </>
+              }
+            />
 
-              <button
-                onClick={() => setIsAiDrawerOpen(true)}
-                className="px-4 py-2.5 bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white font-bold rounded-xl text-xs shadow-sm transition-all flex items-center gap-2 shrink-0"
-              >
-                <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-                </svg>
-                <span>Launch AI Copilot</span>
-              </button>
-            </div>
-            )}
+            <SubTabs<OverviewSubtab>
+              activeTab={activeSubtab}
+              onChange={setActiveSubtab}
+              tabs={[
+                {
+                  id: 'action-center',
+                  label: 'Action Center',
+                  badge: assignedTasks.length + totalOpenBlockers || undefined,
+                },
+                { id: 'pulse', label: 'Work Activity & Pulse' },
+                { id: 'analytics', label: 'Analytics & Velocity Matrix' },
+              ]}
+            />
 
-            {/* 2. HIGH-LEVEL SUMMARY CARDS (1 ROW OF 4 CARDS) */}
+            {/* SUBTAB A: ACTION CENTER */}
+            {activeSubtab === 'action-center' && (
+              <div className="space-y-4 sm:space-y-6">
+                {/* 4 Pastel KPI Summary Cards (2x2 compact grid on mobile, 4-col on desktop) */}
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+                  <KpiCard
+                    label="My Tasks"
+                    value={assignedTasks.length}
+                    meta={`${inProgressTasksCount} in progress`}
+                    icon={<SVGFileText className="w-4 h-4" />}
+                    iconBgClass="bg-white/90 text-[#9A6010]"
+                    cardClassName="bg-[#FEF6DF] border-[#F3D98E]/80 rounded-[18px]"
+                    onClick={() => navigate('/projects')}
+                    testId="summary-card-tasks"
+                  />
+                  <KpiCard
+                    label="Teams & Cohorts"
+                    value={myTeams.length}
+                    meta={`${totalMembersCount} total members`}
+                    icon={<SVGUsers className="w-4 h-4" />}
+                    iconBgClass="bg-white/90 text-[#2E5B84]"
+                    cardClassName="bg-[#E6F2FC] border-[#A9CFEF]/80 rounded-[18px]"
+                    onClick={() => navigate('/teams')}
+                    testId="summary-card-teams"
+                  />
+                  <KpiCard
+                    label="Active Projects"
+                    value={myProjects.length}
+                    meta={`${activeProjectsCount} active`}
+                    icon={<SVGFolderKanban className="w-4 h-4" />}
+                    iconBgClass="bg-white/90 text-[#28734B]"
+                    cardClassName="bg-[#EAF7EE] border-[#B8DFC6]/80 rounded-[18px]"
+                    onClick={() => navigate('/projects')}
+                    testId="summary-card-projects"
+                  />
+                  <KpiCard
+                    label="Goals & Milestones"
+                    value={myGoals.length}
+                    meta={`${onTrackGoalsCount} on track`}
+                    icon={<SVGTarget className="w-4 h-4" />}
+                    iconBgClass="bg-white/90 text-[#4E4380]"
+                    cardClassName="bg-[#F2EEFC] border-[#C1B7E6]/80 rounded-[18px]"
+                    onClick={() => navigate('/goals')}
+                    testId="summary-card-goals"
+                  />
+                </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {/* My Tasks Card */}
-              <div
-                onClick={() => navigate('/projects')}
-                className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-2xs hover:border-blue-300 hover:shadow-xs transition-all cursor-pointer group flex items-center justify-between"
-                data-testid="summary-card-tasks"
-              >
-                <div className="flex items-center gap-3.5">
-                  <div className="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 border border-blue-100 flex items-center justify-center shrink-0">
-                    <SVGFileText className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <div className="text-xs font-semibold text-slate-600">My Tasks</div>
-                    <div className="text-2xl font-bold text-slate-900 tracking-tight mt-0.5">
-                      {assignedTasks.length}
-                    </div>
-                    <div className="text-[11px] text-slate-500 mt-0.5">
-                      {inProgressTasksCount} in progress
-                    </div>
-                  </div>
-                </div>
-                <div className="w-8 h-8 rounded-lg bg-slate-50 text-slate-400 group-hover:bg-blue-50 group-hover:text-blue-600 flex items-center justify-center transition-all">
-                  <SVGChevronRight className="w-4 h-4" />
-                </div>
-              </div>
-
-              {/* My Teams Card */}
-              <div
-                onClick={() => navigate('/teams')}
-                className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-2xs hover:border-purple-300 hover:shadow-xs transition-all cursor-pointer group flex items-center justify-between"
-                data-testid="summary-card-teams"
-              >
-                <div className="flex items-center gap-3.5">
-                  <div className="w-11 h-11 rounded-xl bg-purple-50 text-purple-600 border border-purple-100 flex items-center justify-center shrink-0">
-                    <SVGUsers className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <div className="text-xs font-semibold text-slate-600">My Teams</div>
-                    <div className="text-2xl font-bold text-slate-900 tracking-tight mt-0.5">
-                      {myTeams.length}
-                    </div>
-                    <div className="text-[11px] text-slate-500 mt-0.5">
-                      {totalMembersCount} total members
-                    </div>
-                  </div>
-                </div>
-                <div className="w-8 h-8 rounded-lg bg-slate-50 text-slate-400 group-hover:bg-purple-50 group-hover:text-purple-600 flex items-center justify-center transition-all">
-                  <SVGChevronRight className="w-4 h-4" />
-                </div>
-              </div>
-
-              {/* My Projects Card */}
-              <div
-                onClick={() => navigate('/projects')}
-                className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-2xs hover:border-emerald-300 hover:shadow-xs transition-all cursor-pointer group flex items-center justify-between"
-                data-testid="summary-card-projects"
-              >
-                <div className="flex items-center gap-3.5">
-                  <div className="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center shrink-0">
-                    <SVGFolderKanban className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <div className="text-xs font-semibold text-slate-600">My Projects</div>
-                    <div className="text-2xl font-bold text-slate-900 tracking-tight mt-0.5">
-                      {myProjects.length}
-                    </div>
-                    <div className="text-[11px] text-slate-500 mt-0.5">
-                      {activeProjectsCount} active
-                    </div>
-                  </div>
-                </div>
-                <div className="w-8 h-8 rounded-lg bg-slate-50 text-slate-400 group-hover:bg-emerald-50 group-hover:text-emerald-600 flex items-center justify-center transition-all">
-                  <SVGChevronRight className="w-4 h-4" />
-                </div>
-              </div>
-
-              {/* My Goals Card */}
-              <div
-                onClick={() => navigate('/goals')}
-                className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-2xs hover:border-rose-300 hover:shadow-xs transition-all cursor-pointer group flex items-center justify-between"
-                data-testid="summary-card-goals"
-              >
-                <div className="flex items-center gap-3.5">
-                  <div className="w-11 h-11 rounded-xl bg-rose-50 text-rose-600 border border-rose-100 flex items-center justify-center shrink-0">
-                    <SVGTarget className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <div className="text-xs font-semibold text-slate-600">My Goals</div>
-                    <div className="text-2xl font-bold text-slate-900 tracking-tight mt-0.5">
-                      {myGoals.length}
-                    </div>
-                    <div className="text-[11px] text-slate-500 mt-0.5">
-                      {onTrackGoalsCount} on track
-                    </div>
-                  </div>
-                </div>
-                <div className="w-8 h-8 rounded-lg bg-slate-50 text-slate-400 group-hover:bg-rose-50 group-hover:text-rose-600 flex items-center justify-center transition-all">
-                  <SVGChevronRight className="w-4 h-4" />
-                </div>
-              </div>
-            </div>
-
-            {/* ZERO-DOOM-SCROLL SUB-SECTION SWITCHER (New UI / Midnight) */}
-            {isMidnight && (
-              <div
-                className="bg-white border border-slate-200/80 rounded-2xl p-2 shadow-2xs flex flex-wrap items-center justify-between gap-2"
-                data-testid="overview-section-tabs"
-              >
-                <div className="flex flex-wrap items-center gap-1.5">
+                {/* Mobile Horizontal Quick-Action Pill Strip */}
+                <div className="flex lg:hidden gap-2 overflow-x-auto no-scrollbar pb-0.5">
                   {[
-                    { id: 'all', label: 'All Focus' },
-                    { id: 'tasks', label: `Tasks & Calendar (${assignedTasks.length})` },
-                    { id: 'projects', label: `Projects & Goals (${myProjects.length})` },
-                    { id: 'analytics', label: 'Analytics & Charts' },
-                    { id: 'activity', label: `Classes & Activity (${recentActivity.length})` },
-                  ].map((tab) => (
+                    { label: 'Write Update', action: () => navigate('/pulse') },
+                    { label: '+ Assign Work', action: () => setIsAssignModalOpen(true) },
+                    { label: 'Shared Goals', action: () => navigate('/goals') },
+                    { label: 'Highlights', action: () => navigate('/leaderboard') },
+                    { label: 'Team Chat', action: () => navigate('/chat') },
+                    { label: 'Analytics', action: () => navigate('/analytics') },
+                  ].map((pill) => (
                     <button
-                      key={tab.id}
+                      key={pill.label}
                       type="button"
-                      onClick={() => setActiveSection(tab.id as any)}
-                      data-testid={`overview-tab-${tab.id}`}
-                      className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all ${
-                        activeSection === tab.id
-                          ? 'bg-blue-600 text-white shadow-xs'
-                          : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                      }`}
+                      onClick={pill.action}
+                      className="cc-btn-pill shrink-0 min-h-[40px] px-3.5 py-2 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
                     >
-                      {tab.label}
+                      {pill.label}
                     </button>
                   ))}
                 </div>
-                <span className="text-[11px] text-slate-400 px-2 hidden sm:inline">
-                  Jump directly to any section
-                </span>
+
+                {/* Featured Snoozy Workspace Hero & Smart Helper Banner */}
+                <div className="rounded-[20px] bg-gradient-to-br from-[#3B3552] via-[#4E4380] to-[#2E5B84] text-white overflow-hidden shadow-clean-raised grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_320px] items-center">
+                  <div className="p-4 sm:p-6 md:p-8 space-y-3 sm:space-y-4 min-w-0">
+                    <span className="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-semibold bg-white/15 text-[#F3D98E]">
+                      {showCoordinatorView ? 'COHORT WORKSPACE' : 'DAILY WORKSPACE'}
+                    </span>
+                    <h2 className="text-[18px] sm:text-[22px] md:text-[24px] font-semibold tracking-tight leading-snug text-white max-w-md">
+                      {showCoordinatorView
+                        ? 'Coordinate Teams, Clear Blockers, and Verify Daily Progress'
+                        : 'Stay Focused, Log Daily Progress, and Ship Your Milestones'}
+                    </h2>
+                    <p className="text-xs sm:text-sm font-normal text-white/80 max-w-md">
+                      Review open work items, check team timelines, or get instant guidance from AI Copilot.
+                    </p>
+                    <div className="flex flex-wrap gap-1.5 pt-0.5">
+                      {['What needs my attention?', 'Write standup', 'Team status'].map((prompt) => (
+                        <button
+                          key={prompt}
+                          type="button"
+                          onClick={() => setIsAiDrawerOpen(true)}
+                          className="shrink-0 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 px-3 py-1.5 text-[11px] font-semibold text-white transition-colors cursor-pointer"
+                        >
+                          {prompt}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="flex items-center gap-2.5 sm:gap-3 flex-wrap pt-1">
+                      <button
+                        type="button"
+                        onClick={() => navigate('/pulse')}
+                        className="min-h-[44px] px-4 sm:px-5 py-2 rounded-full bg-white text-[#3B3552] hover:bg-[#F3D98E] text-xs sm:text-sm font-semibold transition-colors"
+                      >
+                        Open Work Activity
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setIsAiDrawerOpen(true)}
+                        className="min-h-[44px] px-4 py-2 rounded-full bg-white/15 text-white hover:bg-white/25 border border-white/20 text-xs sm:text-sm font-semibold transition-colors"
+                      >
+                        Ask AI Copilot
+                      </button>
+                    </div>
+                  </div>
+                  <div className="hidden md:block h-full">
+                    <img
+                      src="/illustrations/hero-workspace.png"
+                      alt="Collaborator working on laptop illustration"
+                      className="w-full h-56 object-cover object-center"
+                    />
+                  </div>
+                </div>
+
+                {/* Coordinator Intervention Alert (real open blockers in authorized classes) */}
+                {showCoordinatorView && atRiskClass && (
+                  <div className="cc-card p-4 bg-rose-50/90 border-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <div className="text-sm font-semibold text-rose-900">
+                        Coordinator Intervention Recommended ({atRiskClass.class_name})
+                      </div>
+                      <div className="text-xs text-rose-700 mt-0.5">
+                        {totalOpenBlockers} open SOS {totalOpenBlockers === 1 ? 'blocker requires' : 'blockers require'} review across your classrooms.
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => navigate('/help')}
+                      className="btn-danger-soft text-xs py-1.5 px-3 shrink-0"
+                    >
+                      Inspect Blockers &rarr;
+                    </button>
+                  </div>
+                )}
+
+                {/* Coordinator Classes Section (when authorized and in Coordinator perspective) */}
+                {showCoordinatorView && (
+                  <div className="cc-card p-5 space-y-4">
+                    <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                      <div>
+                        <h2 className="text-sm font-semibold text-slate-900">MY CLASSES ({classesList.length})</h2>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                          Authorized classrooms owned or led by you. Click a classroom to inspect sub-teams.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => navigate('/teams')}
+                        className="text-xs font-semibold text-blue-600 hover:text-blue-700"
+                      >
+                        Manage Teams &rarr;
+                      </button>
+                    </div>
+
+                    {loadingOverview ? (
+                      <div className="py-8 text-center text-slate-500 text-xs" data-testid="loading-classes">
+                        Loading authorized classrooms...
+                      </div>
+                    ) : overviewError ? (
+                      <div className="alert alert-error text-xs">{overviewError}</div>
+                    ) : classesList.length === 0 ? (
+                      <div className="py-6 text-center text-slate-500 space-y-1 text-xs" data-testid="empty-classes">
+                        <p className="font-semibold text-slate-700">No Authorized Classrooms Found</p>
+                        <p>Create or join a classroom context to manage teams and assign work items.</p>
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5" data-testid="my-classes-grid">
+                        {classesList.map((cls) => (
+                          <div
+                            key={cls.class_id}
+                            onClick={() => {
+                              setActiveClassName(cls.class_name);
+                              navigate(`/classes/${cls.class_id}`);
+                            }}
+                            className="cc-card-3d p-4 space-y-3 cursor-pointer group"
+                            data-testid={`class-card-${cls.class_id}`}
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="min-w-0">
+                                <h3 className="font-semibold text-slate-900 text-sm group-hover:text-blue-600 transition-colors truncate">
+                                  {cls.class_name}
+                                </h3>
+                                <p className="text-xs text-slate-500 line-clamp-1 mt-0.5">
+                                  {cls.description || 'Classroom cohort workspace'}
+                                </p>
+                              </div>
+                              <span className={`cc-pill text-[10.5px] shrink-0 ${cls.badge_class}`}>{cls.status_badge}</span>
+                            </div>
+
+                            <div className="grid grid-cols-4 gap-2 text-center text-xs border-y border-slate-200/70 py-2">
+                              <div>
+                                <div className="text-slate-400 text-[10px] uppercase font-semibold">Teams</div>
+                                <div className="font-bold text-slate-900">{cls.total_teams}</div>
+                              </div>
+                              <div>
+                                <div className="text-slate-400 text-[10px] uppercase font-semibold">Members</div>
+                                <div className="font-bold text-slate-900">{cls.total_members}</div>
+                              </div>
+                              <div>
+                                <div className="text-slate-400 text-[10px] uppercase font-semibold">Tasks</div>
+                                <div className="font-bold text-blue-600">{cls.total_tasks}</div>
+                              </div>
+                              <div>
+                                <div className="text-slate-400 text-[10px] uppercase font-semibold">Blockers</div>
+                                <div className={`font-bold ${cls.open_blockers > 0 ? 'text-rose-600' : 'text-slate-900'}`}>
+                                  {cls.open_blockers}
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center justify-between text-xs">
+                              <span className="text-slate-500">Completion: {cls.completion_rate}%</span>
+                              <span className="font-semibold text-blue-600">Open Class &rarr;</span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Main Split Rail: Left (Action Queue + Assigned Tasks + Activity) | Right (Calendar + Copilot + Summaries) */}
+                <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-5 items-start">
+                  <div className="space-y-5 min-w-0">
+                    {/* Priority Action Center powered by Attention Engine */}
+                    <AttentionActionCenter
+                      scope={showCoordinatorView && classesList[0] ? 'CLASSROOM' : 'INDIVIDUAL'}
+                      teamId={showCoordinatorView && classesList[0] ? classesList[0].class_id : undefined}
+                      title="Priority Action Queue"
+                    />
+
+                    <PendingApprovalsCard />
+
+                    {/* Assigned Tasks Card */}
+                    <div className="cc-card p-5 space-y-4">
+                      <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                        <div>
+                          <h2 className="text-sm font-semibold text-slate-900">My Assigned Tasks</h2>
+                          <p className="text-xs text-slate-500">Your latest assigned tasks across all teams and projects.</p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => navigate('/projects')}
+                          className="text-xs font-semibold text-blue-600 hover:text-blue-700"
+                        >
+                          View All &rarr;
+                        </button>
+                      </div>
+
+                      {assignedTasks.length === 0 ? (
+                        <EmptyStateCard
+                          imageSrc="/illustrations/empty-tasks.png"
+                          imageAlt="No assigned tasks illustration"
+                          title="No assigned tasks yet"
+                          description="Tasks assigned to you across projects will appear here."
+                          action={
+                            <button
+                              type="button"
+                              onClick={() => navigate('/projects')}
+                              className="btn-secondary"
+                            >
+                              Browse Projects
+                            </button>
+                          }
+                        />
+                      ) : (
+                        <div className="space-y-2">
+                          {assignedTasks.slice(0, 5).map((task) => (
+                            <div
+                              key={task.task_id}
+                              onClick={() => navigate(`/projects?projectId=${task.project_id}&taskId=${task.task_id}`)}
+                              className="cc-well p-3 hover:bg-white hover:border-blue-300 transition-all cursor-pointer flex items-center justify-between gap-3 group"
+                            >
+                              <div className="min-w-0">
+                                <div className="text-xs font-semibold text-slate-900 truncate group-hover:text-blue-600">
+                                  {task.title}
+                                </div>
+                                <div className="text-[11px] text-slate-500 truncate mt-0.5">
+                                  {task.project_name || 'Project'} {task.team_name ? `• ${task.team_name}` : ''}
+                                </div>
+                              </div>
+
+                              <div className="flex items-center gap-2 shrink-0">
+                                <span
+                                  className={`cc-pill text-[10.5px] uppercase ${
+                                    task.priority === 'high'
+                                      ? 'cc-pill-red'
+                                      : task.priority === 'medium'
+                                      ? 'cc-pill-amber'
+                                      : 'cc-pill-green'
+                                  }`}
+                                >
+                                  {task.priority || 'medium'}
+                                </span>
+                                <span className="text-[11px] text-slate-400 font-mono">
+                                  {task.due_date
+                                    ? new Date(task.due_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+                                    : 'No due'}
+                                </span>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Recent Activity Card */}
+                    <div className="cc-card p-5 space-y-4">
+                      <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                        <div>
+                          <h2 className="text-sm font-semibold text-slate-900">Recent Activity</h2>
+                          <p className="text-xs text-slate-500">Latest verified updates from your teams and projects.</p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => navigate('/pulse')}
+                          className="text-xs font-semibold text-blue-600 hover:text-blue-700"
+                        >
+                          View All &rarr;
+                        </button>
+                      </div>
+
+                      {recentActivity.length === 0 ? (
+                        <EmptyStateCard
+                          imageSrc="/illustrations/empty-tasks.png"
+                          imageAlt="No recent activity illustration"
+                          title="No recent activity yet"
+                          description="Team updates and daily check-ins will show up here."
+                          action={
+                            <button
+                              type="button"
+                              onClick={() => navigate('/pulse')}
+                              className="btn-secondary"
+                            >
+                              Log Work Activity
+                            </button>
+                          }
+                        />
+                      ) : (
+                        <div className="space-y-2">
+                          {recentActivity.slice(0, 5).map((item) => (
+                            <div
+                              key={item.history_id}
+                              onClick={() => navigate('/pulse')}
+                              className="cc-well p-3 hover:bg-white hover:border-blue-300 transition-all cursor-pointer flex items-center justify-between gap-3"
+                            >
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <div className="w-7 h-7 rounded-full bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center text-[11px] font-bold shrink-0">
+                                  {getInitials(item.actor_name)}
+                                </div>
+                                <div className="min-w-0 text-xs">
+                                  <div className="text-slate-800 truncate">
+                                    <span className="font-semibold text-slate-900">{item.actor_name || 'Someone'}</span>{' '}
+                                    <span className="text-slate-600">
+                                      {item.event_type === 'completed'
+                                        ? 'completed'
+                                        : item.event_type === 'submitted'
+                                        ? 'submitted'
+                                        : 'updated'}
+                                    </span>{' '}
+                                    <span className="font-medium text-slate-900">{item.artifact_title || 'item'}</span>
+                                  </div>
+                                  <div className="text-[11px] text-slate-500 truncate">
+                                    {item.project_name ? `${item.project_name} • ` : ''}
+                                    {item.team_name}
+                                  </div>
+                                </div>
+                              </div>
+                              <span className="text-[11px] text-slate-400 shrink-0">
+                                {formatRelativeTime(item.created_at)}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Right Sidebar Rail */}
+                  <div className="space-y-5">
+                    <CompactCalendarWidget
+                      tasks={allWorkspaceTasks.length > 0 ? allWorkspaceTasks : assignedTasks}
+                      projects={myProjects}
+                      goals={myGoals}
+                      onSelectTask={(task) =>
+                        navigate(`/projects?projectId=${task.project_id || ''}&taskId=${task.task_id}`)
+                      }
+                      onSelectProject={(project) =>
+                        navigate(`/projects?projectId=${project.project_id}`)
+                      }
+                      onSelectGoal={() => navigate('/goals')}
+                    />
+
+                    {/* AI Work Copilot Launch Card */}
+                    <div className="rounded-xl p-6 bg-[#1F1D2B] text-white shadow-clean-raised space-y-4 text-center">
+                      <img
+                        src="/illustrations/copilot-rocket.png"
+                        alt="AI Work Copilot rocket illustration"
+                        className="w-16 h-16 rounded-full object-cover mx-auto ring-2 ring-[#C1B7E6]/30"
+                      />
+                      <div className="space-y-1">
+                        <div className="text-xs font-semibold uppercase tracking-wider text-[#C1B7E6]">
+                          AI Work Copilot
+                        </div>
+                        <p className="text-xs font-normal text-slate-300 leading-relaxed">
+                          Summarize workload, inspect blockers, and get instant guidance.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setIsAiDrawerOpen(true)}
+                        className="w-full min-h-[44px] py-2 px-4 bg-white hover:bg-[#F3D98E] text-[#1F1D2B] rounded-full text-sm font-semibold transition-colors"
+                      >
+                        Launch AI Copilot
+                      </button>
+                    </div>
+
+                    {/* Quick Active Projects Card */}
+                    <div className="cc-card p-5 space-y-3">
+                      <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                        <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-600">Active Projects</h3>
+                        <button
+                          type="button"
+                          onClick={() => navigate('/projects')}
+                          className="text-xs font-semibold text-blue-600 hover:text-blue-700"
+                        >
+                          All &rarr;
+                        </button>
+                      </div>
+                      {myProjects.length === 0 ? (
+                        <p className="text-xs text-slate-400 py-2">No active projects.</p>
+                      ) : (
+                        <div className="space-y-2">
+                          {myProjects.slice(0, 3).map((p) => (
+                            <div
+                              key={p.project_id}
+                              onClick={() => navigate(`/projects?projectId=${p.project_id}`)}
+                              className="cc-well p-2.5 flex items-center justify-between gap-2 cursor-pointer hover:bg-white hover:border-blue-300 transition-colors"
+                            >
+                              <span className="text-xs font-semibold text-slate-800 truncate">{p.project_name}</span>
+                              <span className="cc-pill cc-pill-blue text-[10px] shrink-0">{p.status || 'active'}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
               </div>
             )}
 
-            {/* REAL DATA ANALYTICS CHARTS (New UI / Midnight) */}
-            {isMidnight && showSection('analytics') && (
-              <div
-                className={`grid grid-cols-1 gap-6 ${activeSection === 'analytics' ? 'lg:grid-cols-3' : 'lg:grid-cols-2'}`}
-                data-testid="overview-analytics-charts"
-              >
-                <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-2xs">
-                  <DonutChart
-                    segments={taskStatusSegments}
-                    totalLabel="Assigned Tasks"
-                    title="My Task Status Breakdown"
+            {/* SUBTAB B: WORK ACTIVITY & PULSE */}
+            {activeSubtab === 'pulse' && (
+              <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-5 items-start">
+                <div className="space-y-5">
+                  <form onSubmit={handleQuickPulseSubmit} className="cc-card p-5 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <h2 className="text-sm font-semibold text-slate-900">Log Daily Work Activity</h2>
+                        <p className="text-xs text-slate-500">
+                          Record progress toward today&apos;s goals or open the full Work Activity page for team summaries.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => navigate('/pulse')}
+                        className="text-xs font-semibold text-blue-600 hover:text-blue-700 shrink-0"
+                      >
+                        Full Workspace &rarr;
+                      </button>
+                    </div>
+                    <textarea
+                      value={quickLogText}
+                      onChange={(e) => setQuickLogText(e.target.value)}
+                      rows={3}
+                      placeholder="What did you ship, unblock, or make progress on today? (min 10 characters)"
+                      className="input-field resize-none"
+                    />
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] text-slate-400">{quickLogText.length}/5000 characters</span>
+                      <button
+                        type="submit"
+                        disabled={submittingQuickLog || quickLogText.trim().length < 10}
+                        className="btn-primary text-xs py-1.5 px-3.5"
+                      >
+                        {submittingQuickLog ? 'Submitting...' : 'Submit Check-In'}
+                      </button>
+                    </div>
+                  </form>
+
+                  <WorkPulseFeed
+                    scope={showCoordinatorView && classesList[0] ? 'CLASSROOM' : 'INDIVIDUAL'}
+                    teamId={showCoordinatorView && classesList[0] ? classesList[0].class_id : undefined}
                   />
                 </div>
-                <BarChart
-                  items={projectBarItems}
-                  title="Project Progress (%)"
+
+                <CompactCalendarWidget
+                  tasks={allWorkspaceTasks.length > 0 ? allWorkspaceTasks : assignedTasks}
+                  projects={myProjects}
+                  goals={myGoals}
+                  onSelectTask={(task) =>
+                    navigate(`/projects?projectId=${task.project_id || ''}&taskId=${task.task_id}`)
+                  }
+                  onSelectProject={(project) =>
+                    navigate(`/projects?projectId=${project.project_id}`)
+                  }
+                  onSelectGoal={() => navigate('/goals')}
                 />
-                {activeSection === 'analytics' && (
-                  <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-2xs">
-                    <LineChart
-                      data={activityTrendPoints}
-                      title="7-Day Activity Trend"
-                      height={190}
+              </div>
+            )}
+
+            {/* SUBTAB C: ANALYTICS & VELOCITY MATRIX */}
+            {activeSubtab === 'analytics' && (
+              <div className="space-y-5">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                  <div className="cc-card p-5">
+                    <div className="flex items-center justify-between mb-2">
+                      <div>
+                        <h2 className="text-sm font-semibold text-slate-900">Workspace Task Distribution</h2>
+                        <p className="text-xs text-slate-500">Live status breakdown across your accessible project tasks</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => navigate('/analytics')}
+                        className="text-xs font-semibold text-blue-600 hover:text-blue-700"
+                      >
+                        Analytics Hub &rarr;
+                      </button>
+                    </div>
+                    <InteractiveTaskDonut
+                      completed={taskStats.completed}
+                      inProgress={taskStats.inProgress}
+                      pendingReview={taskStats.pendingReview}
+                      todo={taskStats.todo}
+                    />
+                  </div>
+
+                  <div className="cc-card p-5 space-y-4">
+                    <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                      <div>
+                        <h2 className="text-sm font-semibold text-slate-900">Active Goals Progress</h2>
+                        <p className="text-xs text-slate-500">Objectives & key milestones across your teams</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => navigate('/goals')}
+                        className="text-xs font-semibold text-blue-600 hover:text-blue-700"
+                      >
+                        All Goals &rarr;
+                      </button>
+                    </div>
+                    {myGoals.length === 0 ? (
+                      <EmptyStateCard title="No goals tracked yet" description="Create a goal on the Goals page to track milestone progress." />
+                    ) : (
+                      <div className="space-y-2.5">
+                        {myGoals.slice(0, 4).map((g) => {
+                          const pct = g.progress_percent ?? (g.status === 'completed' || g.status === 'approved' ? 100 : 50);
+                          return (
+                            <div
+                              key={g.goal_id}
+                              onClick={() => navigate(`/goals?goalId=${g.goal_id}`)}
+                              className="cc-well p-3 flex items-center justify-between gap-3 cursor-pointer hover:bg-white hover:border-blue-300 transition-colors"
+                            >
+                              <div className="min-w-0 flex-1">
+                                <div className="text-xs font-semibold text-slate-900 truncate">{g.title}</div>
+                                <div className="text-[11px] text-slate-500 capitalize">{g.status?.replace('_', ' ') || 'active'}</div>
+                              </div>
+                              <div className="flex items-center gap-2.5 w-32 shrink-0">
+                                <div className="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                                  <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${pct}%` }} />
+                                </div>
+                                <span className="text-xs font-mono font-semibold text-slate-700 w-9 text-right">{pct}%</span>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {showCoordinatorView && classesList.length > 0 && (
+                  <div className="space-y-3">
+                    {classesList.length > 1 && (
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-xs font-semibold text-slate-600">Classroom Matrix:</span>
+                        {classesList.map((cls) => (
+                          <button
+                            key={cls.class_id}
+                            type="button"
+                            onClick={() => setSelectedMatrixClassId(cls.class_id)}
+                            className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors ${
+                              (selectedMatrixClassId || classesList[0].class_id) === cls.class_id
+                                ? 'bg-blue-600 text-white'
+                                : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
+                            }`}
+                          >
+                            {cls.class_name}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    <ClassroomCoordinatorDashboard
+                      contextTeamId={selectedMatrixClassId || classesList[0].class_id}
+                      onSelectTeam={(tId, tName) => {
+                        setActiveTeamName(tName);
+                        navigate(`/classes/${selectedMatrixClassId || classesList[0].class_id}/teams/${tId}`);
+                      }}
                     />
                   </div>
                 )}
               </div>
             )}
-
-            {/* CLASS OWNER / COORDINATOR CARDS (IF AUTHORIZED CLASSROOMS EXIST) */}
-            {isOwnerOrCoordinator && showSection('activity') && (
-              <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-2xs space-y-4">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                  <div>
-                    <h2 className="text-base font-bold text-slate-900 tracking-tight">MY CLASSES ({classesList.length})</h2>
-                    <p className="text-xs text-slate-500 mt-0.5">Authorized classrooms owned by you. Click any class to inspect sub-teams.</p>
-                  </div>
-                </div>
-
-                {loadingOverview ? (
-                  <div className="py-8 text-center text-slate-500 text-xs font-medium animate-pulse" data-testid="loading-classes">
-                    Loading authorized classrooms...
-                  </div>
-                ) : overviewError ? (
-                  <div className="p-4 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-medium">
-                    {overviewError}
-                  </div>
-                ) : classesList.length === 0 ? (
-                  <div className="py-8 text-center text-slate-500 space-y-1 text-xs" data-testid="empty-classes">
-                    <p className="font-bold text-slate-700">No Authorized Classrooms Found</p>
-                    <p className="text-slate-500">Create or join a classroom context to manage teams and assign work items.</p>
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" data-testid="my-classes-grid">
-                    {classesList.map((cls) => (
-                      <div
-                        key={cls.class_id}
-                        onClick={() => {
-                          setActiveClassName(cls.class_name);
-                          navigate(`/classes/${cls.class_id}`);
-                        }}
-                        className="bg-slate-50/60 border border-slate-200/80 rounded-xl p-4 space-y-3 cursor-pointer hover:border-blue-300 transition-all group"
-                        data-testid={`class-card-${cls.class_id}`}
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <div>
-                            <h3 className="font-bold text-slate-900 text-sm group-hover:text-blue-600 transition-colors">{cls.class_name}</h3>
-                            <p className="text-xs text-slate-500 line-clamp-1 mt-0.5">{cls.description || 'No description provided'}</p>
-                          </div>
-                          <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded border whitespace-nowrap ${cls.badge_class}`}>
-                            {cls.status_badge}
-                          </span>
-                        </div>
-
-                        <div className="grid grid-cols-4 gap-2 text-center text-xs border-t border-b border-slate-200/60 py-2.5">
-                          <div>
-                            <div className="text-slate-400 text-[9px] uppercase font-semibold">Teams</div>
-                            <div className="font-bold text-slate-900 mt-0.5">{cls.total_teams}</div>
-                          </div>
-                          <div>
-                            <div className="text-slate-400 text-[9px] uppercase font-semibold">Members</div>
-                            <div className="font-bold text-slate-900 mt-0.5">{cls.total_members}</div>
-                          </div>
-                          <div>
-                            <div className="text-slate-400 text-[9px] uppercase font-semibold">Tasks</div>
-                            <div className="font-bold text-blue-600 mt-0.5">{cls.total_tasks}</div>
-                          </div>
-                          <div>
-                            <div className="text-slate-400 text-[9px] uppercase font-semibold">Blockers</div>
-                            <div className={`font-bold mt-0.5 ${cls.open_blockers > 0 ? 'text-rose-600' : 'text-slate-900'}`}>
-                              {cls.open_blockers}
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="flex items-center justify-between text-xs pt-1">
-                          <span className="text-slate-500 font-medium">Class Progress</span>
-                          <span className="font-bold text-blue-600 hover:text-blue-700 flex items-center gap-1">
-                            Open Class →
-                          </span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* 3. MIDDLE SECTION: THREE COLUMNS (MY ASSIGNED TASKS + RECENT ACTIVITY + COMPACT CALENDAR) */}
-            {(showSection('tasks') || showSection('activity')) && (
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              {/* Left Column: My Assigned Tasks (Summary Only) */}
-              {showSection('tasks') && (
-              <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-2xs space-y-4 flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-                        <SVGFileText className="w-4 h-4" />
-                      </div>
-                      <div>
-                        <h2 className="text-base font-bold text-slate-900 tracking-tight">My Assigned Tasks</h2>
-                        <p className="text-xs text-slate-500">Your latest assigned tasks across all teams and projects.</p>
-                      </div>
-                    </div>
-                    <button
-                      onClick={() => navigate('/projects')}
-                      className="text-xs font-bold text-blue-600 hover:text-blue-700 flex items-center gap-1 transition-colors"
-                    >
-                      <span>View All</span>
-                      <SVGArrowRight className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-
-                  {assignedTasks.length === 0 ? (
-                    <div className="py-10 text-center text-slate-400 text-xs space-y-1">
-                      <SVGFileText className="w-8 h-8 mx-auto text-slate-300" />
-                      <p className="font-medium text-slate-600">No assigned tasks found</p>
-                      <p className="text-[11px]">Tasks assigned to you will appear here.</p>
-                    </div>
-                  ) : (
-                    <div className="space-y-2.5 mt-4">
-                      {assignedTasks.slice(0, 4).map((task) => (
-                        <div
-                          key={task.task_id}
-                          role="button"
-                          tabIndex={0}
-                          onClick={() => navigate(`/projects?projectId=${task.project_id}&taskId=${task.task_id}`)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' || e.key === ' ') {
-                              e.preventDefault();
-                              navigate(`/projects?projectId=${task.project_id}&taskId=${task.task_id}`);
-                            }
-                          }}
-                          className="bg-slate-50/60 border border-slate-200/80 rounded-xl p-3.5 hover:border-blue-300 transition-all cursor-pointer flex items-center justify-between gap-3 group focus:outline-none focus:ring-2 focus:ring-blue-500"
-                        >
-                          <div className="flex items-center gap-3 min-w-0">
-                            <div className="w-8 h-8 rounded-lg bg-blue-100/70 text-blue-600 flex items-center justify-center shrink-0 font-bold text-xs">
-                              <SVGFileText className="w-4 h-4" />
-                            </div>
-                            <div className="min-w-0">
-                              <div className="text-xs font-bold text-slate-900 truncate group-hover:text-blue-600 transition-colors">
-                                {task.title}
-                              </div>
-                              <div className="text-[11px] text-slate-500 truncate mt-0.5">
-                                {task.project_name || 'Project'} • {task.team_name || 'Team'}
-                              </div>
-                            </div>
-                          </div>
-
-                          <div className="flex items-center gap-2.5 shrink-0">
-                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded border uppercase ${
-                              task.priority === 'high'
-                                ? 'bg-rose-50 text-rose-700 border-rose-200'
-                                : task.priority === 'medium'
-                                ? 'bg-amber-50 text-amber-700 border-amber-200'
-                                : 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                            }`}>
-                              {task.priority || 'Medium'}
-                            </span>
-                            <span className="text-[11px] text-slate-400 whitespace-nowrap font-mono">
-                              {task.due_date ? new Date(task.due_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'No due date'}
-                            </span>
-                            <SVGChevronRight className="w-4 h-4 text-slate-400 group-hover:text-blue-600 transition-colors" />
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
-              )}
-
-              {/* Right Column: Recent Activity (Summary Only) */}
-              {showSection('activity') && (
-              <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-2xs space-y-4 flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-                        <SVGClock className="w-4 h-4" />
-                      </div>
-                      <div>
-                        <h2 className="text-base font-bold text-slate-900 tracking-tight">Recent Activity</h2>
-                        <p className="text-xs text-slate-500">Latest updates from your teams and projects.</p>
-                      </div>
-                    </div>
-                    <button
-                      onClick={() => navigate('/pulse')}
-                      className="text-xs font-bold text-blue-600 hover:text-blue-700 flex items-center gap-1 transition-colors"
-                    >
-                      <span>View All</span>
-                      <SVGArrowRight className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-
-                  {recentActivity.length === 0 ? (
-                    <div className="py-10 text-center text-slate-400 text-xs space-y-1">
-                      <SVGClock className="w-8 h-8 mx-auto text-slate-300" />
-                      <p className="font-medium text-slate-600">No recent activity</p>
-                      <p className="text-[11px]">Recent team and project events will appear here.</p>
-                    </div>
-                  ) : (
-                    <div className="space-y-2.5 mt-4">
-                      {recentActivity.slice(0, 4).map((item) => (
-                        <div
-                          key={item.history_id}
-                          role="button"
-                          tabIndex={0}
-                          onClick={() =>
-                            navigate(
-                              (item as any).project_id
-                                ? `/projects?projectId=${(item as any).project_id}`
-                                : (item as any).team_id
-                                ? `/teams/${(item as any).team_id}`
-                                : '/pulse'
-                            )
-                          }
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' || e.key === ' ') {
-                              e.preventDefault();
-                              navigate(
-                                (item as any).project_id
-                                  ? `/projects?projectId=${(item as any).project_id}`
-                                  : (item as any).team_id
-                                  ? `/teams/${(item as any).team_id}`
-                                  : '/pulse'
-                              );
-                            }
-                          }}
-                          className="bg-slate-50/60 border border-slate-200/80 rounded-xl p-3.5 hover:border-blue-300 transition-all cursor-pointer flex items-center justify-between gap-3 group focus:outline-none focus:ring-2 focus:ring-blue-500"
-                        >
-                          <div className="flex items-center gap-3 min-w-0">
-                            <div className={`w-8 h-8 rounded-full border flex items-center justify-center shrink-0 text-xs font-bold ${getAvatarColorClass(item.actor_name || 'User')}`}>
-                              {getInitials(item.actor_name)}
-                            </div>
-                            <div className="min-w-0 text-xs">
-                              <div className="text-slate-800 truncate">
-                                <span className="font-bold text-slate-900">{item.actor_name || 'Someone'}</span>{' '}
-                                <span className="text-slate-600">
-                                  {item.event_type === 'completed' ? 'completed' : item.event_type === 'submitted' ? 'submitted' : 'updated'}
-                                </span>{' '}
-                                <span className="font-semibold text-slate-900">{item.artifact_title || 'item'}</span>
-                              </div>
-                              <div className="text-[11px] text-slate-500 truncate mt-0.5">
-                                {item.project_name ? `${item.project_name} • ` : ''}{item.team_name}
-                              </div>
-                            </div>
-                          </div>
-
-                          <div className="flex items-center gap-2 shrink-0">
-                            <span className="text-[11px] text-slate-400 whitespace-nowrap">
-                              {formatRelativeTime(item.created_at)}
-                            </span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
-              )}
-
-              {/* Right Column: Compact Calendar & Deadlines */}
-              {showSection('tasks') && (
-              <CompactCalendarWidget
-                tasks={assignedTasks}
-                projects={myProjects}
-                goals={myGoals}
-                onSelectTask={(task) =>
-                  navigate(`/projects?projectId=${task.project_id || ''}&taskId=${task.task_id}`)
-                }
-                onSelectProject={(project) =>
-                  navigate(`/projects?projectId=${project.project_id}`)
-                }
-                onSelectGoal={(goal) =>
-                  navigate(`/goals?goalId=${goal.goal_id}`)
-                }
-              />
-              )}
-            </div>
-            )}
-
-            {/* 3B. LIVING COMMANDCENTER BRIEF (Targets 7, 12, 13) */}
-            {showSection('projects') && (
-              <LivingCommandCenterPanel />
-            )}
-
-            {/* 4. BOTTOM SECTION: THREE SUMMARY CARDS ROW (ACTIVE PROJECTS, MY TEAMS, MY GOALS) */}
-            {showSection('projects') && (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {/* Active Projects Summary Card */}
-              <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-2xs space-y-4">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                      <SVGFolderKanban className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <h2 className="text-sm font-bold text-slate-900 tracking-tight">Active Projects</h2>
-                      <p className="text-[11px] text-slate-500">Projects you're part of.</p>
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => navigate('/projects')}
-                    className="text-xs font-bold text-blue-600 hover:text-blue-700 flex items-center gap-1 transition-colors"
-                  >
-                    <span>View All</span>
-                    <SVGArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-
-                {myProjects.length === 0 ? (
-                  <div className="py-6 text-center text-slate-400 text-xs">
-                    No active projects.
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    {myProjects.slice(0, 3).map((p) => {
-                      const percent = p.progress_percent || (p.status === 'completed' ? 100 : p.status === 'in_progress' ? 60 : 40);
-                      return (
-                        <div
-                          key={p.project_id}
-                          role="button"
-                          tabIndex={0}
-                          onClick={() => navigate(`/projects?projectId=${p.project_id}`)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' || e.key === ' ') {
-                              e.preventDefault();
-                              navigate(`/projects?projectId=${p.project_id}`);
-                            }
-                          }}
-                          className="flex items-center justify-between gap-3 p-2.5 rounded-xl hover:bg-slate-50 transition-colors cursor-pointer group focus:outline-none focus:ring-2 focus:ring-blue-500"
-                        >
-                          <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                            <div className="w-7 h-7 rounded-lg bg-emerald-100/70 text-emerald-700 flex items-center justify-center shrink-0">
-                              <SVGFolderKanban className="w-3.5 h-3.5" />
-                            </div>
-                            <span className="text-xs font-bold text-slate-900 truncate group-hover:text-blue-600 transition-colors">
-                              {p.project_name}
-                            </span>
-                          </div>
-
-                          <div className="flex items-center gap-3 w-28 shrink-0">
-                            <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
-                              <div
-                                className="bg-blue-600 h-full transition-all duration-300 rounded-full"
-                                style={{ width: `${percent}%` }}
-                              />
-                            </div>
-                            <span className="text-[11px] font-bold text-slate-600 w-8 text-right font-mono">
-                              {percent}%
-                            </span>
-                            <SVGChevronRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-blue-600 transition-colors shrink-0" />
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-
-              {/* My Teams Summary Card */}
-              <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-2xs space-y-4">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
-                      <SVGUsers className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <h2 className="text-sm font-bold text-slate-900 tracking-tight">My Teams</h2>
-                      <p className="text-[11px] text-slate-500">Teams you're part of.</p>
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => navigate('/teams')}
-                    className="text-xs font-bold text-blue-600 hover:text-blue-700 flex items-center gap-1 transition-colors"
-                  >
-                    <span>View All</span>
-                    <SVGArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-
-                {myTeams.length === 0 ? (
-                  <div className="py-6 text-center text-slate-400 text-xs">
-                    No teams joined.
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    {myTeams.slice(0, 3).map((t) => (
-                      <div
-                        key={t.team_id}
-                        role="button"
-                        tabIndex={0}
-                        onClick={() => navigate(`/teams/${t.team_id}`)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            navigate(`/teams/${t.team_id}`);
-                          }
-                        }}
-                        className="flex items-center justify-between gap-3 p-2.5 rounded-xl hover:bg-slate-50 transition-colors cursor-pointer group focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="w-7 h-7 rounded-lg bg-purple-100/70 text-purple-700 flex items-center justify-center shrink-0">
-                            <SVGUsers className="w-3.5 h-3.5" />
-                          </div>
-                          <div className="min-w-0">
-                            <div className="text-xs font-bold text-slate-900 truncate group-hover:text-blue-600 transition-colors">
-                              {t.team_name}
-                            </div>
-                            <div className="text-[10px] text-slate-400">
-                              {t.member_count || 1} members
-                            </div>
-                          </div>
-                        </div>
-
-                        <SVGChevronRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-blue-600 transition-colors shrink-0" />
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* My Goals Summary Card */}
-              <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-2xs space-y-4">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
-                      <SVGTarget className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <h2 className="text-sm font-bold text-slate-900 tracking-tight">My Goals</h2>
-                      <p className="text-[11px] text-slate-500">Your goal progress.</p>
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => navigate('/goals')}
-                    className="text-xs font-bold text-blue-600 hover:text-blue-700 flex items-center gap-1 transition-colors"
-                  >
-                    <span>View All</span>
-                    <SVGArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-
-                {myGoals.length === 0 ? (
-                  <div className="py-6 text-center text-slate-400 text-xs">
-                    No active goals.
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    {myGoals.slice(0, 3).map((g) => {
-                      const percent = g.progress_percent || (g.status === 'completed' || g.status === 'approved' ? 100 : 60);
-                      return (
-                        <div
-                          key={g.goal_id}
-                          role="button"
-                          tabIndex={0}
-                          onClick={() => navigate(`/goals?goalId=${g.goal_id}`)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' || e.key === ' ') {
-                              e.preventDefault();
-                              navigate(`/goals?goalId=${g.goal_id}`);
-                            }
-                          }}
-                          className="flex items-center justify-between gap-3 p-2.5 rounded-xl hover:bg-slate-50 transition-colors cursor-pointer group focus:outline-none focus:ring-2 focus:ring-blue-500"
-                        >
-                          <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                            <div className="w-7 h-7 rounded-lg bg-rose-100/70 text-rose-700 flex items-center justify-center shrink-0">
-                              <SVGTarget className="w-3.5 h-3.5" />
-                            </div>
-                            <span className="text-xs font-bold text-slate-900 truncate group-hover:text-blue-600 transition-colors">
-                              {g.title}
-                            </span>
-                          </div>
-
-                          <div className="flex items-center gap-3 w-28 shrink-0">
-                            <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
-                              <div
-                                className="bg-blue-600 h-full transition-all duration-300 rounded-full"
-                                style={{ width: `${percent}%` }}
-                              />
-                            </div>
-                            <span className="text-[11px] font-bold text-slate-600 w-8 text-right font-mono">
-                              {percent}%
-                            </span>
-                            <SVGChevronRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-blue-600 transition-colors shrink-0" />
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            </div>
-            )}
+            {/* Living CommandCenter Executive Brief */}
+            <LivingCommandCenterPanel />
           </div>
         )}
       </div>
@@ -1277,10 +1189,7 @@ export default function Overview() {
         teams={myTeams}
       />
 
-      <AIAssistantDrawer
-        isOpen={isAiDrawerOpen}
-        onClose={() => setIsAiDrawerOpen(false)}
-      />
+      <AIAssistantDrawer isOpen={isAiDrawerOpen} onClose={() => setIsAiDrawerOpen(false)} />
     </div>
   );
 }

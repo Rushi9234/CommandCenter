@@ -28,7 +28,7 @@ export const BarChart: React.FC<BarChartProps> = ({
     );
   }
 
-  const defaultColors = ['#6366f1', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4'];
+  const defaultColors = ['#5D93C4', '#4E4380', '#DFAB44', '#C77544', '#378F5E', '#A9CFEF'];
 
   return (
     <div className={`bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs ${className}`} data-testid="bar-chart">

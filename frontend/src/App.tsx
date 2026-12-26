@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useState, useEffect, lazy, Suspense } from 'react';
 import { AuthProvider, useAuth } from './hooks/useAuth';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -9,10 +9,12 @@ import { useQuickOverview } from './hooks/useQuickOverview';
 import GlobalAIAssistant from './components/GlobalAIAssistant';
 import { ToastProvider } from './hooks/useToast';
 import { ToastContainer } from './components/common/ToastContainer';
-import { UIThemeProvider } from './context/UIThemeContext';
+import { UIThemeProvider } from './hooks/useUITheme';
+import { PerspectiveProvider } from './hooks/usePerspective';
 
 // Lazy-loaded route pages for code-splitting (FE-01)
 const Login = lazy(() => import('./pages/Login'));
+const Landing = lazy(() => import('./pages/Landing'));
 const Register = lazy(() => import('./pages/Register'));
 const VerifyEmail = lazy(() => import('./pages/VerifyEmail'));
 const VerifyOtp = lazy(() => import('./pages/VerifyOtp'));
@@ -36,6 +38,8 @@ const SupportAdminQueue = lazy(() => import('./pages/SupportAdminQueue'));
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
 const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'));
 const TermsOfService = lazy(() => import('./pages/TermsOfService'));
+const Reports = lazy(() => import('./pages/Reports'));
+const ReportDetail = lazy(() => import('./pages/ReportDetail'));
 
 export function PageLoader() {
   return (
@@ -49,7 +53,9 @@ export function PageLoader() {
 export function ProtectedLayoutWithWalkthrough({ children }: { children: React.ReactNode }) {
   const { isOpen, onClose } = useQuickOverview();
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
 
   // Close mobile sidebar on route changes
   useEffect(() => {
@@ -67,24 +73,110 @@ export function ProtectedLayoutWithWalkthrough({ children }: { children: React.R
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [mobileSidebarOpen]);
 
+  const mobileNavItems = [
+    { path: '/overview', label: 'Home' },
+    { path: '/pulse', label: 'Updates' },
+    { path: '/projects', label: 'Board' },
+    { path: '/teams', label: 'Teams' },
+    { path: '/help', label: 'Help' },
+  ];
+
+  const renderMobileNavIcon = (path: string, active: boolean) => {
+    const stroke = active ? 2.2 : 1.9;
+    switch (path) {
+      case '/overview':
+        return (
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round">
+            <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z" />
+          </svg>
+        );
+      case '/pulse':
+        return (
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round">
+            <path d="M22 12h-4l-3 7-6-14-3 7H2" />
+          </svg>
+        );
+      case '/projects':
+        return (
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round">
+            <rect x="3" y="4" width="5" height="16" rx="1.4" />
+            <rect x="10" y="4" width="5" height="11" rx="1.4" />
+            <rect x="17" y="4" width="4" height="14" rx="1.4" />
+          </svg>
+        );
+      case '/teams':
+        return (
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+            <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+          </svg>
+        );
+      default:
+        return (
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="12" cy="12" r="9" />
+            <circle cx="12" cy="12" r="3.5" />
+            <path d="M4.9 4.9l4.3 4.3M14.8 14.8l4.3 4.3M19.1 4.9l-4.3 4.3M9.2 14.8l-4.3 4.3" />
+          </svg>
+        );
+    }
+  };
+
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col lg:flex-row cc-shell-root">
+    <div className="cc-frame cc-shell-root min-h-screen flex flex-col lg:flex-row">
       <SpotlightTour isOpen={isOpen} onClose={onClose} />
       <Sidebar
         isOpenMobile={mobileSidebarOpen}
+        isOpenDesktop={desktopSidebarOpen}
         onCloseMobile={() => setMobileSidebarOpen(false)}
         onToggleMobile={() => setMobileSidebarOpen((prev) => !prev)}
       />
-      <div className="flex-1 flex flex-col min-w-0 lg:ml-64 h-screen overflow-hidden">
+      <div
+        className={`flex-1 flex flex-col min-w-0 transition-[margin] duration-300 ease-in-out ${
+          desktopSidebarOpen ? 'lg:ml-64' : 'lg:ml-0'
+        } h-screen overflow-hidden`}
+      >
         <Navigation
           onToggleMobileSidebar={() => setMobileSidebarOpen((prev) => !prev)}
           isMobileSidebarOpen={mobileSidebarOpen}
+          onToggleDesktopSidebar={() => setDesktopSidebarOpen((prev) => !prev)}
+          isDesktopSidebarOpen={desktopSidebarOpen}
         />
-        <main className="flex-1 overflow-auto bg-gray-50">
+        <main className="cc-main-canvas flex-1 overflow-auto pb-24 lg:pb-0">
           <Suspense fallback={<PageLoader />}>
             {children}
           </Suspense>
         </main>
+        <nav
+          className="lg:hidden fixed bottom-0 left-0 right-0 h-[68px] safe-bottom bg-white dark:bg-[#1E1A2D] border-t border-[var(--border-subtle)] flex items-center justify-around px-2 z-40 shadow-[0_-4px_20px_rgba(59,53,82,0.10)]"
+          style={{ backgroundColor: 'var(--card-bg)' }}
+          aria-label="Mobile bottom navigation"
+        >
+          {mobileNavItems.map((item) => {
+            const active =
+              location.pathname === item.path ||
+              (item.path === '/overview' && location.pathname.startsWith('/overview')) ||
+              (item.path === '/teams' && (location.pathname.startsWith('/teams') || location.pathname.startsWith('/classes')));
+            return (
+              <button
+                key={item.path}
+                type="button"
+                onClick={() => navigate(item.path)}
+                aria-current={active ? 'page' : undefined}
+                className={`relative flex-1 h-[52px] flex flex-col items-center justify-center gap-0.5 px-1.5 rounded-2xl text-[10.5px] transition-all cursor-pointer ${
+                  active
+                    ? 'bg-[var(--indigo-soft)] text-[var(--indigo)] font-bold shadow-xs'
+                    : 'text-[var(--text-muted)] font-semibold hover:text-[var(--text-primary)]'
+                }`}
+              >
+                {renderMobileNavIcon(item.path, active)}
+                <span className="leading-none">{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
         <GlobalAIAssistant />
       </div>
     </div>
@@ -113,6 +205,12 @@ function PublicOnlyRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isInitializing } = useAuth();
   if (isInitializing) return null;
   return isAuthenticated ? <Navigate to="/pulse" /> : <>{children}</>;
+}
+
+function HomeRoute() {
+  const { isAuthenticated, isInitializing } = useAuth();
+  if (isInitializing) return <PageLoader />;
+  return isAuthenticated ? <Navigate to="/pulse" replace /> : <Landing />;
 }
 
 function AppRoutes() {
@@ -420,6 +518,24 @@ function AppRoutes() {
       />
 
       <Route
+        path="/reports"
+        element={
+          <ProtectedRoute>
+            <Reports />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/reports/:reportId"
+        element={
+          <ProtectedRoute>
+            <ReportDetail />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
         path="/profile"
         element={
           <ProtectedRoute>
@@ -437,7 +553,8 @@ function AppRoutes() {
         }
       />
 
-      <Route path="/" element={<Navigate to="/pulse" />} />
+      <Route path="/landing" element={<Landing />} />
+      <Route path="/" element={<HomeRoute />} />
     </Routes>
     </Suspense>
   );
@@ -449,10 +566,12 @@ export default function App() {
       <BrowserRouter>
         <AuthProvider>
           <UIThemeProvider>
-            <ToastProvider>
-              <ToastContainer />
-              <AppRoutes />
-            </ToastProvider>
+            <PerspectiveProvider>
+              <ToastProvider>
+                <ToastContainer />
+                <AppRoutes />
+              </ToastProvider>
+            </PerspectiveProvider>
           </UIThemeProvider>
         </AuthProvider>
       </BrowserRouter>

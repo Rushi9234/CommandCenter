@@ -8,6 +8,7 @@ import Avatar from '../components/common/Avatar';
 import AvatarGroup from '../components/common/AvatarGroup';
 import SearchField from '../components/common/SearchField';
 import StatusBadge from '../components/common/StatusBadge';
+import { MobileSegmentedTabs } from '../components/common/MobileUI';
 
 interface Toast {
   id: string;
@@ -33,6 +34,7 @@ export default function Teams() {
   const [teams, setTeams] = useState<any[]>([]);
   const [allTeams, setAllTeams] = useState<any[]>([]);
   const [invites, setInvites] = useState<any[]>([]);
+  const [mobileTeamTab, setMobileTeamTab] = useState<'overview' | 'people'>('overview');
   const [joinRequests, setJoinRequests] = useState<any[]>([]);
   const [selectedTeam, setSelectedTeam] = useState<any>(null);
   const [teamTasks, setTeamTasks] = useState<any[]>([]);
@@ -704,21 +706,21 @@ export default function Teams() {
   }, [searchQuery]);
 
   return (
-    <div className="min-h-screen bg-gray-50 relative">
+    <div className="min-h-full pb-12 relative">
       {/* LEVEL 1 → LEVEL 2 → LEVEL 3 UNIFIED HIERARCHICAL NAVIGATION BAR */}
-      <div className="bg-white border-b border-gray-200 px-6 py-3 text-xs shadow-xs" data-testid="unified-hierarchy-breadcrumb">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div className="flex items-center gap-2 flex-wrap text-gray-600 font-medium">
+      <div className="bg-white/95 border-b border-slate-200/80 px-6 sm:px-8 py-3 text-xs" data-testid="unified-hierarchy-breadcrumb">
+        <div className="max-w-clean mx-auto flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="flex items-center gap-2 flex-wrap text-slate-600 font-semibold">
             <Link
               to="/overview"
-              className="text-gray-600 hover:text-indigo-600 transition-colors flex items-center gap-1 font-semibold"
+              className="text-slate-600 hover:text-blue-600 transition-colors flex items-center gap-1 font-semibold"
             >
-              <span>👤</span> My Work
+              My Work
             </Link>
 
             {selectedTeam && (
               <>
-                <span className="text-gray-400 font-mono">/</span>
+                <span className="text-slate-400 font-mono">/</span>
 
                 {/* Parent Classroom Context */}
                 {selectedTeam.parent_team_id && (
@@ -728,21 +730,21 @@ export default function Teams() {
                         const parent = teams.find((t) => t.team_id === selectedTeam.parent_team_id);
                         if (parent) selectTeam(parent);
                       }}
-                      className="text-indigo-700 hover:text-indigo-900 transition-colors flex items-center gap-1 bg-indigo-50 px-2.5 py-1 rounded-lg border border-indigo-100 font-semibold"
+                      className="text-indigo-700 hover:text-indigo-900 transition-colors flex items-center gap-1 bg-[#F2EEFC] px-3 py-1 rounded-full border border-[#C1B7E6] font-semibold"
                     >
-                      <span>🏫</span> Classroom Context
+                      Classroom Context
                     </button>
-                    <span className="text-gray-400 font-mono">/</span>
+                    <span className="text-slate-400 font-mono">/</span>
                   </>
                 )}
 
                 {/* Current Active Level */}
-                <span className="bg-indigo-600 text-white px-3 py-1 rounded-lg font-bold flex items-center gap-1.5 shadow-xs">
-                  {selectedTeam.team_type === 'classroom' ? '🏫 Classroom' : '👥 Team'}: {selectedTeam.team_name}
+                <span className="bg-indigo-600 text-white px-3 py-1 rounded-full font-semibold flex items-center gap-2">
+                  {selectedTeam.team_type === 'classroom' ? 'Classroom' : 'Team'}: {selectedTeam.team_name}
                 </span>
 
                 {/* Scope Badge */}
-                <span className="text-gray-600 bg-gray-100 px-2.5 py-1 rounded-lg text-[11px] border border-gray-200 font-medium">
+                <span className="text-slate-600 bg-slate-100 px-3 py-1 rounded-full text-xs border border-slate-200 font-normal">
                   Scope: {selectedTeam.team_type === 'classroom' ? 'Classroom Aggregate Overview' : 'Team Work Transparency'}
                 </span>
               </>
@@ -750,23 +752,23 @@ export default function Teams() {
           </div>
 
           {/* Quick Back & Nav buttons */}
-          <div className="flex items-center gap-3 text-[11px]">
+          <div className="flex items-center gap-3 text-xs">
             {selectedTeam && selectedTeam.parent_team_id && (
               <button
                 onClick={() => {
                   const parent = teams.find((t) => t.team_id === selectedTeam.parent_team_id);
                   if (parent) selectTeam(parent);
                 }}
-                className="text-indigo-700 hover:text-indigo-900 font-semibold flex items-center gap-1 bg-indigo-50 hover:bg-indigo-100 px-2.5 py-1 rounded-lg border border-indigo-200 transition-colors"
+                className="text-indigo-700 hover:text-indigo-900 font-semibold flex items-center gap-1 bg-[#F2EEFC] hover:bg-indigo-100 px-3 py-1 rounded-full border border-[#C1B7E6] transition-colors"
               >
-                ⬅️ Back to Parent Classroom
+                &larr; Back to Parent Classroom
               </button>
             )}
             <Link
               to="/overview"
-              className="text-gray-700 hover:text-gray-900 font-medium flex items-center gap-1 bg-gray-100 hover:bg-gray-200 px-2.5 py-1 rounded-lg border border-gray-200 transition-colors"
+              className="text-slate-700 hover:text-slate-900 font-semibold flex items-center gap-1 bg-slate-100 hover:bg-slate-200 px-3 py-1 rounded-full border border-slate-200 transition-colors"
             >
-              ⬅️ Back to My Work
+              &larr; Back to My Work
             </Link>
           </div>
         </div>
@@ -812,15 +814,22 @@ export default function Teams() {
       </div>
 
       {/* Header */}
-      <div className="bg-white border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-6 py-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900">Teams</h1>
-              <p className="text-gray-600 mt-1">Collaborate with your team members</p>
+      <div className="bg-white border-b border-slate-200/80">
+        <div className="max-w-clean mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <img
+                src="/illustrations/team-hub.png"
+                alt="Teams collaboration illustration"
+                className="w-16 h-16 rounded-xl object-cover shrink-0 bg-[#E6F2FC] p-1"
+              />
+              <div>
+                <h1 className="text-[28px] font-semibold text-slate-900 tracking-tight leading-tight">Teams</h1>
+                <p className="text-sm font-normal text-slate-500 mt-1">Collaborate with your teams, cohorts, and classrooms.</p>
+              </div>
             </div>
-            <div className="flex gap-3">
-              <button onClick={() => setShowDiscoverModal(true)} className="btn-secondary">
+            <div className="flex flex-wrap gap-3">
+              <button onClick={() => setShowDiscoverModal(true)} className="btn-secondary rounded-full">
                 🔍 Discover Teams
               </button>
               <button
@@ -830,11 +839,11 @@ export default function Teams() {
                   setPreviewError('');
                   setJoinByIdInput('');
                 }}
-                className="btn-secondary"
+                className="btn-secondary rounded-full"
               >
                 🔑 Join with Team ID
               </button>
-              <button onClick={() => setShowCreateModal(true)} className="btn-primary">
+              <button onClick={() => setShowCreateModal(true)} className="btn-primary rounded-full">
                 + Create Team / Classroom
               </button>
             </div>
@@ -847,34 +856,31 @@ export default function Teams() {
         <motion.div
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="bg-blue-50 border-b border-blue-200"
+          className="bg-[#E6F2FC] border-b border-[#A9CFEF]"
         >
-          <div className="max-w-7xl mx-auto px-6 py-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <span className="text-2xl">📬</span>
-                <div>
-                  <div className="font-semibold text-blue-900">
-                    You have {invites.length} pending team {invites.length === 1 ? 'invitation' : 'invitations'}
-                  </div>
-                  <div className="text-sm text-blue-700">Review and accept to join teams</div>
+          <div className="max-w-clean mx-auto px-6 sm:px-8 py-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <div className="font-semibold text-slate-900 text-sm">
+                  You have {invites.length} pending team {invites.length === 1 ? 'invitation' : 'invitations'}
                 </div>
+                <div className="text-xs font-normal text-slate-600">Review and accept to join teams</div>
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 {invites.slice(0, 2).map((invite) => (
-                  <div key={invite.invite_id} className="flex items-center gap-2 bg-white px-4 py-2 rounded-lg">
-                    <span className="text-sm font-medium">{invite.team?.team_name}</span>
+                  <div key={invite.invite_id} className="flex items-center gap-3 bg-white px-4 py-2 rounded-xl border border-[#A9CFEF]">
+                    <span className="text-sm font-semibold text-slate-900">{invite.team?.team_name}</span>
                     <button
                       onClick={() => handleAcceptInvite(invite.invite_id)}
                       disabled={actionLoading[`invite-${invite.invite_id}`]}
-                      className="text-green-600 hover:text-green-700 text-sm font-medium disabled:opacity-50"
+                      className="text-emerald-700 hover:text-emerald-800 text-xs font-semibold min-h-[36px] px-2 disabled:opacity-50"
                     >
                       Accept
                     </button>
                     <button
                       onClick={() => handleRejectInvite(invite.invite_id)}
                       disabled={actionLoading[`invite-${invite.invite_id}`]}
-                      className="text-red-600 hover:text-red-700 text-sm font-medium disabled:opacity-50"
+                      className="text-rose-700 hover:text-rose-800 text-xs font-semibold min-h-[36px] px-2 disabled:opacity-50"
                     >
                       Decline
                     </button>
@@ -891,43 +897,40 @@ export default function Teams() {
         <motion.div
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="bg-yellow-50 border-b border-yellow-200"
+          className="bg-[#FEF6DF] border-b border-[#F3D98E]"
         >
-          <div className="max-w-7xl mx-auto px-6 py-4">
-            <div className="flex items-center gap-3">
-              <span className="text-2xl">⏳</span>
-              <div>
-                <div className="font-semibold text-yellow-900">
-                  Waiting for approval on {myJoinRequests.length} join {myJoinRequests.length === 1 ? 'request' : 'requests'}
-                </div>
-                <div className="text-sm text-yellow-700">
-                  {myJoinRequests.map((r: any) => r.team?.team_name).filter(Boolean).join(', ') ||
-                    'A team leader still needs to review this.'}
-                </div>
+          <div className="max-w-clean mx-auto px-6 sm:px-8 py-4">
+            <div>
+              <div className="font-semibold text-slate-900 text-sm">
+                Waiting for approval on {myJoinRequests.length} join {myJoinRequests.length === 1 ? 'request' : 'requests'}
+              </div>
+              <div className="text-xs font-normal text-slate-700 mt-1">
+                {myJoinRequests.map((r: any) => r.team?.team_name).filter(Boolean).join(', ') ||
+                  'A team leader still needs to review this.'}
               </div>
             </div>
           </div>
         </motion.div>
       )}
 
-      <div className="max-w-7xl mx-auto px-6 py-8">
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-          {/* Teams List */}
+      <div className="max-w-clean mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6">
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 sm:gap-6">
+          {/* Teams List (horizontal chip strip on mobile, sidebar list on desktop) */}
           <div className="lg:col-span-1">
-            <div className="pro-card p-4">
-              <h2 className="text-sm font-semibold text-gray-900 mb-2">Your Teams ({teams.length})</h2>
+            <div className="cc-card-clean p-3.5 sm:p-4">
+              <h2 className="text-sm font-semibold text-slate-900 mb-2.5 sm:mb-3">Your Teams ({teams.length})</h2>
               {teams.length > 5 && (
-                <div className="mb-2">
+                <div className="mb-3">
                   <input
                     type="text"
                     value={sidebarTeamSearch}
                     onChange={(e) => setSidebarTeamSearch(e.target.value)}
                     placeholder="Filter my teams..."
-                    className="w-full text-xs px-2.5 py-1.5 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500"
+                    className="input-field"
                   />
                 </div>
               )}
-              <div className="space-y-1.5 max-h-[480px] overflow-y-auto pr-1">
+              <div className="flex lg:block gap-2 lg:gap-0 lg:space-y-2 overflow-x-auto lg:overflow-x-visible lg:max-h-[480px] lg:overflow-y-auto no-scrollbar pb-1 lg:pb-0 lg:pr-1">
                 <AnimatePresence>
                   {teams
                     .filter((t) => !sidebarTeamSearch.trim() || t.team_name.toLowerCase().includes(sidebarTeamSearch.toLowerCase().trim()))
@@ -938,26 +941,30 @@ export default function Teams() {
                         animate={{ opacity: 1, x: 0 }}
                         transition={{ delay: index * 0.02 }}
                         onClick={() => selectTeam(team)}
-                        className={`w-full text-left p-2.5 rounded-lg transition-all ${
+                        className={`shrink-0 lg:shrink min-w-[170px] lg:min-w-0 lg:w-full text-left p-3 rounded-2xl lg:rounded-xl transition-all min-h-[44px] ${
                           selectedTeam?.team_id === team.team_id
-                            ? 'bg-blue-50 border-2 border-blue-500 shadow-sm font-semibold'
-                            : 'hover:bg-gray-50 border-2 border-transparent'
+                            ? 'bg-[#E6F2FC] border border-[#2E5B84] font-semibold'
+                            : 'bg-[var(--well-bg)] lg:bg-transparent hover:bg-slate-50 border border-transparent'
                         }`}
                       >
-                        <div className="font-medium text-gray-900 text-xs flex items-center gap-1.5 truncate">
-                          <span>{team.team_type === 'classroom' ? '🎓' : '👥'}</span>
+                        <div className="font-semibold text-slate-900 text-sm flex items-center gap-2 truncate">
                           <span className="truncate">{team.team_name}</span>
                         </div>
-                        <div className="text-[10px] text-gray-400 mt-0.5">
+                        <div className="text-xs font-normal text-slate-500 mt-1">
                           {new Date(team.created_at).toLocaleDateString()}
                         </div>
                       </motion.button>
                     ))}
                 </AnimatePresence>
                 {teams.length === 0 && (
-                  <div className="text-sm text-gray-500 text-center py-8 space-y-3">
-                    <p className="font-medium">No teams yet</p>
-                    <p className="text-xs">Create or discover a team to get started.</p>
+                  <div className="text-sm text-slate-500 text-center py-6 space-y-3">
+                    <img
+                      src="/illustrations/empty-teams.png"
+                      alt="No teams yet illustration"
+                      className="w-24 h-24 mx-auto object-contain rounded-xl"
+                    />
+                    <p className="font-semibold text-slate-800">No teams yet</p>
+                    <p className="text-xs font-normal">Create or discover a team to get started.</p>
                     <button
                       onClick={() => {
                         setShowJoinByIdModal(true);
@@ -965,12 +972,12 @@ export default function Teams() {
                         setPreviewError('');
                         setJoinByIdInput('');
                       }}
-                      className="btn-secondary text-xs w-full"
+                      className="btn-secondary rounded-full w-full"
                     >
                       🔑 Join with Team ID
                     </button>
-                    <p className="text-xs">or</p>
-                    <button onClick={() => setShowCreateModal(true)} className="btn-primary text-xs w-full">
+                    <p className="text-xs font-normal">or</p>
+                    <button onClick={() => setShowCreateModal(true)} className="btn-primary rounded-full w-full">
                       + Create Team or Classroom
                     </button>
                   </div>
@@ -987,24 +994,40 @@ export default function Teams() {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.3 }}
-                className="space-y-6"
+                className="space-y-4 sm:space-y-6"
               >
+                {/* Mobile Team Section Segmented Switch (< lg) */}
+                <div className="lg:hidden">
+                  <MobileSegmentedTabs<'overview' | 'people'>
+                    active={mobileTeamTab}
+                    onChange={setMobileTeamTab}
+                    tabs={[
+                      { id: 'overview', label: 'Workspace & Work' },
+                      {
+                        id: 'people',
+                        label: 'Members & Join',
+                        count: joinRequests.length > 0 ? joinRequests.length : teamMembers.length,
+                      },
+                    ]}
+                  />
+                </div>
+
                 {/* Team Info */}
-                <div className="pro-card p-6">
-                  <div className="flex items-start justify-between">
+                <div className={`cc-card-clean p-4 sm:p-6 ${mobileTeamTab !== 'overview' ? 'max-lg:hidden' : ''}`}>
+                  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                     <div className="flex-1">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <h2 className="text-2xl font-bold text-gray-900">{selectedTeam.team_name}</h2>
+                        <h2 className="text-[28px] font-semibold text-slate-900 leading-tight">{selectedTeam.team_name}</h2>
                         {selectedTeam.team_type && selectedTeam.team_type !== 'main' && (
                           <span className="badge badge-blue">
-                            {contextTypeEmoji(selectedTeam.team_type)} {contextTypeLabel(selectedTeam.team_type)}
+                            {contextTypeLabel(selectedTeam.team_type)}
                           </span>
                         )}
                       </div>
-                      <p className="text-gray-600 mt-2">{selectedTeam.description || 'No description provided'}</p>
-                      <div className="flex items-center gap-2 mt-1">
-                        <span className="text-xs text-gray-400">Team ID:</span>
-                        <code className="text-xs text-gray-500 bg-gray-100 px-2 py-0.5 rounded">{selectedTeam.team_id}</code>
+                      <p className="text-sm font-normal text-slate-600 mt-2">{selectedTeam.description || 'No description provided'}</p>
+                      <div className="flex items-center gap-2 mt-2">
+                        <span className="text-xs font-normal text-slate-500">Team ID:</span>
+                        <code className="text-xs text-slate-700 bg-slate-100 px-2 py-1 rounded-lg">{selectedTeam.team_id}</code>
                       </div>
                       <div className="flex items-center gap-4 mt-4 flex-wrap">
                         <AvatarGroup
@@ -1018,49 +1041,45 @@ export default function Teams() {
                         />
                         <span className="badge badge-blue">{teamMembers.length} members</span>
                         <StatusBadge status={selectedTeam.is_public ? 'Public' : 'Private'} />
-                        <span className="text-sm text-gray-500">
+                        <span className="text-xs font-normal text-slate-500">
                           Created {new Date(selectedTeam.created_at).toLocaleDateString()}
                         </span>
                       </div>
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                       {teamMembers.some((m) => m.user_id === user?.user_id && ['owner', 'admin', 'manager'].includes(m.role)) && (
                         <>
-                          <button onClick={() => setShowSettingsModal(true)} className="btn-secondary">
-                            ⚙️ Settings
+                          <button onClick={() => setShowSettingsModal(true)} className="btn-secondary rounded-full">
+                            Settings
                           </button>
-                          <button onClick={() => setShowInviteModal(true)} className="btn-primary">
-                            📧 Invite
+                          <button onClick={() => setShowInviteModal(true)} className="btn-primary rounded-full">
+                            Invite
                           </button>
                         </>
                       )}
                       <button
                         onClick={promptLeaveTeam}
                         disabled={actionLoading['leave-team']}
-                        className="btn-secondary text-red-600 hover:bg-red-50 disabled:opacity-50"
+                        className="btn-danger-soft rounded-full disabled:opacity-50"
                       >
-                        {actionLoading['leave-team'] ? 'Leaving...' : '🚪 Leave'}
+                        {actionLoading['leave-team'] ? 'Leaving...' : 'Leave'}
                       </button>
                     </div>
                   </div>
                 </div>
 
-                {/* Dedicated Analytics Hub Navigation Entry Point */}
-                <div className="pro-card p-6 bg-gradient-to-r from-indigo-900 via-indigo-800 to-blue-900 text-white rounded-2xl shadow-md">
-                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                    <div>
-                      <div className="flex items-center gap-2 mb-1">
-                        <span className="text-xl">📊</span>
-                        <h3 className="text-lg font-bold">
-                          {selectedTeam.team_type === 'classroom' ? 'Classroom Analytics Hub' : 'Team Analytics Hub'}
-                        </h3>
-                      </div>
-                      <p className="text-sm text-indigo-100">
-                        {selectedTeam.team_type === 'classroom'
-                          ? `Explore comprehensive classroom-wide metrics, team progress comparisons, and member breakdown for ${selectedTeam.team_name}.`
-                          : `View overall progress, task distribution donut charts, 7-day completion trends, and member status for ${selectedTeam.team_name}.`}
-                      </p>
-                    </div>
+                {/* Dedicated Analytics Hub Pastel Card with Illustration */}
+                <div className="rounded-xl bg-[#E6F2FC] border border-[#A9CFEF]/80 p-6 grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_220px] items-center gap-6">
+                  <div className="space-y-3">
+                    <span className="cc-pill cc-pill-blue">Analytics Hub</span>
+                    <h3 className="text-[20px] font-semibold text-slate-900">
+                      {selectedTeam.team_type === 'classroom' ? 'Classroom Analytics Hub' : 'Team Analytics Hub'}
+                    </h3>
+                    <p className="text-sm font-normal text-slate-600">
+                      {selectedTeam.team_type === 'classroom'
+                        ? `Explore classroom-wide metrics, sub-team progress, and member breakdowns for ${selectedTeam.team_name}.`
+                        : `View progress, task breakdown charts, 7-day trends, and activity for ${selectedTeam.team_name}.`}
+                    </p>
                     <button
                       onClick={() => {
                         if (selectedTeam.team_type === 'classroom') {
@@ -1071,38 +1090,51 @@ export default function Teams() {
                           navigate(`/analytics/teams/${selectedTeam.team_id}`);
                         }
                       }}
-                      className="px-5 py-2.5 bg-white text-indigo-900 font-bold rounded-xl hover:bg-indigo-50 transition-colors flex items-center justify-center gap-2 text-sm shadow-xs whitespace-nowrap"
+                      className="min-h-[44px] px-5 py-2 bg-white hover:bg-[#F3D98E] text-[#1F1D2B] font-semibold rounded-full transition-colors inline-flex items-center justify-center gap-2 text-sm border border-[#A9CFEF]/80"
                     >
                       <span>{selectedTeam.team_type === 'classroom' ? 'Analytics & Export Audit' : 'Open Analytics Hub'}</span>
                       <span>→</span>
                     </button>
                   </div>
+                  <img
+                    src="/illustrations/team-hub.png"
+                    alt="Team analytics hub illustration"
+                    className="hidden md:block w-full h-36 object-contain rounded-xl"
+                  />
                 </div>
 
                 {/* Sub-Teams list for Classrooms */}
                 {selectedTeam.team_type === 'classroom' && subTeams.length > 0 && (
-                  <div className="pro-card p-6">
-                    <h3 className="text-lg font-semibold text-gray-900 mb-1">
+                  <div className={`cc-card-clean p-4 sm:p-6 ${mobileTeamTab !== 'overview' ? 'max-lg:hidden' : ''}`}>
+                    <h3 className="text-[20px] font-semibold text-slate-900 mb-1">
                       Sub-Teams in {selectedTeam.team_name} ({subTeams.length})
                     </h3>
-                    <p className="text-sm text-gray-500 mb-4">
-                      Sub-teams created under this classroom. Click to manage team members or view analytics.
+                    <p className="text-xs font-normal text-slate-500 mb-4">
+                      Click any sub-team to manage members or view analytics.
                     </p>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {subTeams.map((st: any) => (
+                      {subTeams.map((st: any, idx: number) => (
                         <div
                           key={st.team_id}
-                          className="pro-card-hover p-4 border border-gray-200 rounded-xl hover:border-indigo-400 transition-all flex items-center justify-between"
+                          onClick={() => navigate(`/analytics/classes/${selectedTeam.team_id}/teams/${st.team_id}`)}
+                          className={`rounded-xl border p-4 cursor-pointer flex items-center justify-between gap-3 transition-all hover:-translate-y-0.5 hover:shadow-clean-raised ${
+                            idx % 2 === 0
+                              ? 'bg-[#F2EEFC] border-[#C1B7E6]/80'
+                              : 'bg-[#EAF7EE] border-[#B8DFC6]/80'
+                          }`}
                         >
-                          <div>
-                            <div className="font-bold text-gray-900">{st.team_name}</div>
-                            <div className="text-xs text-gray-500">{st.description || 'No description'}</div>
+                          <div className="min-w-0">
+                            <div className="font-semibold text-slate-900 text-sm truncate">{st.team_name}</div>
+                            <div className="text-xs font-normal text-slate-600 truncate mt-1">{st.description || 'Team workspace'}</div>
                           </div>
                           <button
-                            onClick={() => navigate(`/analytics/classes/${selectedTeam.team_id}/teams/${st.team_id}`)}
-                            className="text-xs font-bold text-indigo-600 hover:text-indigo-800 bg-indigo-50 px-3 py-1.5 rounded-lg border border-indigo-100"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              navigate(`/analytics/classes/${selectedTeam.team_id}/teams/${st.team_id}`);
+                            }}
+                            className="btn-secondary rounded-full shrink-0"
                           >
-                            Analytics →
+                            Analytics
                           </button>
                         </div>
                       ))}
@@ -1112,9 +1144,9 @@ export default function Teams() {
 
                 {/* Team Tasks / Assigned Work */}
                 {teamTasks.length > 0 && (
-                  <div className="pro-card p-6" data-testid="team-tasks-section">
-                    <h3 className="text-lg font-semibold text-gray-900 mb-1">📋 Team Tasks & Assigned Work</h3>
-                    <p className="text-sm text-gray-500 mb-4">Active work items assigned to this team or individual members.</p>
+                  <div className={`cc-card-clean p-4 sm:p-6 ${mobileTeamTab !== 'overview' ? 'max-lg:hidden' : ''}`} data-testid="team-tasks-section">
+                    <h3 className="text-[20px] font-semibold text-slate-900 mb-1">Team Tasks &amp; Assigned Work</h3>
+                    <p className="text-xs font-normal text-slate-500 mb-4">Active work items assigned to this team.</p>
                     <div className="space-y-3">
                       {teamTasks.map((t: any) => {
                         const isHighlighted = taskIdParam && t.task_id === taskIdParam;
@@ -1124,29 +1156,29 @@ export default function Teams() {
                             ref={isHighlighted ? highlightedTaskRef : null}
                             className={`p-4 rounded-xl border transition-all ${
                               isHighlighted
-                                ? 'bg-indigo-50/80 border-indigo-500 ring-2 ring-indigo-400 shadow-md'
-                                : 'bg-white border-gray-200 hover:border-gray-300'
+                                ? 'bg-[#F2EEFC] border-[#4E4380] ring-2 ring-[#C1B7E6]'
+                                : 'bg-white border-slate-200 hover:border-[#C1B7E6]'
                             }`}
                           >
-                            <div className="flex items-center justify-between">
-                              <div className="font-bold text-gray-900 flex items-center gap-2">
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="font-semibold text-slate-900 text-sm flex items-center gap-2">
                                 <span>{t.title}</span>
                                 {isHighlighted && (
-                                  <span className="text-[10px] font-bold bg-indigo-600 text-white px-2 py-0.5 rounded-full uppercase tracking-wider">
+                                  <span className="text-xs font-semibold bg-indigo-600 text-white px-3 py-0.5 rounded-full">
                                     Target Task
                                   </span>
                                 )}
                               </div>
-                              <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${
-                                t.status === 'completed' ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800'
+                              <span className={`text-xs font-semibold px-3 py-0.5 rounded-full ${
+                                t.status === 'completed' ? 'bg-[#EAF7EE] text-[#28734B]' : 'bg-[#FEF6DF] text-[#9A6010]'
                               }`}>
                                 {t.status || 'todo'}
                               </span>
                             </div>
-                            {t.description && <p className="text-xs text-gray-600 mt-1">{t.description}</p>}
-                            <div className="flex items-center gap-4 mt-2 text-[11px] text-gray-500">
-                              {t.owner_user && <span>👤 Owner: {t.owner_user.full_name || t.owner_user.username}</span>}
-                              {t.priority && <span>⚡ Priority: {t.priority}</span>}
+                            {t.description && <p className="text-xs font-normal text-slate-600 mt-1">{t.description}</p>}
+                            <div className="flex items-center gap-4 mt-2 text-xs font-normal text-slate-500">
+                              {t.owner_user && <span>Owner: {t.owner_user.full_name || t.owner_user.username}</span>}
+                              {t.priority && <span>Priority: {t.priority}</span>}
                             </div>
                           </div>
                         );
@@ -1156,9 +1188,9 @@ export default function Teams() {
                 )}
 
                 {/* Today's Activity */}
-                <div className="pro-card p-6">
-                  <h3 className="text-lg font-semibold text-gray-900 mb-1">Today's Activity</h3>
-                  <p className="text-sm text-gray-500 mb-4">Who has submitted today's confirmed work -- not a productivity score.</p>
+                <div className="cc-card-clean p-6">
+                  <h3 className="text-[20px] font-semibold text-slate-900 mb-1">Today&apos;s Activity</h3>
+                  <p className="text-xs font-normal text-slate-500 mb-4">Who has submitted today&apos;s confirmed work.</p>
                   <div className="flex flex-wrap gap-2">
                     {teamMembers.map((member: any) => {
                       const memberName = member.user?.full_name || member.full_name || member.username || 'Member';
@@ -1169,7 +1201,7 @@ export default function Teams() {
                           className={`badge ${submitted ? 'badge-green' : 'badge-gray'}`}
                           title={memberName}
                         >
-                          {submitted ? '✅' : '⚪'} {memberName}
+                          {submitted ? `Done · ${memberName}` : `Pending · ${memberName}`}
                         </span>
                       );
                     })}
@@ -1177,14 +1209,14 @@ export default function Teams() {
                 </div>
 
                 {/* Members Section */}
-                <div className="pro-card p-6">
-                  <h3 className="text-lg font-semibold text-gray-900 mb-4">Team Members</h3>
+                <div className={`cc-card-clean p-4 sm:p-6 ${mobileTeamTab !== 'people' ? 'max-lg:hidden' : ''}`}>
+                  <h3 className="text-[20px] font-semibold text-slate-900 mb-4">Team Members</h3>
 
                   {/* Pending Join Requests */}
                   {joinRequests.length > 0 && (
-                    <div className="mb-6 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
-                      <div className="font-medium text-yellow-900 mb-3">
-                        📋 Pending Join Requests ({joinRequests.length})
+                    <div className="mb-6 p-4 bg-[#FEF6DF] border border-[#F3D98E] rounded-xl">
+                      <div className="font-semibold text-slate-900 text-sm mb-3">
+                        Pending Join Requests ({joinRequests.length})
                       </div>
                       <div className="space-y-2">
                         {joinRequests.map((request) => {
@@ -1193,27 +1225,27 @@ export default function Teams() {
                           return (
                             <div
                               key={request.request_id}
-                              className="flex items-center justify-between bg-white p-3 rounded-lg border border-gray-200"
+                              className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200"
                             >
                               <div className="flex items-center gap-3">
                                 <Avatar name={requesterName} src={request.user?.avatar_url} size="sm" />
                                 <div>
-                                  <div className="font-medium text-sm text-gray-900">{requesterName}</div>
-                                  {requesterHandle && <div className="text-xs text-gray-500">@{requesterHandle}</div>}
+                                  <div className="font-semibold text-sm text-slate-900">{requesterName}</div>
+                                  {requesterHandle && <div className="text-xs font-normal text-slate-500">@{requesterHandle}</div>}
                                 </div>
                               </div>
-                              <div className="flex gap-2">
+                              <div className="grid grid-cols-2 sm:flex gap-2 w-full sm:w-auto">
                                 <button
                                   onClick={() => handleApproveJoinRequest(request.request_id)}
                                   disabled={actionLoading[`approve-${request.request_id}`]}
-                                  className="text-green-600 hover:text-green-700 text-sm font-medium px-3 py-1 border border-green-200 rounded-md hover:bg-green-50 disabled:opacity-50"
+                                  className="min-h-[44px] bg-emerald-600 text-white hover:bg-emerald-700 text-xs font-semibold px-4 rounded-xl sm:rounded-full disabled:opacity-50"
                                 >
                                   {actionLoading[`approve-${request.request_id}`] ? 'Approving...' : 'Approve'}
                                 </button>
                                 <button
                                   onClick={() => handleRejectJoinRequest(request.request_id)}
                                   disabled={actionLoading[`reject-${request.request_id}`]}
-                                  className="text-red-600 hover:text-red-700 text-sm font-medium px-3 py-1 border border-red-200 rounded-md hover:bg-red-50 disabled:opacity-50"
+                                  className="min-h-[44px] text-rose-700 bg-rose-50/70 hover:bg-rose-100 text-xs font-semibold px-4 border border-rose-200 rounded-xl sm:rounded-full disabled:opacity-50"
                                 >
                                   {actionLoading[`reject-${request.request_id}`] ? 'Rejecting...' : 'Reject'}
                                 </button>
@@ -1238,15 +1270,15 @@ export default function Teams() {
                             initial={{ opacity: 0, y: 10 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ delay: index * 0.05 }}
-                            className="flex items-center justify-between p-4 pro-card-hover"
+                            className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl border border-slate-200 bg-white hover:border-[#C1B7E6] transition-colors"
                           >
                             <div className="flex items-center gap-3">
                               <Avatar name={memberName} src={member.user?.avatar_url || member.avatar_url} size="md" />
                               <div>
-                                <div className="font-medium text-gray-900">{memberName}</div>
-                                {username && <div className="text-sm text-gray-500">@{username}</div>}
+                                <div className="font-semibold text-sm text-slate-900">{memberName}</div>
+                                {username && <div className="text-xs font-normal text-slate-500">@{username}</div>}
                               </div>
-                              {member.role === 'owner' && <span className="badge badge-yellow">👑 Owner</span>}
+                              {member.role === 'owner' && <span className="badge badge-yellow">Owner</span>}
                             </div>
 
                             <div className="flex items-center gap-3">
@@ -1254,7 +1286,7 @@ export default function Teams() {
                                 value={member.role}
                                 onChange={(e) => handleUpdateRole(member.user_id, e.target.value)}
                                 disabled={member.role === 'owner' || actionLoading[`role-${member.user_id}`]}
-                                className="input-field text-sm py-1.5"
+                                className="input-field"
                               >
                                 <option value="owner" disabled>
                                   Owner
@@ -1267,7 +1299,7 @@ export default function Teams() {
                                 <button
                                   onClick={() => promptRemoveMember(member)}
                                   disabled={actionLoading[`remove-${member.user_id}`]}
-                                  className="text-red-600 hover:text-red-700 text-sm font-medium px-2 py-1 hover:bg-red-50 rounded disabled:opacity-50"
+                                  className="min-h-[44px] text-rose-700 hover:bg-rose-50 text-xs font-semibold px-3 rounded-full disabled:opacity-50"
                                 >
                                   {actionLoading[`remove-${member.user_id}`] ? 'Removing...' : 'Remove'}
                                 </button>
@@ -1278,17 +1310,21 @@ export default function Teams() {
                       })}
                     </AnimatePresence>
                     {teamMembers.length === 0 && (
-                      <p className="text-center text-gray-500 py-6 text-sm">This team doesn't have any members yet.</p>
+                      <p className="text-center text-slate-500 py-6 text-sm font-normal">This team doesn&apos;t have any members yet.</p>
                     )}
                   </div>
                 </div>
               </motion.div>
             ) : (
-              <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="pro-card p-12 text-center">
-                <div className="text-6xl mb-4">👥</div>
-                <h3 className="text-xl font-semibold text-gray-900 mb-2">No Team Selected</h3>
-                <p className="text-gray-600 mb-6">Select a team from the list or create a new one</p>
-                <button onClick={() => setShowCreateModal(true)} className="btn-primary">
+              <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="cc-card-clean p-12 text-center">
+                <img
+                  src="/illustrations/empty-teams.png"
+                  alt="No team selected illustration"
+                  className="w-32 h-32 mx-auto object-contain mb-4 rounded-xl"
+                />
+                <h3 className="text-[20px] font-semibold text-slate-900 mb-2">No Team Selected</h3>
+                <p className="text-sm font-normal text-slate-600 mb-6">Select a team from the list or create a new one.</p>
+                <button onClick={() => setShowCreateModal(true)} className="btn-primary rounded-full">
                   Create Your First Team
                 </button>
               </motion.div>
@@ -1581,12 +1617,16 @@ export default function Teams() {
                     </div>
                   </div>
                 ) : (searchQuery ? searchResults : allTeams).length === 0 ? (
-                  <div className="text-center py-10 px-4 space-y-3 bg-gray-50 rounded-xl border border-dashed border-gray-200 my-4">
-                    <div className="text-3xl">👥</div>
-                    <p className="font-semibold text-gray-800 text-base">
+                  <div className="text-center py-8 px-4 space-y-3 bg-slate-50 rounded-xl border border-slate-200 my-4">
+                    <img
+                      src="/illustrations/empty-teams.png"
+                      alt="No discoverable teams illustration"
+                      className="w-24 h-24 mx-auto object-contain rounded-xl"
+                    />
+                    <p className="font-semibold text-slate-800 text-base">
                       {searchQuery ? 'No search results found' : 'No public teams currently discoverable'}
                     </p>
-                    <p className="text-xs text-gray-500 max-w-sm mx-auto">
+                    <p className="text-xs text-slate-500 max-w-sm mx-auto">
                       {searchQuery
                         ? 'Try searching with different keywords or clear your search query.'
                         : 'There are currently no public teams available to join. Be the first to create one!'}

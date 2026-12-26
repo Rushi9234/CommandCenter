@@ -1,6 +1,11 @@
 import crypto from 'crypto';
 import { pgPool } from '../../utils/database';
 import { ServiceUnavailableError } from '../../common/errors';
+import {
+  APP_CALENDAR_DATE_SQL,
+  istDateFromTimestamptz,
+  timestamptzAtIstDateStart,
+} from '../../common/timezone';
 
 export type FeedbackStatus = 'submitted' | 'under_review' | 'in_progress' | 'waiting_for_user' | 'resolved' | 'reopened' | 'closed';
 
@@ -877,21 +882,21 @@ export class FeedbackRepository {
           COALESCE(c.created_count, 0)::int AS created,
           COALESCE(r.resolved_count, 0)::int AS resolved
         FROM generate_series(
-          CURRENT_DATE - INTERVAL '13 days',
-          CURRENT_DATE,
+          ${APP_CALENDAR_DATE_SQL} - 13,
+          ${APP_CALENDAR_DATE_SQL},
           INTERVAL '1 day'
         ) d
         LEFT JOIN (
-          SELECT created_at::date AS date, COUNT(*) AS created_count
+          SELECT ${istDateFromTimestamptz('created_at')} AS date, COUNT(*) AS created_count
           FROM feedback_reports
-          WHERE created_at >= CURRENT_DATE - INTERVAL '13 days'
-          GROUP BY created_at::date
+          WHERE created_at >= ${timestamptzAtIstDateStart(`${APP_CALENDAR_DATE_SQL} - 13`)}
+          GROUP BY ${istDateFromTimestamptz('created_at')}
         ) c ON d::date = c.date
         LEFT JOIN (
-          SELECT resolved_at::date AS date, COUNT(*) AS resolved_count
+          SELECT ${istDateFromTimestamptz('resolved_at')} AS date, COUNT(*) AS resolved_count
           FROM feedback_reports
-          WHERE resolved_at IS NOT NULL AND resolved_at >= CURRENT_DATE - INTERVAL '13 days'
-          GROUP BY resolved_at::date
+          WHERE resolved_at IS NOT NULL AND resolved_at >= ${timestamptzAtIstDateStart(`${APP_CALENDAR_DATE_SQL} - 13`)}
+          GROUP BY ${istDateFromTimestamptz('resolved_at')}
         ) r ON d::date = r.date
         ORDER BY d::date ASC
       `);

@@ -156,10 +156,16 @@ describe('Task Privacy & Mutation Authorization Hardening', () => {
       .set(authHeader(pooja.token))
       .expect(200);
 
-    // Raju approves task
-    const approveRes = await request(app)
+    // Kiran is now the valid assigned reviewer, and the only person who may approve. Raju (team leader) may not.
+    await request(app)
       .post(`/api/tasks/${taskId}/approve`)
       .set(authHeader(raju.token))
+      .expect(403);
+
+    // Kiran approves task
+    const approveRes = await request(app)
+      .post(`/api/tasks/${taskId}/approve`)
+      .set(authHeader(kiran.token))
       .expect(200);
     expect(approveRes.body.data.status).toBe('done');
 

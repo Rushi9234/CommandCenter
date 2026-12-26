@@ -60,15 +60,15 @@ export default function ConversationList({
         {/* Title + New Chat button */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-xl font-black text-slate-900 tracking-tight">Chats</h1>
-            <p className="text-xs text-slate-500">Stay connected with your team</p>
+            <h1 className="text-[22px] font-semibold text-[#3B3552] tracking-tight">Chats</h1>
+            <p className="text-xs text-[#5A5373]">Stay connected with your team</p>
           </div>
           <button
             type="button"
             onClick={() => setShowNewConversation((prev) => !prev)}
             aria-label="Start a new conversation"
             aria-expanded={showNewConversation}
-            className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
+            className="px-3.5 py-2 rounded-full bg-[#1F1D2B] hover:bg-[#3B3552] text-white font-semibold text-xs transition-colors flex items-center gap-1.5 cursor-pointer"
             title="New Chat"
           >
             <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5}>
@@ -136,10 +136,10 @@ export default function ConversationList({
                 key={filter.id}
                 type="button"
                 onClick={() => setActiveFilter(filter.id)}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
+                className={`px-3 py-1.5 rounded-full text-[11px] font-semibold transition-all cursor-pointer ${
                   activeFilter === filter.id
-                    ? 'bg-indigo-600 text-white shadow-2xs'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900'
+                    ? 'bg-[#1F1D2B] text-white'
+                    : 'bg-[#F7F9FC] text-[#5A5373] border border-slate-200 hover:text-[#3B3552]'
                 }`}
               >
                 {filter.label}
@@ -179,15 +179,11 @@ export default function ConversationList({
         )}
 
         {!loading && !error && conversations.length === 0 && (
-          <div className="text-xs text-slate-500 text-center py-12 px-4">
-            <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center mx-auto mb-3 text-slate-400">
-              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-              </svg>
-            </div>
-            <p className="font-bold text-slate-700 mb-1">No conversations yet</p>
-            <p className="text-[11px] text-slate-400 mb-4">Start a direct or team conversation to begin messaging.</p>
-            <button type="button" onClick={() => setShowNewConversation(true)} className="btn-primary text-xs px-3.5 py-2">
+          <div className="text-xs text-[#5A5373] text-center py-12 px-4">
+            <img src="/illustrations/card-ai-chat.png" alt="No conversations" className="w-20 h-20 object-contain mx-auto mb-3" />
+            <p className="font-semibold text-[#3B3552] mb-1">No conversations yet</p>
+            <p className="text-[11px] text-[#5A5373] mb-4">Start a direct or team conversation to begin messaging.</p>
+            <button type="button" onClick={() => setShowNewConversation(true)} className="btn-primary rounded-full text-xs px-4 py-2 min-h-[40px]">
               Start a Conversation
             </button>
           </div>

@@ -1,10 +1,3 @@
-interface StandupAIResult {
-  summary: string;
-  highlights: string[];
-  blockers: string[];
-  team_mood: string;
-}
-
 import { logsRepository } from './logs.repository';
 import { teamsRepository } from '../teams/teams.repository';
 import { usersRepository } from '../users/users.repository';
@@ -13,7 +6,6 @@ import {
   analyzeLog,
   generateLogSuggestions,
   generateProductivityInsights,
-  generateStandup,
 } from '../ai/ai.service';
 import { generateLogSignature } from '../../utils/crypto';
 import { BadRequestError, ForbiddenError } from '../../common/errors';
@@ -105,55 +97,6 @@ export class LogsService {
     const user = await usersRepository.getUserById(userId);
 
     return generateProductivityInsights(logs, tasks, user?.streak_count || 0);
-  }
-
-  async getStandup(userId: string, teamId?: string) {
-    let logs: any[];
-    let members: any[];
-
-    if (teamId) {
-      const canAccess = await teamsRepository.canAccessTeam(userId, teamId);
-      if (!canAccess) {
-        throw new ForbiddenError('Access denied to this team');
-      }
-
-      members = await teamsRepository.getTeamMembers(teamId);
-
-      // Milestone 46: one bulk query for every member's today-dated log,
-      // replacing the old per-member Promise.all fan-out (see
-      // getTodaysLogsForUsers' own comment for the vulnerability this
-      // closes, and the real, pre-existing "today" comparison bug it
-      // also fixes by filtering the date in SQL instead of JS).
-      // daily_logs' own UNIQUE(user_id, log_date) constraint (M24)
-      // guarantees at most one row per member here.
-      const todaysLogs = await logsRepository.getTodaysLogsForUsers(members.map((m: any) => m.user_id));
-      const todaysLogByUserId = new Map(todaysLogs.map((l: any) => [l.user_id, l]));
-      logs = members
-        .map((m: any) => {
-          const log = todaysLogByUserId.get(m.user_id);
-          return log ? { ...log, username: m.user?.username || 'Unknown' } : null;
-        })
-        .filter((l: any) => l !== null);
-    } else {
-      const user = await usersRepository.getUserById(userId);
-      const userLogs = await logsRepository.getUserLogs(userId, 1);
-      logs = userLogs.map((l: any) => ({ ...l, username: user?.username || 'You' }));
-      members = [{ user_id: userId }];
-    }
-
-    // Milestone 32: gated on the REQUESTER's own ai_enabled -- the data
-    // fetched above (logs/members) is not itself AI-derived and stays
-    // visible regardless (same access rules as before this milestone);
-    // only the AI summarization step is skipped. Filtering AI usage of
-    // each individual team member's log content is a separate, larger
-    // per-subject-consent design this milestone deliberately doesn't take
-    // on -- see the M32 report's "residual risk" note.
-    const aiEnabled = await privacyService.isAiEnabledForUser(userId);
-    const standup: StandupAIResult = aiEnabled
-      ? await generateStandup(logs, members) as StandupAIResult
-      : { summary: AI_DISABLED_MESSAGE, highlights: [], blockers: [], team_mood: 'neutral' };
-
-    return { ...standup, logs, generated_at: new Date().toISOString() };
   }
 }
 

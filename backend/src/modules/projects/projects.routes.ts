@@ -147,6 +147,13 @@ router.post(
 );
 
 router.post(
+  '/tasks/:taskId/withdraw',
+  authenticate,
+  validateUuidParams('taskId'),
+  asyncHandler(projectsController.withdrawTaskFromReview)
+);
+
+router.post(
   '/tasks/:taskId/request-changes',
   authenticate,
   validateUuidParams('taskId'),
