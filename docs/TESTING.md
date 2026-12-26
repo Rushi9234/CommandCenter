@@ -93,7 +93,7 @@ admin), `student`, `student2` (Alpha members), `sololead` (only leader of *Solo 
 | 1 | student | Reports → generate; look at the options | No "include private logs" toggle. (API: `POST /api/reports` with `includePrivateLogs:true` → 400.) |
 | 2 | student | Projects → Alpha → try to approve your own task in review | Refused (403). |
 | 3 | student | Move an Alpha task to *Done* | It ends up in *Review*, not Done. |
-| 4 | student | While a task is in review, change its owner or reviewer | Refused (409). |
+| 4 | student | While a task is in review, change its owner or reviewer | Refused (403: not allowed to assign; permission is checked before the task's state is revealed). |
 | 5 | lead2 | Projects → drag a task in review to *Done* | A confirmation appears. Cancel does nothing; Confirm approves it. |
 | 6 | lead | Try to approve a task you created while lead2 exists | Refused (403). |
 | 6b | sololead | On *Solo Team*, complete a task and a goal you own | Works (the only leader may approve; it is recorded as a self-approval). |
@@ -103,6 +103,15 @@ admin), `student`, `student2` (Alpha members), `sololead` (only leader of *Solo 
 | 10 | teacher | Open a child-team blocker thread; try to post | Reading works; posting is denied. |
 | 11 | teacher | Delete a team that has goals, blockers, reports or child teams | Refused (409) with a message. |
 | 12 | student, then outsider | Leaderboard | Each sees only people who share a team/classroom with them; rank and averages count only those people. |
+| 13 | student, then lead2 | student submits a task they own for review; lead2 opens the task's edit form and picks another reviewer | Allowed (lead2 is a leader and not on the work); the new reviewer must be an active non-viewer member who is not the owner, a contributor or the submitter. History shows `reviewer_changed`. Only that reviewer can now approve. |
+| 13b | lead (owner of the task) | Same, on a task in review that lead owns or submitted | Refused (403): a leader cannot change the reviewer on their own work. Another leader (lead2, or the classroom teacher) can. |
+| 13c | lead2 | While the task is in review, try to change its owner or contributors | Refused (409): owner and contributors stay locked during review. Clearing the reviewer is refused too. |
+| 14 | student | On a task they submitted, click **Withdraw from Review** | The task goes back to *In progress*; history shows `review_withdrawn`. Nobody can approve it (400) until it is submitted again. Someone who did not submit it (even a leader) gets 403. |
+| 15 | lead (goal creator), then lead2 | lead submits a team goal for review, then opens it and clicks **Withdraw from Review** | The goal returns to its earlier status and lead2 cannot approve it until it is submitted again. lead2 has no Withdraw button on a goal they did not submit. Goals have no reviewer field, so only the withdraw rule applies to goals. |
+
+### Completing a team task in tests
+
+Team tasks can no longer be set to `done` with `PUT /tasks/:id`. In backend tests use `completeTeamTask(submitterToken, approverToken, taskId)` from `backend/tests/utils/fixtures.ts`: the submitter submits it for review and an **eligible** approver approves it (someone who is not on the work; the sole leader of a team may self-approve only when nobody else could).
 
 ## 6. Clean up
 
